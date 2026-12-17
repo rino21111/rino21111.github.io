@@ -18,6 +18,15 @@ html.fine {
 }
 .fine #stage { image-rendering:pixelated }
 .fine img,.fine .swatch canvas,.fine .sc canvas { image-rendering:pixelated }
+.brand {
+  position:absolute;top:15px;left:16px;margin:0;z-index:2;pointer-events:none;
+  width:148px;height:20px;background:url(wordmark.svg) center/contain no-repeat;
+  overflow:hidden;text-indent:-9999px;filter:drop-shadow(0 2px 1px #10141d);
+}
+#app.level .brand { display:none }
+@media (forced-colors:active) {
+  .brand { background:none;text-indent:0;font:bold 15px/1 system-ui;filter:none }
+}
 .fine :is(.ibtn,.tool,.round,.seg,.seg.small,.strip .nav,.keepchip,.menurow button,.step,.maptag,kbd) {
   color:var(--ink);background:var(--soft);border:1px solid var(--rule);box-shadow:none;border-radius:5px;
 }
@@ -139,7 +148,7 @@ html.fine {
   .fine .scgrid { grid-template-columns:repeat(4,minmax(0,1fr));gap:10px }
 }
 @media (min-width:1100px) {
-  .fine #menuPop { left:14px;top:5px;transform:none;gap:2px;background:none;border:0;box-shadow:none;padding:2px 0 }
+  .fine #menuPop { left:184px;top:5px;transform:none;gap:2px;background:none;border:0;box-shadow:none;padding:2px 0 }
   .fine #menuPop>button.start { border:1px solid transparent;border-radius:4px;padding:8px 11px;background:none;color:#d4d8df }
   .fine #menuPop>button.start b { font-size:13px }
   .fine #menuPop>button.start svg { color:var(--muted);width:17px;height:17px }
@@ -166,12 +175,15 @@ html.fine {
 @media (max-width:1099px) {
   .fine .tabs button { padding:5px 8px }
   .fine #app:not(.fighting) #arena::before { display:none }
+  .brand { left:12px }
+  #app.fighting .brand { display:none }
   .fine #dock .actions { flex-wrap:wrap }
   .fine #dock.battle .actions,.fine #dock.battle .tools { flex-wrap:wrap;justify-content:center }
   .fine .fighting .tally:not(.byKind) { flex-direction:row;gap:3px;flex-wrap:wrap;justify-content:flex-end }
   .fine #dock.battle .actions .fight { margin-left:0 }
 }
 @media (max-width:800px) {
+  .brand { width:111px;height:15px;top:17px }
   .fine #dock { padding:5px 6px calc(6px + env(safe-area-inset-bottom,0px)) }
   .fine #findUnit:not(:focus) { width:30px;min-width:30px;padding:5px;margin-right:0 }
   .fine #findUnit:focus { margin-right:0 }
@@ -191,6 +203,7 @@ html.fine {
   .fine #battles { padding:10px }
 }
 @media (max-width:560px) {
+  .brand:has(~ .tally:not(:empty)) { display:none }
   .fine #dock.battle #dockToggle { font-size:0;width:36px }
   .fine .tabs button { font-size:12px }
   .fine .unitcard .nm { font-size:11px }
@@ -413,7 +426,7 @@ html.fine {
 /* Sandbox landscapes. The menu collapses into the toolbar on desktops. */
 #menuPop>button.start[hidden] {display:none!important}
 .fine #menuPop #biomeBtn[aria-expanded=true] {color:var(--sun);background:var(--soft)}
-.fine #biomePop {top:55px;left:14px;z-index:7;
+.fine #biomePop {top:55px;left:184px;z-index:7;
   width:min(628px,calc(100% - 16px));padding:0 12px 12px;
   max-height:calc(100% - 65px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 .fine .biome-head {display:flex;align-items:center;gap:14px;position:sticky;top:0;
