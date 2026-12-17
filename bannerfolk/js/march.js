@@ -70,7 +70,7 @@ function fresh(seed = Math.floor(Math.random()*0x100000000)) {
   save(s);
   deploy();
 }
-function enter() {
+function enter(askRestart = false) {
   if (editor || w.mode !== 'edit' || FO.playing) return;
   editor = {picture:w.snapshot(),mode:w.fightMode,width:FO.W,height:FO.H,cam:{...v.cam},speed:FO.ui.speed,
     rng:w.rng,nextId:w.nextId,viewWidth:v.vw,viewHeight:v.vh,focus:document.activeElement};
@@ -80,16 +80,19 @@ function enter() {
   v.hover = v.cursor = v.hoverUnit = null;
   FO.audio.unlock();
   speed = 1;
-  if (!saved) fresh();
+  const resuming = !!saved;
+  if (!resuming) fresh();
   else {
     s = saved;
     deploy();
     if (s.locked) fight();
   }
   root.focus({preventScroll:true});
+  if (resuming && askRestart) requestRestart();
 }
 function exit() {
   if (!editor) return;
+  restart.close();
   lead?.clear(); impact?.clear();
   const e = editor;
   pointer = passage = preview = focus = hover = null;
@@ -371,6 +374,7 @@ root.innerHTML = `
     <div id="marchRoute"></div>
     <div class="march-controls">
       <span id="marchBest"></span>
+      <button id="marchNew" aria-haspopup="dialog">New march</button>
       <button id="marchSound" aria-label="Sound" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="march-wave" d="M16 8c2 2 2 6 0 8m3-11c4 4 4 10 0 14"/><path class="march-mute" d="m16 10 5 5m0-5-5 5"/></svg></button>
       <button id="marchFit" aria-label="Fit fighters" title="Fit fighters (F)"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
       <button id="marchSpeed" title="Battle speed">1×</button>
@@ -401,7 +405,30 @@ root.innerHTML = `
     <button id="marchSkip" hidden>Skip <span>›</span></button>
   </div>
   <aside id="marchResult" hidden></aside>
+  <dialog id="marchRestart" aria-labelledby="marchRestartTitle" aria-describedby="marchRestartInfo">
+    <strong id="marchRestartTitle">Start a new march?</strong>
+    <p id="marchRestartInfo"></p>
+    <div>
+      <button id="marchCancel" autofocus>Cancel</button>
+      <button id="marchConfirm">Start new march</button>
+    </div>
+  </dialog>
   <div id="marchLive" aria-live="polite"></div>`;
+const restart = $('marchRestart');
+function requestRestart() {
+  if (restart.open || !(planning() || live())) return;
+  if (phase==='fight') pause();
+  $('marchRestartInfo').textContent = 'This replaces your run at field '+s.field+'. You keep your best score.';
+  restart.showModal();
+}
+$('marchNew').onclick = requestRestart;
+$('marchCancel').onclick = () => restart.close();
+$('marchConfirm').onclick = () => {
+  restart.close();
+  impact?.clear();
+  fresh();
+  root.focus({preventScroll:true});
+};
 const ink = $('marchInk'), pen = ink.getContext('2d'), tip = $('marchTip');
 root.classList.toggle('march-roads',roads);
 root.classList.toggle('march-strategy',!!strategy);
@@ -841,6 +868,7 @@ function interfaceForPhase() {
   $('marchVictory').hidden = !leaving;
   $('marchBest').textContent = 'Best  '+best;
   $('marchBest').hidden = !best;
+  $('marchNew').hidden = leaving || phase==='defeat';
   $('marchActions').hidden = !(phase==='ready' || live());
   $('marchCards').hidden = phase!=='choice' && phase!=='company';
   $('marchSelect').hidden = !roads || $('marchCards').hidden;
@@ -1174,7 +1202,7 @@ $('marchYield').onclick = ()=>{
   save(null);mode('defeat');
 };
 window.addEventListener('keydown',e=>{
-  if (!editor || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!editor || restart.open || e.metaKey || e.ctrlKey || e.altKey) return;
   const k=e.key.toLowerCase();
   if (e.repeat) { if (k===' ') e.preventDefault(); return; }
   if (phase==='banner' && banners.key(k)) { /* preview or raise */ }

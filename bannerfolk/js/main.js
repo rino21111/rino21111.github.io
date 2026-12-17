@@ -8,7 +8,16 @@ const FO = window.FO, world = FO.world, view = FO.view;
 FO.unitList.forEach(FO.prepUnit);
 FO.initUI();
 FO.syncUI();
-if (FO.march && new URLSearchParams(location.search).get('march') === '1') FO.march.enter();
+const launch = new URL(location.href);
+if (FO.march && launch.searchParams.get('march') === '1') {
+  // A restart link can only open the prompt. Reloads resume normally.
+  const askRestart = launch.searchParams.get('new') === '1';
+  if (askRestart && location.protocol !== 'file:') {
+    launch.searchParams.delete('new');
+    history.replaceState(history.state,'',launch);
+  }
+  FO.march.enter(askRestart);
+}
 
 let last = performance.now(), acc = 0, hudT = 0;
 // The frame counter in the corner: frames drawn a second, averaged over the last half second, and how many fighters are on the field.
