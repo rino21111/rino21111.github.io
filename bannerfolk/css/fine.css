@@ -23,7 +23,7 @@ html.fine {
   text-shadow:none;z-index:2;
 }
 .fine .brand::before {
-  content:"";width:32px;height:32px;margin-right:8px;background:url(banner.svg) center/contain no-repeat;
+  content:"";width:32px;height:32px;margin-right:8px;background:url(windmill.svg) center/contain no-repeat;
 }
 .fine .brand::after {
   content:"";width:148px;height:20px;background:url(wordmark.svg) center/contain no-repeat;
