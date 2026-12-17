@@ -1,0 +1,100 @@
+/* The company standard sits beside the existing command strip. */
+#mbDraft {width:min(945px,100%);pointer-events:auto;display:grid;gap:11px}
+.mb-head {display:flex;align-items:center;justify-content:center;gap:12px;
+  text-shadow:0 2px 4px #101723,0 0 14px #091422,0 0 24px #091422}
+#march .mb-head strong {font-size:clamp(22px,2.4vw,32px)}
+#mbFlags {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+#march #mbFlags button {flex-direction:column;gap:2px;padding:6px 0 11px;
+  font:700 19px Georgia,serif;border-color:#e2d5b452;background:#141d29f7;box-shadow:0 4px 12px #05131d38}
+#march #mbFlags button:hover,#march #mbFlags button[aria-pressed=true] {
+  border-color:var(--cloth);color:var(--cloth);background:linear-gradient(#ffffff05,#0001),#263240}
+#march #mbFlags button[aria-pressed=true] {box-shadow:inset 0 -3px var(--cloth)}
+#mbFlags kbd {position:absolute;right:9px;top:8px;font:650 12px var(--body);color:#e8e2d09c}
+#mbFlags .mb-cloth {display:grid;place-items:center;width:100%}
+#mbFlags .bfCloth {max-width:95%;height:auto!important;aspect-ratio:1}
+#mbDecision {display:flex;align-items:center;gap:16px;padding:12px 14px;
+  background:#131e29f7;border-left:3px solid var(--cloth);border-radius:3px}
+#mbTraits {display:grid;gap:5px;width:100%;font-size:15px;line-height:1.25;font-weight:500;color:#e4e8e9}
+#mbTraits div {display:grid;grid-template-columns:98px auto}
+#mbTraits b,#mbDetail b {color:var(--cloth);font-weight:800}
+#march #mbRaise {flex:none;background:var(--gold);color:#342617;min-width:190px;font-weight:850;
+  min-height:47px;font-size:17px;border-bottom:3px solid #c38a4a}
+#march #mbRaise:hover {background:#ffe1a3}
+.mb-upgrades {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:auto;width:min(100%,765px)}
+#march .mb-upgrades button {display:block;padding:18px 21px;line-height:1.35;text-align:left;min-height:114px}
+#march .mb-upgrades button b {font:700 24px Georgia,serif;color:var(--cloth);display:block;margin-bottom:6px}
+.mb-upgrades kbd {float:right;color:#ffe7be99}
+#mbOrder {position:absolute;right:24px;bottom:max(25px,env(safe-area-inset-bottom));z-index:2}
+#march #mbCall {min-height:55px;gap:10px;padding:3px 14px 4px 6px;background:#141e2bee;
+  color:var(--cloth);border:1px solid #acbaba77;text-align:left;overflow:hidden}
+#mbOrder[data-ready=true] #mbCall,#march #mbCall:hover {border-color:var(--cloth)}
+#mbOrder[data-ready=true] #mbCall {box-shadow:inset 0 0 18px #fff1,0 2px 10px #11192865}
+#mbPortrait {display:flex}
+#mbOrder .mb-copy {display:grid;gap:2px}
+#mbOrder .mb-copy b {font:700 18px/1.1 Georgia,serif}
+#mbStatus {font-weight:600;font-size:13px;font-variant-numeric:tabular-nums;color:#eeeee8}
+#mbCall kbd {padding:5px 7px;background:#ffffff17;border-radius:2px;font:750 12px var(--body)}
+#mbCall i {position:absolute;bottom:0;height:3px;left:0;right:var(--remaining);background:var(--cloth)}
+#mbDetail {display:none;position:absolute;right:0;bottom:calc(100% + 8px);padding:14px 16px;
+  width:min(302px,86vw);line-height:1.35;font-size:14px;background:#101b27f5;border-top:2px solid var(--cloth);
+  pointer-events:none;box-shadow:0 5px 15px #1521355e}
+#mbDetail div {margin-top:6px}
+#march #mbDetail strong {font-size:21px}
+#march #mbDetail small {color:var(--cloth);margin-top:8px}
+#mbDetail strong small {float:right}
+@media (hover:hover) {
+  #mbOrder:hover #mbDetail {display:block}
+}
+#mbOrder.mb-info #mbDetail,#mbOrder:has(:focus-visible) #mbDetail {display:block}
+#march.march-banners #marchCards .march-choice {padding-bottom:10px;grid-template-rows:1fr}
+#march.march-banners #marchHint {max-width:52vw;text-align:center}
+@media(max-width:920px),(max-height:540px) {
+  #mbOrder {right:12px;bottom:max(14px,env(safe-area-inset-bottom))}
+  #march #mbCall {gap:6px;padding:4px 9px;min-height:46px}
+  #mbOrder .mb-copy b {font-size:16px}
+  #mbPortrait .bfCloth {width:36px!important;height:36px!important}
+  #mbCall kbd,#mbFlags kbd,.mb-upgrades kbd {display:none}
+  #mbDraft {gap:7px}
+  #mbFlags {gap:4px}
+  #march #mbFlags button {font-size:15px}
+  #mbTraits {font-size:13px}
+  #mbTraits div {grid-template-columns:80px auto}
+  #march #mbRaise {min-width:140px;font-size:14px}
+  #march.march-banners .march-count {width:52px}
+  #march.march-banners #marchFight {min-width:116px}
+}
+@media(max-width:680px) {
+  #march.march-banners #marchLead:not([hidden])~#marchFoot .march-command {margin:0}
+  #march.march-banners #marchHint {max-width:100%;font-size:12px}
+  #march.march-banners #marchLead,#mbOrder {bottom:max(72px,calc(env(safe-area-inset-bottom) + 58px))}
+  #march.march-banners #marchLead {width:42%;max-width:160px;left:10px;min-height:49px}
+  #mbOrder {right:10px}
+  #march #mbCall {width:45vw;max-width:182px;min-height:49px;padding:4px;gap:3px}
+  #mbStatus {font-size:11px}
+  #mbOrder .mb-copy b {font-size:14px}
+  #march.march-banners #marchActions {gap:66px}
+  #march.march-banners[data-phase=paused] :is(#marchLead,#mbOrder) {bottom:calc(132px + env(safe-area-inset-bottom))}
+  #march.march-banners[data-phase=paused] #marchActions {gap:7px}
+  #march.march-banners[data-phase=paused] #marchHint {display:none}
+  #mbFlags {grid-template-columns:repeat(8,1fr)}
+  #mbFlags button {grid-column:span 2}
+  #mbFlags button:nth-child(5) {grid-column:2/span 2}
+  #mbFlags .bfCloth {max-width:min(52px,12vw)}
+  #march #mbFlags button {padding:3px 0 6px;font-size:14px}
+  #mbDecision {flex-direction:column;padding:9px;gap:9px}
+  #mbTraits {font-size:13px;min-height:65px}
+  #mbTraits div {grid-template-columns:72px auto}
+  #march #mbRaise {width:100%;min-height:39px;font-size:15px}
+  .mb-upgrades {grid-template-columns:1fr;gap:6px}
+  #march .mb-upgrades button {min-height:78px;padding:10px 12px;font-size:13px}
+  #march .mb-upgrades button b {font-size:19px;margin:0 0 4px}
+}
+@media(max-height:540px) {
+  #mbDraft {gap:4px;max-height:calc(100dvh - 64px);overflow:auto;touch-action:pan-y}
+  #mbFlags .bfCloth {max-width:42px}
+  #march #mbFlags button {padding:3px 0 5px}
+  #mbDecision {padding:6px 10px}
+  #march .mb-head strong {font-size:19px}
+  #march #mbRaise {min-height:36px}
+  #march #mbCall {max-width:173px}
+}

@@ -233,7 +233,9 @@ function frame(def,s){
   // A rider can share a tick and gait with a knight still on foot.
   const seated=art.finished&&FO.flags.coherence&&s.unit?.riding&&!s.unit.thrown;
   const key=[def.id,s.tick,s.gait,s.walk,s.swing,s.hit,s.breath,s.aimY,s.scared,
-    s.unit?.ts.heads,!!s.unit?.ts.wind,s.variant,s.brace,s.drive,s.alt,s.backhit,s.recoil,s.beastCue,s.casting,grade,!!seated].join('/');
+    s.unit?.ts.heads,!!s.unit?.ts.wind,s.variant,s.brace,s.drive,s.alt,s.backhit,s.recoil,s.beastCue,s.casting,grade,!!seated,
+    def.bannerId ? s.unit?.team : '',def.bannerId ? FO.bannerArt?.lift(s.unit) : '',
+    def.bannerId==='storm'?round((s.unit?.banner?.charge||0)*20):''].join('/');
   let out=frames.get(key);
   if(out)return out;
   if(frames.size>=1200){

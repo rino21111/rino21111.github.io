@@ -94,16 +94,18 @@ function draw(p,v,reduced) {
   if (actor.alive) {
     const x=X(actor.x),y=Y(actor.y-actor.def.r*2.05-(actor.z||0))-12;
     const color=actor.poss?'#dd9cff':'#ffd376';
-    // A small, screen-sized pixel crown, even at the widest zoom.
-    p.fillStyle='#352333';
-    p.fillRect(x-7,y-7,2,5);p.fillRect(x+5,y-7,2,5);
-    p.fillRect(x-10,y-5,20,11);
-    p.fillRect(x-3,y-8,6,4);
-    p.fillStyle=color;
-    p.fillRect(x-8,y-4,3,6);p.fillRect(x+5,y-4,3,6);p.fillRect(x-2,y-7,4,9);
-    p.fillRect(x-8,y,16,4);
-    p.fillStyle='#fff8c6';p.fillRect(x-7,y+1,14,1);
-    p.fillStyle='#c66339';p.fillRect(x-1,y,2,3);
+    // The cloth itself identifies the leader on a banner march.
+    if (!actor.banner) {
+      p.fillStyle='#352333';
+      p.fillRect(x-7,y-7,2,5);p.fillRect(x+5,y-7,2,5);
+      p.fillRect(x-10,y-5,20,11);
+      p.fillRect(x-3,y-8,6,4);
+      p.fillStyle=color;
+      p.fillRect(x-8,y-4,3,6);p.fillRect(x+5,y-4,3,6);p.fillRect(x-2,y-7,4,9);
+      p.fillRect(x-8,y,16,4);
+      p.fillStyle='#fff8c6';p.fillRect(x-7,y+1,14,1);
+      p.fillStyle='#c66339';p.fillRect(x-1,y,2,3);
+    }
     const target=order.target;
     if (enemy(target)) {
       const tx=X(target.x),ty=Y(target.y-target.def.r*.4),r=Math.max(14,Math.round(target.def.r*z*1.5));

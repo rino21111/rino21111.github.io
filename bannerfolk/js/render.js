@@ -524,6 +524,7 @@ FO.render = function (view) {
     ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fill();
   }
   drawFxGround(ctx);
+  FO.bannerFx?.ground(ctx, z);
   fine?.action?.under(ctx, now, px, onScreen);
   // In edit mode a tree never obscures a fighter being positioned.
   const behind = fine && world.mode === 'edit';
@@ -537,6 +538,7 @@ FO.render = function (view) {
   const depth = FO.flags.coherence ? u => u.riding ? u.riding.y + .5 : u.y : u => u.y;
   const sorted = units.filter(u => onScreen(u.x, u.y, u.def.r * 2.5)).sort((a, b) => (a.def.flying - b.def.flying) || (depth(a) - depth(b)));
   const win = world.mode === 'over' && world.result && world.result.kind === 'win';
+  FO.bannerArt?.begin();
   let i = 0;
   for (; i < sorted.length && !sorted[i].def.flying; i++) {
     const u = sorted[i];
@@ -552,7 +554,9 @@ FO.render = function (view) {
     ctx.globalAlpha = 1;
   }
   if (FO.react) FO.react.draw(ctx, now, z);
+  const flyers = i < sorted.length;
   for (; i < sorted.length; i++) drawUnit(ctx, sorted[i], z, now, win);
+  if (flyers) FO.bannerArt?.over(ctx);
   if (FO.react) FO.react.drawClouds(ctx, now);
   if (world.mode === 'edit') drawNatures(ctx, units);
   const top = labelCtx(ctx.canvas);
@@ -566,6 +570,7 @@ FO.render = function (view) {
   }
   drawShots(ctx);
   drawFx(ctx, z, false);
+  FO.bannerFx?.over(ctx, z);
   fine?.action?.over(ctx, now, px, onScreen);
   fine?.debris?.air(ctx);
   fine?.contact?.over(ctx, now, onScreen);
@@ -588,6 +593,14 @@ FO.render = function (view) {
   if (view.hover && view.cursor && (!fine?.horizon ||
       Math.hypot(Math.max(0, -view.hover.x, view.hover.x - W), Math.max(0, -view.hover.y, view.hover.y - H)) <= view.cursor.r)) {
     const c = view.cursor;
+    if (c.bannerRadius) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(view.hover.x, view.hover.y, c.bannerRadius, 0, 6.29);
+      ctx.fillStyle = c.bannerColor; ctx.globalAlpha = .055; ctx.fill();
+      ctx.strokeStyle = c.bannerColor; ctx.globalAlpha = .72;
+      ctx.lineWidth = 1.4 / z; ctx.setLineDash([5 / z, 4 / z]); ctx.stroke();
+      ctx.restore();
+    }
     if (c.fill) { ctx.fillStyle = c.fill; ctx.beginPath(); ctx.arc(view.hover.x, view.hover.y, c.r, 0, 6.29); ctx.fill(); }
     ctx.strokeStyle = c.color; ctx.lineWidth = 1.8 / z; ctx.setLineDash(c.solid ? [] : c.keep ? [1.5 / z, 4 / z] : [6 / z, 5 / z]);   // keeping terrain: a dotted, hollow brush; carrying fighters: a solid one
     ctx.beginPath(); ctx.arc(view.hover.x, view.hover.y, c.r, 0, 6.29); ctx.stroke();

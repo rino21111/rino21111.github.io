@@ -70,6 +70,50 @@ function make(name) {
     air(f * 2, f * 4, 55, g * .75, 3, d);
   }
   switch (name) {
+    // Standards share a short snap of fabric, followed by a distinct call.
+    case 'flag-oak':
+      weight(1.2); body(163,.83,42); grit(22,115,806,.6);
+      modes(298,420,.34,52,[1,1.46,2.27,3.1]); modes(149,560,.53,96,[1,1.5]); break;
+    case 'flag-horn':
+      for (const [f,at,ms] of [[164.81,0,273],[246.94,182,807]]) {
+        for(let j=1;j<=7;j++){
+          const p=f*j;
+          tone(p*.982,p*1.012,ms,1/(.62+j*.45),35,at,2.8,.004);
+          tone(p*1.01,p,ms,.28/j,46,at+17,2.6,.003);
+        }
+        air(755,321,ms,.61,20,at);
+      }
+      weight(.77,180);break;
+    case 'flag-phoenix':
+      air(180,1160,733,1.95,122); air(760,165,865,1.52,128,233);
+      grit(32,364,2400,.23,89);
+      for(const [i,f] of [293.66,440,587,880].entries()) {
+        tone(f*.75,f,572,.42,87,105*i,3,.009);
+        modes(f,686,.23,122*i+107,[1,2,2.99]);
+      }
+      break;
+    case 'flag-wolf':
+      for(const [i,f] of [243,330,490].entries()){
+        tone(f*.61,f,365,.6/(1+i*.46),89,36*i,1.95,.015);
+        tone(f,f*.8,628,.28,48,225+i*27,4,.013);
+      }
+      air(559,776,523,.82,103,3,.15); grit(9,63,835,.29); break;
+    case 'flag-raven':
+      for(const d of [0,173,281]){
+        air(1204,475,167,.99,32,d,.31); air(436,192,198,1.32,23,d+45);
+        for(let h=1;h<=5;h++)tone(328*h,178*h,210,.3/h,32,d,3,.068);
+      }
+      tone(149,83,680,.47,9);break;
+    case 'flag-lantern':
+      for(const [i,f] of [659.25,830.6,987.77,1318.51].entries())
+        modes(f,1190-i*98,.55-i*.06,i*93,[1,2.008,3.033,4.19]);
+      air(448,868,750,.55,115);tone(329.62,330,920,.36,111);break;
+    case 'flag-storm':
+      for (const d of [0,21,72,85]) {
+        air(3422,598,89,1.9,2,d,.47);
+        tone(880,127,112,.69,3,d);
+      }
+      weight(1.1,51);air(203,63,910,3.2,44,103,.66,3.38);grit(35,311,1750,.44,57);break;
     case 'click':
       modes(925, 54, .53, 0, [1, 1.52, 2.4]); air(2900, 1580, 34, .55); break;
     case 'place':
@@ -918,6 +962,14 @@ FO.on('end', result => {
   score(victory ? 'win' : 'draw', delay);
 });
 
+FO.on('banner',(u,id)=>{
+  if (!ready() || world.mode!=='running' || ctx.currentTime<gaps.get('flag')) return;
+  const {pan,level}=position(u);
+  const vol=Math.min(1.1,level)*(u.tag ? .39 : .28);
+  note('shuffle',vol*.38,pan,1.35,0,pan*.08,true);
+  note('flag-'+id,vol,pan,1,.038,-pan*.38,true);
+  gaps.set('flag',ctx.currentTime+.26);
+});
 FO.on('thunder', (x, y) => {
   if (!ready() || world.mode !== 'running' || ctx.currentTime < gaps.get('thunder')) return;
   const { pan, level }=position({ x, y });

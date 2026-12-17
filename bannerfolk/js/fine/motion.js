@@ -1232,6 +1232,7 @@ fine.unit=function(c,u,clock,bob,px){
     c.beginPath();c.rect(x-5*r,y-6*r,10*r,6*r);c.clip();
     y+=max(0,-pose.top*z)*(1-rise)
   }
+  if(u.banner) FO.bannerArt?.draw(c,u,s,clock,x,y,px);
   c.translate(x,y);
   if(u.spin||d.roll){
     c.translate(0,-r);c.rotate(u.spin||rollAngle(u,s));c.translate(0,r)
@@ -1369,6 +1370,7 @@ fine.departure=function(f,u,src){
   s.unit={ts:{heads:u.ts?.heads,wind:!!u.ts?.wind}};
   f.depart={s,dx,dy,impulse,kind,flight,ground:u.y+.79*r,
     lift:lifted+(u.z||0),size:u.size||1,seed:u.id*1.723};
+  if(u.banner&&!d.bannerId)f.depart.standard=FO.bannerArt?.fallen(u);
   f.y=u.y
 };
 function spirit(c,p,z,face,t,seed,violet){
@@ -1530,6 +1532,7 @@ fine.fall=function(c,f,k){
   const d=m.flight?distanceAt(m.flight,t):0;
   const x=f.x+m.dx*(m.flight?d:r*drift*travel),y=m.ground+m.dy*(m.flight?d:r*drift*.63);
   c.save();c.imageSmoothingEnabled=false;c.globalAlpha=clamp(k*2.65);
+  if(m.standard)FO.bannerArt.drop(c,f,t,x,y);
   if(reduced?.matches){
     c.globalAlpha=k;c.translate(f.x,m.ground-m.lift*k);
     c.scale(face,FO.flags.frames?1:1-.28*t);stamp(c,pose,z)

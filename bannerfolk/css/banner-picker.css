@@ -1,0 +1,57 @@
+/* Shared-flag menu for the Standard Bearer in the People strip. */
+.fine #dock .unitcard.standardCard { flex-basis:92px }
+.fine #dock .unitcard.standardCard .nm { font-size:10.5px }
+.fine .standardCard[aria-expanded=true] { border-color:var(--sun) }
+.fine .drawer.standardPicker {
+  display:block;width:min(634px,calc(100vw - 12px));padding:10px 12px 12px;
+  background:#1a202c;color:var(--ink);overscroll-behavior:contain;
+}
+.standardHead { display:flex;align-items:center;justify-content:space-between;margin:0 1px 8px 3px }
+.standardHead b { font-size:14px;letter-spacing:-.02em }
+.standardClose { background:transparent;border:0;color:var(--muted);font-size:19px;line-height:1;width:28px;height:26px }
+.standardClose:hover { color:var(--ink) }
+.standardRow { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px }
+.standardChoice {
+  display:flex;align-items:center;flex-direction:column;gap:2px;position:relative;
+  font-size:12px;background:#202735;color:var(--ink);border-radius:4px;
+  border:1px solid var(--rule);padding:5px 0 7px;line-height:1.2;
+}
+.standardChoice b { font-weight:650 }
+.standardChoice small { font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums }
+.standardChoice.inspected {
+  background:color-mix(in srgb,var(--flag) 11%,var(--deep));
+  border-color:var(--flag);color:var(--flag);
+}
+.standardChoice.inspected small { color:var(--ink) }
+.standardChoice[aria-checked=true]::after {
+  content:"";position:absolute;bottom:-1px;width:40%;height:2px;background:var(--flag)
+}
+.standardDetails { margin:11px 2px 0 }
+.standardNotes {
+  margin:0;display:grid;grid-template-columns:70px 1fr;gap:6px 7px;text-align:left;
+  font-size:13px;font-weight:500;line-height:1.35;color:#e3e6ed;
+}
+.standardNotes dt { color:var(--flag);font-weight:650;font-size:12px;line-height:1.48;white-space:nowrap }
+.standardNotes dd { margin:0 }
+.info .standardNotes { margin:12px 0 }
+.standardUse {
+  display:block;margin-top:12px;background:var(--sun);color:#221c14;
+  font-weight:750;border:0;border-radius:4px;width:100%;padding:10px;
+}
+/* Keep a 44-pixel stitch grid on touch screens, and double it on desktop. */
+@media (min-width:740px) and (min-height:540px) {
+  .fine .drawer.standardPicker { width:724px }
+  .standardChoice .bfCloth { width:88px!important;height:88px!important }
+}
+@media (max-width:535px) {
+  .standardRow { grid-template-columns:repeat(8,minmax(0,1fr)) }
+  .standardChoice { grid-column:span 2 }
+  .standardChoice:nth-child(5) { grid-column:2 / span 2 }
+  .standardDetails { min-height:80px }
+}
+@media (max-height:460px) {
+  .standardHead { margin-bottom:5px }
+  .standardChoice { padding:0 0 4px }
+  .standardDetails { min-height:0 }
+  .standardUse { margin-top:7px;padding:8px }
+}

@@ -134,13 +134,15 @@ function tower() {
   return c.canvas;
 }
 let parapet;
-function bastion(c,y,t) {
+function bastion(c,y,t,company) {
   c.save();c.translate(0,y);c.scale(2,2);
   if(!parapet)parapet=tower();
   c.drawImage(parapet,-55,-72);
   const px=(x,y,w,h,col)=>rect(c,x,y,w,h,col);
   px(-2,-96,3,39,stone);px(-1,-96,1,39,warm);
-  for(let j=1;j<=29;j++) {
+  if(company&&FO.bannerArt) {
+    FO.bannerArt.standard(c,company.id,0,-96,0,-58,t,0,1,0,company.veteran);
+  } else for(let j=1;j<=29;j++) {
     const k=sin(j*.29+t*5),f=sin(j*.22+t*4);
     const top=-92+round(k*j*.075+j*.08),h=13-max(0,j-22);
     px(-j-1,top,1,h,'#14334f');
@@ -151,7 +153,7 @@ function bastion(c,y,t) {
       px(-j-1,top+6-w,1,2*w,ivory);
     }
   }
-  star(c,0,-96,3,gold);
+  if(!company) star(c,0,-96,3,gold);
   for(const side of [-1,1]) {
     const x=side*14,phase=t*13+side;
     glow(c,x,-38,18+2*sin(phase),'#ff9537aa');
@@ -279,6 +281,7 @@ function create({fromScene,toScene,actors,foes,fromCamera,toCamera}) {
   const old=field(fromScene),next=fromScene===toScene?old:field(toScene);
   const strip=reduced?null:join(old,next,gate,offset);
   const party=assemble(actors),waiting=foes.map(u=>({...u,x:u.x+offset,face:-1,moving:false,pop:0}));
+  const company=party.find(p=>p.u.banner)?.u.banner;
   const fallen=new Map(party.filter(p=>p.fallen).map(p=>[p.u,p.time]));
   const visible=()=>true;
   function draw(view,elapsed) {
@@ -302,7 +305,7 @@ function create({fromScene,toScene,actors,foes,fromCamera,toCamera}) {
     if(out>0&&enter<1) {
       c.globalAlpha=out;backdrop(strip,0);
       c.save();c.translate(gate,0);
-      doors(c,t);bastion(c,310,t);
+      doors(c,t);bastion(c,310,t,company);
       c.restore()
     }
     if(enter>0) {
@@ -350,7 +353,7 @@ function create({fromScene,toScene,actors,foes,fromCamera,toCamera}) {
     }
     for(const p of party)if(p.fallen)glimmer(c,p.u,(t-p.time)/.96);
     if(out>0&&enter<1) {
-      c.save();c.translate(gate,0);c.globalAlpha=out*(1-enter);bastion(c,704,t);c.restore();
+      c.save();c.translate(gate,0);c.globalAlpha=out*(1-enter);bastion(c,704,t,company);c.restore();
     }
     if(reduced) {
       c.resetTransform();c.globalAlpha=1-abs(clamp(elapsed/duration)*2-1);

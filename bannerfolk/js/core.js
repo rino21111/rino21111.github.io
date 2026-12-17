@@ -197,6 +197,8 @@ FO.flags.marchPicks = FO.flags.march && !/[?&]marchPicks=off(?:&|$)/.test(locati
 FO.flags.marchRoads = FO.flags.marchPicks && !/[?&]marchRoads=off(?:&|$)/.test(location.search);
 FO.flags.marchStrategy = FO.flags.marchRoads && !/[?&]marchStrategy=off(?:&|$)/.test(location.search);
 FO.flags.leader = FO.flags.march && !/[?&]leader=off(?:&|$)/.test(location.search);
+FO.flags.banners = FO.flags.fine && !/[?&]banners=off(?:&|$)/.test(location.search);
+FO.flags.marchBanners = FO.flags.banners && FO.flags.marchStrategy && FO.flags.leader;
 FO.flags.buckle = FO.flags.fine && !/[?&]buckle=off(?:&|$)/.test(location.search);
 FO.flags.exchanges = FO.flags.buckle && !/[?&]exchanges=off(?:&|$)/.test(location.search);
 FO.flags.ranks = FO.flags.fine && !/[?&]ranks=off(?:&|$)/.test(location.search);

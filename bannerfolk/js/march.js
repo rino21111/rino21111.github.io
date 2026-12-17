@@ -5,7 +5,7 @@
 if (!FO.flags.march) return;
 const w = FO.world, v = FO.view, $ = id => document.getElementById(id);
 const root = $('march'), blue = 1, red = 0;
-const lead = FO.marchLeader, impact = FO.marchImpact;
+const lead = FO.marchLeader, impact = FO.marchImpact, banners = FO.marchBanners;
 const roads = FO.flags.marchRoads, company = FO.marchCompany, strategy = FO.marchStrategy;
 const battlefield = roads ? FO.marchFields.route : FO.marchFields.make;
 const {min,max,round,hypot} = Math;
@@ -15,12 +15,12 @@ const ranks = [[576,350],[635,423],[585,490],[516,388],[514,465]];
 const early = ['pikeman','viking','boar','shielder','ninja','medic','archer','bearer','slime','snowman','wizard'];
 const late = ['banshee','harpy','mummy','valkyrie','troll','minotaur','medusa'];
 // Keep the exact seeds, opponents and pending rewards of classic saves.
-const key = strategy ? 'svgwars.march.strategy.1' : roads ? 'svgwars.march.roads.1' : 'svgwars.march.1';
+const key = banners ? 'bannerfolk.march.banners.1' : strategy ? 'svgwars.march.strategy.1' : roads ? 'svgwars.march.roads.1' : 'svgwars.march.1';
 let starters, pool, selected, scouting;
 let s, field, phase, editor, passage, offers, casualties, seen, elapsed, acc;
 let focus, pointer, hover, preview, manual, speed, outcome, changed, lastSize, best = 0;
 let saved = null, canSave = true;
-const planning = () => phase === 'ready' || phase === 'choice' || phase === 'company';
+const planning = () => ['ready','choice','company','banner','upgrade'].includes(phase);
 const live = () => phase === 'fight' || phase === 'paused';
 const liveMember = uid => w.units.find(u => u.tag === uid);
 const battleSeed = () => s.field === 1 ? 12 : s.field === 2 ? 98 : hash(s.seed + s.field);
@@ -46,6 +46,11 @@ function load() {
       }
       if (roads && (!Array.isArray(a.history) ||
           !a.crew.every(p=>Number.isInteger(p.steps) && p.steps>=0 && p.steps<=3))) return;
+      if (banners) {
+        if (a.banner && !FO.banners.get(a.banner)) return;
+        if (!a.picking && a.field>1 && !a.banner) return;
+        if (a.bannerUpgrade!=null && ![0,1].includes(a.bannerUpgrade)) return;
+      }
       saved=a;
     }
   } catch (_) { /* Storage is optional for a local game. */ }
@@ -120,6 +125,7 @@ function prepare(crew=s.crew) {
     u.tag = p.uid; u.face = 1;
     if (roads) company.train(u,p);
   }
+  if (banners) company.equip(s,w.units);
   for (const p of field.foes) FO.spawn(p.id,p.x,p.y,red).face = -1;
   w.mode = 'paused'; w.rebuildGrid();
 }
@@ -139,7 +145,8 @@ function deploy() {
   }
   if (strategy && offers[0]?.uid) selected=offers[0].uid;
   prepare();
-  mode(s.picking ? 'company' : s.draft ? 'choice' : 'ready');
+  mode(s.picking ? 'company' : banners && !s.banner ? 'banner'
+    : banners && s.field>3 && s.bannerUpgrade==null ? 'upgrade' : s.draft ? 'choice' : 'ready');
   fit();
 }
 
@@ -254,6 +261,18 @@ function choose(index) {
     save(s); deploy(); FO.audio.play('place');
     return;
   }
+  if (phase==='banner' && FO.banners.list[index]) {
+    s.banner=FO.banners.list[index].id;
+    const carrier=company.equip(s,w.units);
+    if (s.leader===undefined) s.leader=carrier?.tag;
+    save(s); deploy(); FO.audio.play('raise');
+    return;
+  }
+  if (phase==='upgrade' && (index===0 || index===1)) {
+    s.bannerUpgrade=index;
+    save(s); deploy(); FO.audio.play('raise');
+    return;
+  }
   if (phase!=='choice' || !offers[index]) return;
   const {uid,id,x,y} = offers[index];
   const p = roads ? company.apply(s,offers[index],pool) : uid ? s.crew.find(m=>m.uid===uid) : recruit(id,x,y);
@@ -313,7 +332,7 @@ FO.on('end',r=>{
   // Give the company room in Foxwood unless the player chose a formation.
   if (!roads && s.field===1 && !s.formed) s.crew.forEach((p,i)=>{ [p.x,p.y] = ranks[i]; });
   s.field++; s.locked = false; s.draft = true;
-  if (!s.leader) s.captain=null;
+  if (!s.leader && !banners) s.captain=null;
   save(s);
   manual = false;
   mode('won');
@@ -386,6 +405,12 @@ root.innerHTML = `
 const ink = $('marchInk'), pen = ink.getContext('2d'), tip = $('marchTip');
 root.classList.toggle('march-roads',roads);
 root.classList.toggle('march-strategy',!!strategy);
+function useBanner() {
+  if (phase==='ready' && s.field===1 && !s.locked) {
+    mode('banner'); fit();
+  } else banners.use(phase);
+}
+banners?.init(root,useBanner);
 const name = id => FO.units[id].name;
 const rules = {
   shielder:'Intercept incoming shots', archer_hook:'Pull a shooter into your line',
@@ -587,7 +612,9 @@ function promotionBar() {
     const b=tab(p.uid,(eligible?'Upgrade ':'Final form · ')+name(p.id),FO.tokenImg(FO.units[p.id],blue));
     b.disabled=!eligible;
     if (strategy) {
-      const labels=[...new Set(pool.filter(o=>o.uid===p.uid).map(o=>strategy.counter(o.id).label))];
+      const paths=pool.filter(o=>o.uid===p.uid);
+      const labels=banners ? [paths.length===1?name(paths[0].id):paths.length+' paths']
+        : [...new Set(paths.map(o=>strategy.counter(o.id).label))];
       const text=document.createElement('span'), order=document.createElement('em');
       text.textContent=name(p.id);
       order.textContent=labels.join(' · ');
@@ -634,7 +661,7 @@ function followUp(card) {
   }
   for (const id of paths) {
     const row=document.createElement('span'), tactic=document.createElement('b');
-    tactic.textContent=strategy.counter(id).label;
+    tactic.textContent=banners?'':strategy.counter(id).label;
     row.append(FO.tokenImg(FO.units[id],blue),name(id),tactic);
     panel.append(row);
   }
@@ -667,7 +694,7 @@ function offerCards() {
       btn.querySelector('.march-copy').append(line);
     }
     btn.title = (roads&&prior?numbers(prior)+' → '+numbers({...o,joined:prior.joined})+'\n':'')+rule(d.id);
-    if (strategy) {
+    if (strategy && !banners) {
       const {label,rule:effect}=strategy.counter(o.id);
       const tactic=document.createElement('div');
       tactic.className='march-tactic';
@@ -733,12 +760,17 @@ function heading(n,land) {
 function appoint(u) {
   if (!lead.eligible(u)) return;
   s.leader=s.captain=u.tag;
+  if (banners) {
+    if (phase==='ready') company.equip(s,w.units);
+    else if (u.banner) u.banner.manual=true;
+  }
   lead.bind(u); save(s); leaderHud();
   focus=hover=null;
 }
 function toggleLead() {
   if (!lead || !(phase==='ready'||live())) return;
   if (lead.actor) {
+    if (lead.actor.banner) lead.actor.banner.manual=false;
     lead.clear(); s.leader=null;
     save(s); leaderHud();
   } else {
@@ -749,6 +781,7 @@ function toggleLead() {
 }
 function leaderHud() {
   const button=$('marchLead'), ready=phase==='ready', u=lead?.actor;
+  if (banners) banners.hud(s,phase,live() ? seen.get(s.captain) : liveMember(s.captain));
   button.hidden=!lead || !(ready || live());
   if (button.hidden) return;
   const fallen=live() && !!s.captain && !(u || seen.get(s.captain))?.alive;
@@ -763,8 +796,10 @@ function leaderHud() {
   const hint=ready ? (u?'Choose a blue fighter  ·  Drag to arrange':s.field===1?'Blue is yours  ·  Drag to arrange  ·  One life':'Drag to arrange')
     : fallen?'Leader down  ·  Company fighting on'
     : !u?'':touch?'Tap to move  ·  Tap a foe to attack':'WASD to move  ·  Click a foe to attack';
-  $('marchHint').textContent=hint;
-  $('marchHint').dataset.prompt=hint;
+  const prompt=ready?(touch?'Tap':'Click')+' a fighter to lead  ·  Drag to arrange'
+    : !u?'Automatic combat':touch?'Tap to move or attack':'WASD to move  ·  Click to attack  ·  P to pause';
+  $('marchHint').textContent=banners && !fallen ? prompt : hint;
+  $('marchHint').dataset.prompt=$('marchHint').textContent;
   leaderStats();
 }
 function leaderStats() {
@@ -783,7 +818,7 @@ function interfaceForPhase() {
   const land = leaving ? outcome.field : field;
   heading(n,land);
   const intel=$('marchIntel');
-  intel.hidden=!(strategy && (phase==='choice' || phase==='ready' || (live() || phase==='won') && s.pick));
+  intel.hidden=!(strategy && (phase==='choice' || phase==='ready' || !banners && (live() || phase==='won') && s.pick));
   if (!intel.hidden) {
     intel.replaceChildren();
     if (planning()) {
@@ -791,7 +826,7 @@ function interfaceForPhase() {
       row.textContent=threatLine(land);
       intel.append(row);
     }
-    if (s.pick && phase!=='choice') {
+    if (s.pick && !banners && phase!=='choice') {
       const uid=s.pick, id=s.crew[uid-1].id, order=strategy.counter(id);
       const active=document.createElement('b');
       active.id='marchActive';
@@ -802,6 +837,7 @@ function interfaceForPhase() {
     }
   }
   $('marchVictory').textContent = land.boss ? 'Boss defeated' : 'Field cleared';
+  if (banners && leaving && s.field===6) $('marchVictory').textContent+='  ·  Veteran '+FO.banners.get(s.banner).name;
   $('marchVictory').hidden = !leaving;
   $('marchBest').textContent = 'Best  '+best;
   $('marchBest').hidden = !best;
@@ -814,12 +850,18 @@ function interfaceForPhase() {
   $('marchYield').hidden = phase!=='paused';
   $('marchYield').textContent = 'End march';
   $('marchHint').textContent = phase==='ready' ? (s.field===1?'Blue is yours  ·  Drag to arrange  ·  One life':'Drag to arrange') : '';
+  banners?.draft(s,phase,choose);
   leaderHud();
   const report=$('marchReport');
   report.hidden=!(phase==='choice' && impact && s.report && s.pick);
   if (!report.hidden) report.textContent='Last field   ·   '+name(s.crew[s.pick-1].id)+'   ·   '+s.report;
   $('marchFight').textContent = phase==='ready' ? (field.boss?'Fight boss':'Fight') : phase==='paused' ? 'Resume' : 'Pause';
-  $('marchFight').title = $('marchFight').textContent+' (Space)';
+  if (banners && s.field===6 && phase==='choice') {
+    const d=FO.banners.get(s.banner);
+    report.textContent='Veteran '+d.name+'  ·  '+d.veteran;
+    report.hidden=false;
+  }
+  $('marchFight').title = $('marchFight').textContent+(banners && live()?' (P)':' (Space)');
   $('marchResult').hidden = phase!=='defeat';
   $('marchExit').title = 'Return to sandbox'+(phase==='defeat'?'':canSave?' · Progress saved':' · Saved for this tab');
   tip.hidden=true;
@@ -833,7 +875,7 @@ function interfaceForPhase() {
   syncAudio(); counts();
 }
 function counts() {
-  if (strategy && live() && s.pick) {
+  if (strategy && !banners && live() && s.pick) {
     const user=seen.get(s.pick), active=$('marchActive').lastChild;
     const value=' ×'+(user.marchCount||0)+(user.alive?'':' · Fallen');
     if (active.textContent!==value) active.textContent=value;
@@ -883,16 +925,18 @@ function camera(units,stage) {
   const compact = v.vw<=780 || v.vh<=540;
   const staged=strategy && (stage==='choice'||stage==='ready');
   const top = v.vw<=600 && v.vh>480 ? (staged?140:95) : compact ? 58 : 88;
-  const bottom = stage==='company' ? (v.vw<=600 ? 304 : compact ? 165 : 242)
+  const bottom = stage==='banner' || stage==='upgrade' ? $('mbDraft').offsetHeight+44
+    : stage==='company' ? (v.vw<=600 ? 304 : compact ? 165 : 242)
+    : stage==='choice' && banners ? (v.vw<=600 ? 374 : compact ? 210 : 276)
     : stage==='choice' && strategy ? (v.vw<=600 ? 480 : compact ? 248 : 331)
     : stage==='choice' && roads ? (v.vw<=600 ? 367 : compact ? 216 : 274)
     : stage==='choice' && FO.flags.marchPicks ? (v.vw<=600 ? 355 : compact ? 164 : 217)
     : stage==='choice' ? (v.vw<=600 ? 210 : compact ? 110 : 168)
-    : stage==='ready' ? compact?92:126 : compact?64:90;
+    : banners && v.vw<=680 && v.vh>480 ? 164 : stage==='ready' ? compact?92:126 : compact?64:90;
   const height = max(130,v.vh-top-bottom), center = (v.vh+top-bottom)/2;
   let x0=FO.W,y0=FO.H,x1=0,y1=0;
   for (const u of units) {
-    const pad = max(45,(u.def?.r||16)*2.4+10);
+    const pad = max(u.banner?72:45,(u.def?.r||16)*2.4+10);
     x0=min(x0,u.x-pad); x1=max(x1,u.x+pad); y0=min(y0,u.y-pad); y1=max(y1,u.y+pad);
   }
   if (!units.length) return {...v.cam};
@@ -934,6 +978,7 @@ function frame(dt) {
       lead?.steer(); FO.step(FO.DT); acc-=FO.DT;
     }
     leaderStats();
+    banners?.update();
     FO.updateFx(step);
     if (phase==='fight' && w.duskTold) $('marchHint').textContent='Stalemate in '+Math.ceil(w.dusk-w.time)+'s';
     if (phase==='fight') frameAction(dt);
@@ -988,7 +1033,7 @@ function highlight() {
   const marked = preview?.uid ? liveMember(preview.uid) : preview || (phase==='choice' && selected ? liveMember(selected) : null);
   // Show the actual engagement distance on the board as a card is
   // inspected or the new specialist is dragged into formation.
-  const actor=strategy && (preview || (phase==='ready' && s.pick && liveMember(s.pick)));
+  const actor=strategy && !banners && (preview || (phase==='ready' && s.pick && liveMember(s.pick)));
   if (actor) {
     const order=strategy.counter(actor.def?.id || actor.id);
     const highlightAllies=order.id==='volley';
@@ -1086,7 +1131,7 @@ function release(e) {
       focus=hover=null;
     } else if (roads && phase==='choice' && pointer.unit?.tag && pool.some(o=>o.uid===pointer.unit.tag)) {
       selectMember(pointer.unit.tag);
-    } else if (phase==='ready' && lead?.actor && lead.eligible(pointer.unit)) {
+    } else if (phase==='ready' && (banners || lead?.actor) && lead.eligible(pointer.unit)) {
       appoint(pointer.unit);
     } else {
       if (phase==='ready' && !pointer.unit && focus?.team===blue && reposition(focus,point(e))) {
@@ -1129,9 +1174,13 @@ $('marchYield').onclick = ()=>{
   save(null);mode('defeat');
 };
 window.addEventListener('keydown',e=>{
-  if (!editor || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  if (!editor || e.metaKey || e.ctrlKey || e.altKey) return;
   const k=e.key.toLowerCase();
-  if (k===' ') primary();
+  if (e.repeat) { if (k===' ') e.preventDefault(); return; }
+  if (phase==='banner' && banners.key(k)) { /* preview or raise */ }
+  else if (k===' ' && banners && phase==='fight') useBanner();
+  else if (k==='p' && banners && live()) pause();
+  else if (k===' ') primary();
   else if (k==='1'||k==='2'||k==='3'||k==='4') choose(+k-1);
   else if (k==='l') $('marchLead').click();
   else if (phase==='fight' && lead?.key(k,true)) { /* movement */ }
@@ -1139,6 +1188,8 @@ window.addEventListener('keydown',e=>{
   else if (k==='f') fit();
   else if (k==='escape') {
     if (scouting) scout(null);
+    else if (phase==='banner' && s.banner) deploy();
+    else if (phase==='banner') {s.picking=true; save(s); deploy();}
     else if (phase==='choice' && selected) selectMember(0);
     else if (focus) focus=null;
     else if (live()) pause();

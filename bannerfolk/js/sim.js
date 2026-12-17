@@ -37,6 +37,7 @@ FO.spawn = function (def, x, y, team, o) {
   if (world.mode !== 'edit') u.side = o && o.side != null ? o.side : FO.sideFor(u);
   world.units.push(u);
   world.gridAdd(u);
+  if (def.bannerId) FO.banners?.attach(u,def.bannerId);
   if (world.mode === 'running' && FO.stats) FO.stats.born(u);
   for (const t of def._onSpawn) t.impl.onSpawn(u, t.p);
   if (def._onAnyDeath.length) world.watchers.push(u);
@@ -465,6 +466,10 @@ function canSlide(u) {
     !(u.z > 0) && !u.ts.locked && !u.untargetable && !u.def.grid;
 }
 function impulse(u, x, y) {
+  if (u.oakUntil > world.time) {
+    if (!u.oakSlip) return;
+    x *= u.oakSlip; y *= u.oakSlip;
+  }
   const fresh = !u.buckle;
   const b = u.buckle || (u.buckle = { x: 0, y: 0, at: world.time });
   b.x += x; b.y += y;
@@ -594,7 +599,7 @@ function updateUnit(u, dt) {
   u.wantX = 0; u.wantY = 0;
   if (!stun) {
     u.cd -= dt * u.rateMul;
-    const order = u.marchOrder && leaderOrder(u);
+    const order = (u.marchOrder && leaderOrder(u)) || (u.bannerHunt && FO.banners.hunt(u));
     if (blind) FO.ai.blind(u, dt);                                  // can't see: no nature, no plan
     else if (lure) FO.ai.lured(u, dt);                              // there is a muffin
     else if (order) FO.ai.fighter(u, dt, order);
@@ -649,12 +654,14 @@ function updateUnit(u, dt) {
     u.vx *= grip; u.vy *= grip; sp *= grip;
   }
   u.vx += (u.wantX * sp - u.vx) * a; u.vy += (u.wantY * sp - u.vy) * a;
+  // A brace checks the free knockback component, never voluntary movement.
+  const slip = u.oakUntil > world.time ? u.oakSlip : 1;
   if (FO.flags.coherence) {
     // Record the start after teleports and before knockback decays.
     u.strideX = u.x; u.strideY = u.y;
-    u.strideAid = Math.max(0, u.kx * u.vx + u.ky * u.vy);
+    u.strideAid = slip * Math.max(0, u.kx * u.vx + u.ky * u.vy);
   }
-  u.x += (u.vx + u.kx) * dt; u.y += (u.vy + u.ky) * dt;
+  u.x += (u.vx + slip * u.kx) * dt; u.y += (u.vy + slip * u.ky) * dt;
   const kd = Math.exp(-dt * (u.slick ? 1.5 : 6)); u.kx *= kd; u.ky *= kd;      // ...and a shove sends you sliding
   if (!FO.flags.coherence) {
     const v = Math.hypot(u.vx, u.vy);
@@ -717,6 +724,7 @@ FO.step = function (dt) {
   if (FO.tactics) FO.tactics.tick(dt);
   FO.nature.tick();
   if (FO.flags.ranks) FO.ranks?.tick();
+  FO.banners?.tick(dt);
   const units = world.units;
   for (let i = 0; i < units.length; i++) { const u = units[i]; if (!u.alive) continue; if (u.carried) FO.carryTick(u, dt); else updateUnit(u, dt); }
   // Integrate after all attacks, including a hit on a unit that moved first.

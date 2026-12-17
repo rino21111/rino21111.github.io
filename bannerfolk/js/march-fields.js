@@ -97,6 +97,7 @@ const substitutes = {
   valk:'valkyrie', mummy:'mummy', knight:'knight', hydra:'hydra', drg:'dragon', lion:'lion'
 };
 function available(id) {
+  if (FO.flags.marchBanners && id==='bearer') return 'shielder';
   return FO.units[id] ? id : substitutes[id] || substitutes[id.split('_')[0]];
 }
 
@@ -342,6 +343,19 @@ const escorts = [
 const firstEscort = [0,0,1,2,4], fullEscort = [2,3,3,4,5];
 const advanceEscort = [[0,1,2,3,0], [2,2,3,4,4], fullEscort];
 
+// The one-fight counters used to erase whole ranks. Start banner marches
+// from the smaller companies and add escorts as the standard grows.
+const bannerEscort=[
+  [], [], [],
+  ['','skel_thrower','frostwizard','pikeman'],
+  ['knight','waterwizard','pikeman knight','viking viking'],
+  ['knight','','boar boar',''],
+  ['viking','lizard','hoplite hoplite','knight'],
+  ['','harpy','snowman','cub_lioness'],
+  ['archer','','snowman','knight'],
+  ['ninja ninja','harpy_roc','viking viking','pikeman knight'],
+  ['boar','','boar_warthog','lancer']
+];
 function route(field, seed=0) {
   const chapter=Math.floor((field-1)/5), i=(field-1)%5;
   let [name,scene,...ranks]=bossFor(chapter,seed);
@@ -360,7 +374,16 @@ function route(field, seed=0) {
     }
   }
   const camp=FO.flags.marchStrategy && field>1 && deployments[name];
-  if (camp?.length>1) ranks=camp.slice(1);
+  if (FO.flags.marchBanners && field>=3 && field<=10) {
+    const escort=bannerEscort[field][scene];
+    if (escort) ranks.push(escort);
+  } else if (camp?.length>1) {
+    ranks=camp.slice(1);
+    if (FO.flags.marchBanners && field===2) {
+      if (scene===1) ranks[1]='frog frog';
+      if (scene===2) ranks.pop();
+    }
+  }
   if (camp && chapter>=2 && chapter<=4) {
     // These companies arrive with their own veterans. Introduce the
     // regional reinforcements one at a time before the full late ranks.

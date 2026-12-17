@@ -68,9 +68,21 @@ const drawerPick = {};                                  // base id -> the kind n
 const shown = base => FO.units[drawerPick[base.id]] || base;
 function unitsIn(cat) { return FO.unitList.filter(u => u.category === cat && !u.hidden && !(u.variantOf && FO.units[u.variantOf])); }
 let drawerOpen = null;                                  // the base id whose drawer is open
-function closeDrawer() { const d = document.querySelector('.drawer'); if (d) d.remove(); drawerOpen = null; }
+function closeDrawer() {
+  if (!drawerOpen) return;
+  document.querySelector('.drawer')?.remove();
+  document.querySelector('#cards .standardCard[aria-expanded=true]')?.setAttribute('aria-expanded', 'false');
+  drawerOpen = null;
+}
+function showDrawer(box, card) {
+  if (!box.isConnected) document.body.append(box);
+  const r = card.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+  box.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
+  box.style.top = Math.max(6, r.top - h - 8) + 'px';
+}
 function openDrawer(base, card) {
   closeDrawer(); drawerOpen = base.id;
+  if (base.bannerId) return bannerDrawer(base, card);
   const box = el('div', 'drawer'); box.setAttribute('role', 'menu'); box.setAttribute('aria-label', `Kinds of ${base.name}`);
   const kindCard = u => {
     const b = el('button', 'unitcard'); b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', String(shown(base) === u)); b.title = u.rule || u.desc;
@@ -93,12 +105,104 @@ function openDrawer(base, card) {
     const inTree = new Set([base.id, ...tr.branches.flatMap(k => tr[k])]), rest = variantsOf(base.id).filter(u => !inTree.has(u.id));
     if (rest.length) { const o = el('div', 'tother'); o.append(el('span', 'tlab', 'Other kinds')); const r = el('div', 'trow'); for (const u of rest) r.append(kindCard(u)); o.append(r); box.append(o); }
   } else for (const u of [base, ...variantsOf(base.id)]) box.append(kindCard(u));
-  document.body.append(box);
-  const r = card.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
-  box.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
-  box.style.top = Math.max(6, r.top - h - 8) + 'px';
+  showDrawer(box, card);
 }
-window.addEventListener('pointerdown', e => { if (!e.target.closest('.drawer, .drawbtn')) closeDrawer(); }, true);
+window.addEventListener('pointerdown', e => { if (!e.target.closest('.drawer, .drawbtn, .standardCard')) closeDrawer(); }, true);
+window.addEventListener('resize', () => {
+  if (!drawerOpen) return;
+  const box = document.querySelector('.drawer'), card = $('cards').querySelector('[data-base="'+drawerOpen+'"]');
+  if (box && card) showDrawer(box,card); else closeDrawer();
+});
+
+// One roster slot, one click to inspect all seven standards. A drag still
+// paints the last choice. On touch the player can read before confirming.
+function standardCard(base) {
+  const u = shown(base), flag = FO.banners.get(u.bannerId);
+  const name = drawerPick[base.id] ? u.name : 'Standard Bearer';
+  const b = card('unit', u.id, tokenImg(u, ui.team), name, String(u.cost), () => {
+    if (drawerOpen === base.id) closeDrawer();
+    else openDrawer(base, b);
+  });
+  b.classList.add('standardCard');
+  b.dataset.base = base.id;
+  b.title = 'Choose a banner';
+  b.setAttribute('aria-label', 'Standard Bearer, ' + flag.name + ', choose a banner');
+  b.setAttribute('aria-haspopup','menu');
+  b.setAttribute('aria-expanded','false');
+  b.setAttribute('aria-keyshortcuts','ArrowDown');
+  b.append(el('span','drawbtn','+' + (FO.banners.list.length - 1)));
+  b.addEventListener('keydown', e => {
+    if (e.key === ' ') e.stopPropagation();
+    if (e.key === 'ArrowDown') { e.preventDefault(); openDrawer(base,b); }
+  });
+  return b;
+}
+function bannerNotes(flag) {
+  const notes = el('dl','standardNotes');
+  notes.style.setProperty('--flag',flag.color);
+  notes.append(el('dt',null,'Passive'),el('dd',null,flag.passive),
+    el('dt',null,'Auto · ' + flag.cooldown + 's'),el('dd',null,flag.active));
+  return notes;
+}
+function bannerDrawer(base, trigger) {
+  closePops();
+  const box = el('div','drawer standardPicker'), head = el('div','standardHead');
+  const row = el('div','standardRow'), details = el('div','standardDetails');
+  const touch = matchMedia('(pointer:coarse)').matches;
+  const apply = touch && el('button','standardUse');
+  const choices = [base,...variantsOf(base.id)], current = shown(base);
+  let preview;
+  trigger.setAttribute('aria-expanded','true');
+  row.setAttribute('role','menu');
+  row.setAttribute('aria-label','Standard Bearer');
+  const close = el('button','standardClose','×');
+  close.setAttribute('aria-label','Close banners');
+  close.onclick = () => { closeDrawer(); trigger.focus({preventScroll:true}); };
+  head.append(el('b',null,'Standard Bearer'),close);
+  function inspect(u) {
+    if (preview === u) return;
+    preview = u;
+    const flag = FO.banners.get(u.bannerId);
+    for (const b of row.children) b.classList.toggle('inspected',b.dataset.banner === u.bannerId);
+    details.replaceChildren(bannerNotes(flag));
+    if (touch) apply.textContent = 'Use ' + flag.name;
+  }
+  function equip(u, keyboard) {
+    drawerPick[base.id] = u.id;
+    closeDrawer();
+    select('unit', u.id);
+    if (find.value) clearSearch(); else renderCards();
+    if (keyboard) $('cards').querySelector('.standardCard')?.focus({preventScroll:true});
+  }
+  for (const u of choices) {
+    const flag = FO.banners.get(u.bannerId), b = el('button','standardChoice');
+    b.dataset.banner = flag.id;
+    b.setAttribute('role','menuitemradio');
+    b.setAttribute('aria-checked',String(u === current));
+    b.setAttribute('aria-label',flag.name + ', ' + flag.cost + ' points. ' + u.desc);
+    b.style.setProperty('--flag',flag.color);
+    b.innerHTML = FO.bannerArt.icon(flag.id,44,true);
+    b.append(el('b',null,flag.name),el('small',null,String(flag.cost)));
+    b.onpointerenter = b.onfocus = () => inspect(u);
+    b.onclick = e => touch && e.detail ? inspect(u) : equip(u,!e.detail);
+    row.append(b);
+  }
+  if (touch) apply.onclick = () => equip(preview,false);
+  else row.onpointerleave = () => inspect(choices.find((u,i) => row.children[i].matches(':focus-visible')) || current);
+  box.onkeydown = e => {
+    e.stopPropagation();
+    if (e.key === 'Escape') return close.onclick();
+    const step = {ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];
+    if (!step) return;
+    e.preventDefault();
+    row.children[(choices.indexOf(preview)+step+choices.length)%choices.length].focus();
+  };
+  box.append(head,row,details);
+  if (touch) box.append(apply);
+  inspect(current);
+  showDrawer(box,trigger);
+  if (trigger.matches(':focus-visible')) row.children[choices.indexOf(current)].focus();
+}
 
 function renderTabs() {
   const box = $('tabs'); box.innerHTML = '';
@@ -123,14 +227,14 @@ function renderTabs() {
   if (on && box.scrollWidth > box.clientWidth) box.scrollLeft = Math.max(0, on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2);
 }
 
-function card(kind, id, visual, name, sub) {
+function card(kind, id, visual, name, sub, choose) {
   const b = el('button', 'unitcard');
   b.dataset.kind = kind; b.dataset.id = id;
   if (FO.fine && kind === 'unit') b.dataset.preview = id;
   b.setAttribute('aria-pressed', String(ui.sel.kind === kind && ui.sel.id === id));
   b.append(visual, el('span', 'nm', name));
   if (sub != null) b.append(el('span', 'ct', sub));
-  b.addEventListener('click', () => { if (performance.now() - dragEndT > 250) select(kind, id); });
+  b.addEventListener('click', () => { if (performance.now() - dragEndT > 250) choose ? choose() : select(kind, id); });
   b.addEventListener('pointerdown', e => { if (e.button === 0) cardDrag = { kind, id, visual, x0: e.clientX, y0: e.clientY, pid: e.pointerId, touch: e.pointerType !== 'mouse', ghost: null }; });
   return b;
 }
@@ -193,7 +297,7 @@ window.addEventListener('pointermove', e => {
   if (!d.ghost) {
     const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
     if (d.touch ? !(dy < -14 && -dy > Math.abs(dx)) : Math.hypot(dx, dy) < 8) return;
-    select(d.kind, d.id); closePops();
+    select(d.kind, d.id); closePops(); closeDrawer();
     d.ghost = el('div', 'unitcard dragghost'); d.ghost.append(d.visual.cloneNode(true));
     document.body.append(d.ghost); document.body.classList.add('dragging');
   }
@@ -216,6 +320,11 @@ find.addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); clearSearch(); }
   if (e.key === 'Enter') {
     const first = $('cards').querySelector('[data-id]');
+    if (first?.classList.contains('standardCard')) {
+      e.preventDefault(); openDrawer(FO.units.bearer, first);
+      document.querySelector('.standardRow [aria-checked=true]')?.focus();
+      return;
+    }
     if (first && find.value.trim()) { select('unit', first.dataset.id); clearSearch(); }
   }
 });
@@ -225,7 +334,12 @@ function renderCards() {
   syncCtx();
   const query = FO.fine && !FO.playing && find.value.trim().toLowerCase();
   if (query) {
-    const matches = FO.unitList.filter(u => !u.hidden && u.name.toLowerCase().includes(query));
+    const bearer = FO.units.bearer;
+    const family = bearer?.bannerId && query.length >= 3 &&
+      ('standard bearer'.startsWith(query) || 'banners'.startsWith(query) || query === 'bearer');
+    if (family) box.append(standardCard(bearer));
+    const matches = FO.unitList.filter(u => !u.hidden && !(family && u.bannerId) &&
+      (u.name.toLowerCase().includes(query) || u.bannerId && (u.bannerId + ' banner').includes(query)));
     matches.sort((a, b) => a.name.toLowerCase().indexOf(query) - b.name.toLowerCase().indexOf(query));
     for (const u of matches) {
       const c = card('unit', u.id, tokenImg(u, ui.team), u.name, String(u.cost));
@@ -233,7 +347,7 @@ function renderCards() {
       c.addEventListener('click', () => { if (ui.sel.id === u.id) clearSearch(); });
       box.append(c);
     }
-    if (!matches.length) box.append(el('span', 'noFighters', 'No fighters found'));
+    if (!box.children.length) box.append(el('span', 'noFighters', 'No fighters found'));
     return;
   }
   if (FO.playing && FO.playing.def.run && ui.lvTab !== 'orders') {       // a run: your platoons, each placed whole
@@ -270,6 +384,7 @@ function renderCards() {
     for (const p of FO.powers) box.append(card('power', p.id, powerImg(p), p.name));
   } else {
     for (const base of unitsIn(ui.tab)) {
+      if (base.bannerId) { box.append(standardCard(base)); continue; }
       const u = shown(base), kinds = variantsOf(base.id);
       const c = card('unit', u.id, tokenImg(u, ui.team), u.name, String(u.cost));
       const ue = unitElement(u); if (ue) c.append(elPip(ue));
@@ -315,6 +430,14 @@ function renderInfo() {
   titles.append(el('h2', null, d.name));
   if (ui.sel.kind === 'unit') titles.append(el('span', 'cost', `${d.cost} points`));
   head.append(titles); box.append(head);
+  if (d.bannerId) {
+    const flag = FO.banners.get(d.bannerId), bars = el('div','bars');
+    bars.append(...bar('Health', Math.log(d.hp)/Math.log(3000), String(d.hp)),
+      ...bar('Speed', d.speed/125, String(d.speed)),
+      ...bar('Radius', flag.radius/560, String(flag.radius)));
+    box.append(bannerNotes(flag),bars);
+    return;
+  }
   if (!(ui.sel.kind === 'unit' && d.tree && d.tree.tier > 0)) box.append(el('p', null, ui.sel.kind === 'power' ? d.desc + ' Click the battlefield during a fight.' : d.desc));      // (a tree step: its rules are listed below instead)
   if (ui.sel.kind === 'nature' && !d.route) box.append(el('p', 'note', 'Paint it over fighters. A few have a mind of their own and ignore it.'));
   if (ui.sel.kind !== 'unit') return;
@@ -1671,13 +1794,18 @@ function fighterAt(p) {
 }
 function trackFighter(dt) {
   const u = tracking, target = u.target?.alive ? u.target : null, hp = Math.max(0, Math.ceil(u.hp));
-  const key = [u.def.id,u.team,hp,u.maxHp,u.kills,Math.round(u.dmg),u.alive,target?.def.id].join('/');
+  const cooldown = u.banner && Math.ceil(FO.banners.remaining(u));
+  const key = [u.def.id,u.team,hp,u.maxHp,u.kills,Math.round(u.dmg),u.alive,target?.def.id,u.banner?.uses,cooldown].join('/');
   if (key !== detailKey) {
     detailKey = key;
     const info = el('span', 'watchData');
     info.append(el('b', null, u.def.name), el('small', null, u.alive ? hp + ' / ' + u.maxHp + ' HP' : 'Fallen'));
-    const record = el('span', 'watchRecord', u.kills + ' KO');
-    record.append(el('small', null, Math.round(u.dmg) + ' dmg'));
+    const record = el('span', 'watchRecord');
+    if (u.banner) {
+      const casts = u.banner.uses;
+      record.append(casts + (casts === 1 ? ' use' : ' uses'),
+        el('small', null, cooldown ? cooldown + 's' : 'Auto'));
+    } else record.append(u.kills + ' KO', el('small', null, Math.round(u.dmg) + ' dmg'));
     const portrait = tokenImg(u.def, u.team);
     watch.replaceChildren(portrait, info, record);
     if (u.alive && target) {
@@ -1990,7 +2118,10 @@ function placeUnits(x, y) {
       if (ok(px, py)) { FO.spawn(def, px, py, ui.team); world.rebuildGrid(); placed++; }
     }
   }
-  else if (ui.brush < def.r * 1.6 || def.grid) { if (ok(x, y)) { FO.spawn(def, x, y, ui.team); placed++; } }
+  // A single bearer stands at the centre of the reach preview.
+  else if (ui.brush < def.r * 1.6 || def.grid || (def.bannerId && ui.brush <= 36)) {
+    if (ok(x, y)) { FO.spawn(def, x, y, ui.team); placed++; }
+  }
   else {
     const n = Math.min(28, Math.max(1, Math.round((ui.brush * ui.brush) / ((def.r * 1.3) ** 2) * 0.16)));
     for (let i = 0; i < n * 2 && placed < n && world.units.length < FO.MAX_UNITS; i++) {
@@ -2308,7 +2439,14 @@ FO.updatePointer = function () {
   const d = selDef(), tm = FO.teams[ui.team];
   if (erasing()) view.cursor = { r: Math.max(ui.brush, 14), color: '#1c1d22', fill: 'rgba(28,29,34,.07)' };
   else if (swapping(view.hover)) view.cursor = { r: Math.max(ui.brush, 14), color: tm.dark, fill: tm.color + '38' };
-  else if (ui.sel.kind === 'unit' && d) view.cursor = { r: Math.max(ui.brush, d.r), color: tm.color };
+  else if (ui.sel.kind === 'unit' && d) {
+    view.cursor = { r: Math.max(ui.brush, d.r), color: tm.color };
+    if (d.bannerId) {
+      const flag = FO.banners.get(d.bannerId);
+      view.cursor.bannerRadius = flag.radius;
+      view.cursor.bannerColor = flag.color;
+    }
+  }
   else if (ui.sel.kind === 'terrain' && d) view.cursor = ui.keep ? { r: terrainBrush(), color: d.edge || '#1c1d22', keep: true } : { r: terrainBrush(), color: d.edge || '#1c1d22', fill: 'rgba(28,29,34,.06)' };
   else if (ui.sel.kind === 'prop' && d) view.cursor = { r: d.r, color: '#1c1d22', fill: 'rgba(28,29,34,.06)' };
   else if (ui.sel.kind === 'nature' && d && d.route) view.cursor = world.mode === 'edit' ? { r: 7, color: '#1c1d22', fill: 'rgba(28,29,34,.25)' } : null;

@@ -4,6 +4,7 @@
 'use strict';
 if (!FO.flags.march) return;
 const {max,min,round,hypot} = Math;
+const banners=FO.flags.marchBanners;
 function mix(n) {
   n = Math.imul(n ^ n >>> 16, 0x7feb352d);
   n = Math.imul(n ^ n >>> 15, 0x846ca68b);
@@ -14,14 +15,14 @@ function draw(seed) {
 }
 const battleSeed = s => mix(s.seed + 0x40a7 + Math.imul(s.field,65537));
 const formations = [
-  ['The Wardens','Shield line','knight shielder bearer snowman crossbow'],
+  ['The Wardens','Shield line',banners?'knight shielder pikeman snowman crossbow':'knight shielder bearer snowman crossbow'],
   ['Winter Wolves','Charge & chill','viking boar archer frostwizard snowman'],
   ['The Order','Hold & heal','pikeman knight wizard crossbow medic'],
   ['Black Watch','Flank & raise','knight viking ninja necromancer wizard'],
   ['Wild Hunt','Dive the back line','boar viking crossbow firewizard harpy'],
   ['The Hex','Split & hex','shielder slime snowman witch archer'],
   ['Grave Guard','Raise the fallen','mummy viking ghost crossbow necromancer'],
-  ['The Vanguard','Rally & charge','shielder boar viking frostwizard bearer'],
+  ['The Vanguard','Rally & charge',banners?'shielder boar viking frostwizard archer':'shielder boar viking frostwizard bearer'],
   ['Red Knives','Flank & burn','knight ninja dryad firewizard vampire']
 ];
 const ranks = [[638,404],[629,487],[556,352],[522,433],[549,517]];
@@ -48,7 +49,7 @@ const roles = [
   'boar ninja harpy ghost vampire cub monkey lizard',
   'archer crossbow firewizard frostwizard snowman wizard witch',
   'medic necromancer bearer banshee dryad alchemist skunk'
-].map(row=>row.split(' '));
+].map(row=>row.split(' ').filter(id=>!banners || id!=='bearer'));
 function fits(crew,id,x,y,except) {
   const r=FO.units[id].r;
   return x>=100+r && x<=690-r && y>=90+r && y<=790-r &&
@@ -101,7 +102,7 @@ function options(s,field) {
     const newRole=o=>cards.every(c=>c.role!==o.role);
     const unowned=o=>!roster.has(o.id);
     const oldest=strategy && min(...pool.map(o=>history.lastIndexOf(o.id)));
-    const tests=strategy ? [o=>history.lastIndexOf(o.id)===oldest,newRole,
+    const tests=banners ? [o=>history.lastIndexOf(o.id)===oldest,newRole,unowned] : strategy ? [o=>history.lastIndexOf(o.id)===oldest,newRole,
       o=>cards.every(c=>strategy.counter(c.id)!==strategy.counter(o.id)),unowned]
       : [o=>!history.includes(o.id),unowned,newRole];
     for (const test of tests) {
@@ -115,10 +116,12 @@ function options(s,field) {
     if (strategy) {
       // Guarantee access to the leading threat somewhere in the whole
       // draft. Never pin the answer to a specific card or tab.
-      const next=field || FO.marchFields.route(s.field,s.seed);
-      const main=strategy.threats(next)[0].id;
-      const matches=o=>strategy.counter(o.id).id===main;
-      if (!ups.some(matches)) hire(available.filter(matches));
+      if (!banners) {
+        const next=field || FO.marchFields.route(s.field,s.seed);
+        const main=strategy.threats(next)[0].id;
+        const matches=o=>strategy.counter(o.id).id===main;
+        if (!ups.some(matches)) hire(available.filter(matches));
+      }
       while (cards.length<3 && cards.length<available.length)
         hire(available.filter(o=>!cards.some(c=>c.id===o.id)));
       for (let i=cards.length-1;i>0;i--) {
@@ -250,11 +253,26 @@ function train(u,p) {
   }
   u.hp=u.maxHp=hp;
 }
+// The captain keeps the standard even when steering is delegated to the AI.
+// A promotion can change the fighter's AI. Keep the flag on a steerable unit.
+function equip(s,units,id=s.banner) {
+  if (!banners || !id) return;
+  const eligible=u=>u.tag && u.alive && u.def.ai==='fighter' && u.def.attack.dmg>0;
+  const captain=units.find(u=>u.tag===s.captain && eligible(u))
+    || (id==='phoenix' && units.find(u=>eligible(u) && u.def.attack.range>95)) || units.find(eligible);
+  for (const u of units) if (u.tag && u!==captain && u.banner) delete u.banner;
+  if (!captain) return;
+  s.captain=captain.tag;
+  if (s.leader) s.leader=s.captain;
+  FO.banners.attach(captain,id,s.bannerUpgrade??null,!!s.leader,s.field>5);
+  return captain;
+}
 function fight(s) {
   return FO.startBattle(battleSeed(s),units=>{
     for (const u of units) if (u.tag) train(u,s.crew[u.tag-1]);
-    FO.marchStrategy?.prepare(units,s.pick);
+    if (banners) equip(s,units);
+    else FO.marchStrategy?.prepare(units,s.pick);
   });
 }
-FO.marchCompany={starts,options,featured,apply,stats,attack,train,battleSeed,fight,fits,place};
+FO.marchCompany={starts,options,featured,apply,stats,attack,train,battleSeed,fight,fits,place,equip};
 })(window.FO);
