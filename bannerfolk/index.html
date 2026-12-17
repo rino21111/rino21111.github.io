@@ -17,15 +17,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="css/windmill.svg">
 <link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/fine.css?mill">
+<link rel="stylesheet" href="css/fine.css?minimal">
 <link rel="stylesheet" href="css/march.css">
 </head>
 <body>
 <div id="app">
-  <main id="arena">
+  <main id="arena" aria-label="Bannerfolk">
     <canvas id="stage" aria-label="Battlefield. Paint units, then press Fight."></canvas>
 
-    <h1 class="brand">Banner<span>folk</span></h1>
     <button class="ibtn" id="menuBtn" aria-expanded="false" aria-controls="menuPop" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div class="tally" id="tally" aria-live="off"></div>
     <button class="fineOnly" id="overview" type="button" hidden title="Jump to a front · C to follow · F for the whole field" aria-label="Overview. Click to move the camera or press Enter to fit the field."><canvas id="miniField" width="336" height="210"></canvas></button>

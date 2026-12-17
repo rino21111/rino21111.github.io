@@ -25,9 +25,6 @@ kbd{font-family:var(--body);font-size:11px;font-weight:600;border:1.5px solid va
 #app{display:flex;height:100%;height:100dvh}
 
 /* ================= shell: the field fills the screen; one dock at the bottom, one menu button ================= */
-.brand{position:absolute;left:14px;top:10px;margin:0;font-family:var(--display);font-weight:400;font-size:26px;line-height:1;letter-spacing:.01em;transform:rotate(-2deg);
-  pointer-events:none;text-shadow:0 2px 0 rgba(255,255,255,.55)}
-.brand span{color:var(--hot)}
 .round{width:32px;height:32px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);font-weight:700;font-size:15px;line-height:1;
   display:grid;place-items:center;padding:0;transition:transform .08s}
 .round:hover{background:var(--sun);transform:rotate(-8deg)}
@@ -262,7 +259,6 @@ kbd{font-family:var(--body);font-size:11px;font-weight:600;border:1.5px solid va
 
 /* ================= small screens ================= */
 @media (max-width:560px){
-  .brand{font-size:21px;left:10px;top:12px}
   #menuBtn{right:8px;top:8px}
   #menuPop,.help{right:8px;top:56px}
   #dock{left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom, 0px));border-radius:18px;padding:6px}
@@ -492,7 +488,6 @@ body.dragging,body.dragging *{cursor:grabbing !important}
 .lvpar{display:flex;flex-direction:column;gap:1px;font-size:11.5px;line-height:1.25;color:#6b6f7c;border-left:1.5px solid #d8dbe4;padding-left:9px;white-space:nowrap}
 .lvpar .on{color:#9a6a00;font-weight:600}
 .lvlabel{font-weight:600;font-size:13px;padding:6px 4px;color:#3c4050}
-#app.level .brand{display:none}
 #app.level #modeSeg,#app.level #genBtn,#app.level #balanceBtn,#app.level #doubleBtn,#app.level .menusec,#app.level #railBalance,#app.level #railDouble,#app.level #dockToggle,#app.level #recolorBtn{display:none}
 .unitcard.broke{opacity:.42}
 .unitcard.broke .ct{color:var(--hot)}
