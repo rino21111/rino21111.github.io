@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SVG Wars</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/fine.css">
+<link rel="stylesheet" href="css/march.css">
+</head>
+<body>
+<div id="app">
+  <main id="arena">
+    <canvas id="stage" aria-label="Battlefield. Paint units, then press Fight."></canvas>
+
+    <h1 class="brand">SVG<span>Wars</span></h1>
+    <button class="ibtn" id="menuBtn" aria-expanded="false" aria-controls="menuPop" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="tally" id="tally" aria-live="off"></div>
+    <button class="fineOnly" id="overview" type="button" hidden title="Jump to a front · C to follow · F for the whole field" aria-label="Overview. Click to move the camera or press Enter to fit the field."><canvas id="miniField" width="336" height="210"></canvas></button>
+    <div class="fineOnly" id="battleMark" hidden></div>
+    <button class="fineOnly" id="watchUnit" hidden title="Stop tracking (Esc)" aria-label="Stop tracking this fighter"></button>
+    <!-- playing a level: its name, what is left to spend, what the stars ask -->
+    <div class="levelbar hidden" id="levelBar">
+      <button class="ibtn" id="levelExit" aria-label="Back to the levels" title="Back to the levels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg></button>
+      <div class="lvtxt"><b id="levelName"></b><span id="levelPts" aria-live="polite"></span></div>
+      <div class="lvpar" id="levelPar"></div>
+    </div>
+
+    <!-- a generated map: its name on the edge of the board; tap for its seed -->
+    <button class="maptag hidden" id="mapTag" aria-haspopup="dialog" aria-expanded="false" aria-controls="mapPop"><b id="mapName"></b><span id="mapCode"></span></button>
+    <div class="pop mappop hidden" id="mapPop" role="dialog" aria-label="This map">
+      <b class="mpname" id="mpName"></b>
+      <p class="mpdesc" id="mpDesc"></p>
+      <div class="mprow"><span class="mpcode" id="mpCode"></span><button class="tool sm" id="mpCopy" type="button">Copy seed</button></div>
+      <form class="mprow" id="mpForm"><input id="mpSeed" type="text" placeholder="A seed, or any word" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" aria-label="Seed"><button class="tool sm" type="submit">Make</button></form>
+      <button class="tool primary" id="mpNew" type="button">Another map</button>
+    </div>
+
+    <!-- settings: small icons in the corner (wide screens) -->
+    <div class="corner" id="corner">
+      <button class="ibtn" id="soundIco" aria-label="Sound" title="Sound (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+      <button class="ibtn" id="helpIco" aria-label="Controls" title="Controls"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8"/><circle cx="12" cy="17.2" r=".9" fill="currentColor"/></svg></button>
+    </div>
+
+    <!-- the menu: a dropdown on narrow screens; on wide screens only its "start" group shows, across the top -->
+    <div class="pop menu hidden" id="menuPop">
+      <span class="mhead">Start from</span>
+      <button id="marchBtn" class="start" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V3m0 1c5-5 9 5 16 0l-3 6 3 4c-7 5-11-5-16 0"/></svg><b>The March</b><span>One company · One life</span></button>
+      <button id="levelsBtn" class="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8Z"/></svg><b>Run</b><span>Two acts, fourteen battles</span></button>
+      <button id="biomeBtn" class="start" hidden aria-haspopup="dialog" aria-controls="biomePop" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 19 8-14 5 9 3-5 5 10Z"/><path d="m7 10 3 2 3-2"/></svg><b>Biomes</b><span>Change the landscape</span></button>
+      <button id="battlesBtn" class="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5Z"/><path d="M9 4v13.5M15 6.5V20"/></svg><b>Scenarios</b><span>Ready-made battlefields</span></button>
+      <button id="genBtn" class="start"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg><b>Random</b><span>A new map from a random seed</span></button>
+      <button id="sizeBtn" class="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6.5 6.5M20 20l-6.5-6.5"/></svg><b>Field: Normal</b><span>70 × 44 tiles. Tap for a bigger field</span></button>
+      <span class="mhead">This field</span>
+      <button id="balanceBtn"><b>Balance</b><span>Even out the armies’ points</span></button>
+      <button id="doubleBtn"><b>Double</b><span>Every fighter gets a twin beside it</span></button>
+      <button id="clearBtn"><b>Clear</b><span>Remove everything</span></button>
+      <div class="menusec">
+        <span>Who fights whom</span>
+        <div class="seg" role="group" aria-label="Who fights whom" id="modeSeg">
+          <button id="modeTeams" aria-pressed="true" title="Same colour fights together">Teams</button>
+          <button id="modeUnits" aria-pressed="false" title="Every kind of fighter is its own side">Units</button>
+          <button id="modeFFA" aria-pressed="false" title="Every fighter for themselves">Free-for-all</button>
+        </div>
+      </div>
+      <div class="menurow">
+        <button id="soundBtn">Sound on</button>
+        <button id="helpBtn">Controls</button>
+      </div>
+    </div>
+
+    <!-- ============ the dock: pick, paint, fight ============ -->
+    <div id="dock">
+      <div class="dock-main" id="dockMain">
+        <div class="dockrow">
+          <div class="tabs" id="tabs" role="tablist" aria-label="What to place"></div>
+          <input class="fineOnly" id="findUnit" type="search" placeholder="Find a fighter   /" aria-label="Find a fighter or upgrade" autocomplete="off" spellcheck="false">
+          <div class="ctxgroup" id="ctxTeams">
+            <div class="teams" id="teams" role="group" aria-label="Team"></div>
+            <button class="ibtn" id="recolorBtn" data-key="T" aria-pressed="false" aria-label="Switch team" title="Paint over fighters to move them to the selected team; on empty ground you paint as usual (T). Picking a new colour turns this on."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg></button>
+          </div>
+          <button class="keepchip" id="keepChip" data-key="K" role="switch" aria-checked="false" title="When on, new terrain only fills bare grass and never paints over existing terrain (K)"><span class="box"></span>Keep existing terrain</button>
+          <div class="erasewhat" id="eraseWhat" role="group" aria-label="What the eraser takes" hidden>
+            <span class="lbl">Erase</span>
+            <div class="seg small"><button data-v="all" class="on" aria-pressed="true" title="Fighters, terrain and props">All</button><button data-v="terrain" aria-pressed="false" title="Terrain and props; fighters stay">Terrain</button><button data-v="units" aria-pressed="false" title="Fighters only; the ground stays">Fighters</button></div>
+          </div>
+        </div>
+        <div class="strip">
+          <button class="nav l" id="cardsL" aria-label="Scroll left" tabindex="-1">‹</button>
+          <div class="cards" id="cards"></div>
+          <button class="nav r" id="cardsR" aria-label="Scroll right" tabindex="-1">›</button>
+        </div>
+      </div>
+      <div class="dockrow actions">
+        <span class="edit-only tools">
+          <button class="ibtn" id="eraseBtn" data-key="E" aria-pressed="false" aria-label="Erase" title="Erase: everything, only terrain, or only fighters (E, or hold Shift)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 19 3.6 14.1a1.6 1.6 0 0 1 0-2.2l8.3-8.3a1.6 1.6 0 0 1 2.2 0l6.3 6.3a1.6 1.6 0 0 1 0 2.2L13.5 19Z"/><path d="M8 8l8 8M6 19h14"/></svg></button>
+          <button class="ibtn" id="brushBtn" data-key="+/-" aria-expanded="false" aria-controls="brushPop" aria-label="Brush size" title="Brush size and options"><i class="dot" id="brushDot"></i><b id="brushVal">36</b></button>
+          <button class="ibtn" id="undoBtn" data-key="Z" aria-label="Undo" title="Undo (Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+          <button class="ibtn railonly" id="railBalance" data-key="B" aria-label="Balance the armies" title="Balance: even out the armies’ points, keeping each army’s mix (B)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-2.5 6a2.5 2.5 0 0 0 5 0Z"/><path d="M19 7l-2.5 6a2.5 2.5 0 0 0 5 0Z"/></svg></button>
+          <button class="ibtn railonly" id="railDouble" data-key="X" aria-label="Double the armies" title="Double: every fighter gets a twin standing beside it (X)"><b class="x2">×2</b></button>
+          <button class="ibtn railonly" id="railClear" aria-label="Clear the field" title="Clear: remove everything from the field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button>
+        </span>
+        <span class="battle-only tools">
+          <button class="tool" id="dockToggle" aria-expanded="false" aria-controls="dockMain" title="Show the fighters and powers to keep painting mid-battle">Toybox</button>
+          <button class="tool" id="resetBtn" title="Put everyone back where they started (R)" disabled>Reset</button>
+          <button class="fineOnly tool" id="followCam" aria-pressed="true" title="Follow the fighting (C)">Follow</button>
+          <button class="fineOnly tool" id="showHp" aria-pressed="false" title="Show health bars (H)">Health</button>
+          <div class="seg" role="group" aria-label="Speed" id="speeds"></div>
+          <button class="fineOnly tool" id="stepTime" aria-label="Advance one frame" title="Advance one frame (→)" disabled>▸Ⅰ</button>
+        </span>
+        <button class="sel edit-only" id="selBtn" aria-expanded="false" aria-controls="info" title="About the selected piece"></button>
+        <button class="fight" id="fightBtn">Fight!</button>
+      </div>
+    </div>
+
+    <div class="pop info hidden" id="info"></div>
+
+    <div class="pop menu hidden" id="brushPop">
+      <div class="row">
+        <label for="brush">Size</label>
+        <button class="step" id="brushDown" title="Smaller brush (−)" aria-label="Smaller brush">−</button>
+        <input id="brush" type="range" min="0" max="140" value="36">
+        <button class="step" id="brushUp" title="Bigger brush (+)" aria-label="Bigger brush">+</button>
+      </div>
+      <button class="check" id="keepBtn" data-key="K" role="switch" aria-checked="false">
+        <span class="box"></span>
+        <span><b>Keep existing terrain</b><small>New terrain only fills bare grass</small></span>
+      </button>
+    </div>
+
+    <div class="pop confirm hidden" id="clearPop" role="alertdialog" aria-labelledby="clearQ">
+      <p id="clearQ">Clear the whole field?</p>
+      <div class="row"><button class="tool" id="clearNo">Cancel</button><button class="tool danger" id="clearYes">Clear</button></div>
+    </div>
+
+    <div id="biomePop" class="pop hidden" role="dialog" aria-label="Biomes">
+      <div class="biome-head"><b>Biomes</b><button type="button" id="biomeOriginal" hidden>Original terrain</button><button type="button" id="biomeClose" aria-label="Close">×</button></div>
+      <div id="biomeChoices"></div>
+    </div>
+    <div class="pop hidden" id="battles" role="dialog" aria-label="Scenarios"></div>
+
+    <div class="pop help hidden" id="help">
+      <h3>Controls</h3>
+      <button class="check hintsw" id="hintsBtn" role="switch" aria-checked="false"><span class="box"></span><span><b>Show shortcut hints</b><small>Key letters beside the tools · or press <kbd>?</kbd></small></span></button>
+      <dl>
+        <dt>Drag</dt><dd>paint whatever is selected</dd>
+        <dt>Two fingers</dt><dd>move and zoom the view</dd>
+        <dt>Shift + drag</dt><dd>erase</dd>
+        <dt>Right-drag</dt><dd>move the view</dd>
+        <dt>Scroll</dt><dd>zoom · <kbd>F</kbd> fits the field</dd>
+        <dt class="fineOnly">Click a fighter</dt><dd class="fineOnly">track it in battle with the roster closed</dd>
+        <dt class="fineOnly"><kbd>/</kbd></dt><dd class="fineOnly">find a fighter or upgrade</dd>
+        <dt class="fineOnly"><kbd>C</kbd> <kbd>H</kbd></dt><dd class="fineOnly">follow the fight · health bars</dd>
+        <dt class="fineOnly"><kbd>→</kbd></dt><dd class="fineOnly">step one frame while paused</dd>
+        <dt><kbd>Space</kbd></dt><dd>fight / pause</dd>
+        <dt><kbd>R</kbd></dt><dd>reset the battle · <kbd>Esc</kbd> too, when paused or finished</dd>
+        <dt><kbd>G</kbd> <kbd>B</kbd></dt><dd>a random map · balance the armies</dd>
+        <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>pick a team</dd>
+        <dt><kbd>−</kbd> <kbd>+</kbd></dt><dd>brush size</dd>
+        <dt><kbd>K</kbd></dt><dd>keep terrain: new terrain only fills bare ground</dd>
+        <dt><kbd>E</kbd> <kbd>T</kbd> <kbd>Z</kbd> <kbd>M</kbd></dt><dd>eraser, switch team, undo, mute</dd>
+        <dt><kbd>X</kbd></dt><dd>double the armies</dd>
+        <dt><kbd>?</kbd></dt><dd>show or hide shortcut hints</dd>
+      </dl>
+      <p>To move fighters you have placed, press on one and drag: everyone under the brush comes along. (Have a fighter card selected, not Erase or an order.)</p>
+      <p>You can keep painting, and use Powers, while a fight is running.</p>
+      <p>Fighters placed together march as a group, in the shape you placed them, toward the enemies nearest to it; groups placed apart march separately, so two can close in from both sides. A group stops while its shooters have something to shoot, so whatever you put in front stays in front. Shooters placed on a hill hold it, and their group stays to defend them. Fast fighters, giants and fliers charge on their own.</p>
+      <p><b>Orders</b> (their own tab). Paint Hold on fighters to make them hold their ground, or Ambush to make them wait until the enemy is close. Pick March and drag from a group to draw the route it walks first; tap the group to cancel.</p>
+      <p><b>Elements.</b> Fire beats cold and poison. Water beats fire. Cold beats water. Lightning beats water, anything wet and anything in metal. Poison ignores armour but does nothing to the undead, who burn well instead. Fighters made of an element show its badge on their card; the info panel lists what each is weak to.</p>
+      <p><b>Wet and oiled.</b> Wading leaves fighters wet for a few seconds: they can’t burn, lightning hits twice as hard, and a chill freezes them solid. Oil does the opposite of water: oiled fighters burn twice as long.</p>
+      <p><b>Clouds.</b> Smoke, steam and gas drift downwind. Nobody can shoot through smoke or steam, and steam carries lightning. Gas poisons whoever breathes it and explodes when fire touches it.</p>
+      <p class="credit">Inspired by <a href="https://neal.fun/battle-draw/" target="_blank" rel="noopener">Battle Draw</a> on neal.fun</p>
+    </div>
+
+    <div class="results hidden" id="results" role="status" aria-live="polite"></div>
+    <div class="toast" id="toast" role="status"></div>
+    <button class="fps" id="fps" aria-expanded="false" aria-controls="fpsGraph" title="Frames a second, and fighters on the field. Tap for a graph."></button>
+    <div class="fpsgraph hidden" id="fpsGraph"><div class="fpshead" id="fpsHead"></div><canvas id="fpsCanvas" width="10" height="10" role="img" aria-label="Frames a second over the last two minutes"></canvas><div class="fpsfoot"><span>2 min ago</span><span>now</span></div></div>
+    <section id="march" aria-label="The March" hidden></section>
+  </main>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/world.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/exchanges.js"></script>
+<script src="js/footwork.js"></script>
+<script src="js/tactics.js"></script>
+<script src="js/ranks.js"></script>
+<script src="js/nature.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/spectacle.js"></script>
+<script src="js/mechanics.js"></script>
+<script src="js/life.js"></script>
+<script src="js/theory.js"></script>
+<script src="js/synergy.js"></script>
+<script src="js/quirks.js"></script>
+<script src="js/roster.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/armies.js"></script>
+<script src="js/props.js"></script>
+<script src="js/reactions.js"></script>
+<script src="js/keywords.js"></script>
+<script src="js/mapkit.js"></script>
+<script src="js/content/terrain.js"></script>
+<script src="js/content/props.js"></script>
+<script src="js/content/units.js"></script>
+<script src="js/content/art.js"></script>
+<script src="js/content/evo/alchemist.js"></script>
+<script src="js/content/evo/archer.js"></script>
+<script src="js/content/evo/bearer.js"></script>
+<script src="js/content/evo/bomber.js"></script>
+<script src="js/content/evo/catapult.js"></script>
+<script src="js/content/evo/goblin.js"></script>
+<script src="js/content/evo/golem.js"></script>
+<script src="js/content/evo/harpy.js"></script>
+<script src="js/content/evo/knight.js"></script>
+<script src="js/content/evo/medic.js"></script>
+<script src="js/content/evo/necromancer.js"></script>
+<script src="js/content/evo/ninja.js"></script>
+<script src="js/content/evo/ogre.js"></script>
+<script src="js/content/evo/peasant.js"></script>
+<script src="js/content/evo/pikeman.js"></script>
+<script src="js/content/evo/shielder.js"></script>
+<script src="js/content/evo/skeleton.js"></script>
+<script src="js/content/evo/snowman.js"></script>
+<script src="js/content/evo/troll.js"></script>
+<script src="js/content/evo/viking.js"></script>
+<script src="js/content/evo/werewolf.js"></script>
+<script src="js/content/evo/witch.js"></script>
+<script src="js/content/evo/wizard.js"></script>
+<script src="js/content/evo/bee.js"></script>
+<script src="js/content/evo/monkey.js"></script>
+<script src="js/content/evo/cub.js"></script>
+<script src="js/content/evo/snake.js"></script>
+<script src="js/content/evo/lizard.js"></script>
+<script src="js/content/evo/tadpole.js"></script>
+<script src="js/content/evo/mouse.js"></script>
+<script src="js/content/evo/hedgehog.js"></script>
+<script src="js/content/evo/skunk.js"></script>
+<script src="js/content/evo/boar.js"></script>
+<script src="js/content/evo/babydragon.js"></script>
+<script src="js/content/evo/banshee.js"></script>
+<script src="js/content/evo/mummy.js"></script>
+<script src="js/content/evo/valkyrie.js"></script>
+<script src="js/content/evo/zombie.js"></script>
+<script src="js/content/evo/vampire.js"></script>
+<script src="js/content/evo/ghost.js"></script>
+<script src="js/content/evo/imp.js"></script>
+<script src="js/content/evo/slime.js"></script>
+<script src="js/content/evo/medusa.js"></script>
+<script src="js/content/evo/minotaur.js"></script>
+<script src="js/content/evo/cerberus.js"></script>
+<script src="js/content/evo/dryad.js"></script>
+<script src="js/content/evo/gargoyle.js"></script>
+<script src="js/content/evo/crypt.js"></script>
+<script src="js/content/evo/siren.js"></script>
+<script src="js/content/evo/doppelganger.js"></script>
+<script src="js/content/evo/hydra.js"></script>
+<script src="js/content/evo/grub.js"></script>
+<script src="js/trees.js"></script>
+<script src="js/content/powers.js"></script>
+<script src="js/content/scenarios.js"></script>
+<script src="js/mapgen.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/run.js"></script>
+<script src="js/accidents.js"></script>
+<script src="js/relics.js"></script>
+<script src="js/fine/pixels.js"></script>
+<script src="js/fine/approved.js"></script>
+<script src="js/fine/legends.js"></script>
+<script src="js/fine/people.js"></script>
+<script src="js/fine/cavalry.js"></script>
+<script src="js/fine/visitors.js"></script>
+<script src="js/fine/friends.js"></script>
+<script src="js/fine/myths.js"></script>
+<script src="js/fine/beasts.js"></script>
+<script src="js/fine/props.js"></script>
+<script src="js/fine/anatomy.js"></script>
+<script src="js/fine/companies.js"></script>
+<script src="js/fine/wildlife.js"></script>
+<script src="js/fine/colossi.js"></script>
+<script src="js/fine/figures.js"></script>
+<script src="js/fine/drakes.js"></script>
+<script src="js/fine/droplets.js"></script>
+<script src="js/fine/hydras.js"></script>
+<script src="js/fine/guild.js"></script>
+<script src="js/fine/fauna.js"></script>
+<script src="js/fine/apparitions.js"></script>
+<script src="js/fine/giants.js"></script>
+<script src="js/fine/kin.js"></script>
+<script src="js/fine/jellies.js"></script>
+<script src="js/fine/powers.js"></script>
+<script src="js/fine/rhythm.js"></script>
+<script src="js/fine/motion.js"></script>
+<script src="js/fine/fire.js"></script>
+<script src="js/fine/impacts.js"></script>
+<script src="js/fine/vfx.js"></script>
+<script src="js/fine/melee.js"></script>
+<script src="js/fine/labels.js"></script>
+<script src="js/fine/horizon.js"></script>
+<script src="js/fine/night.js"></script>
+<script src="js/fine/daylight.js"></script>
+<script src="js/fine/fields.js"></script>
+<script src="js/fine/encounters.js"></script>
+<script src="js/fine/atlas.js"></script>
+<script src="js/fine/biomes.js"></script>
+<script src="js/fine/light.js"></script>
+<script src="js/fine/director.js"></script>
+<script src="js/fine/replay.js"></script>
+<script src="js/fine/terrain.js"></script>
+<script src="js/fine/contact.js"></script>
+<script src="js/fine/storm.js"></script>
+<script src="js/fine/debris.js"></script>
+<script src="js/landscape.js"></script>
+<script src="js/render.js"></script>
+<script src="js/glfx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fine/sound.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/march-fields.js"></script>
+<script src="js/march-company.js"></script>
+<script src="js/march-strategy.js"></script>
+<script src="js/fine/march-passage.js"></script>
+<script src="js/march-leader.js"></script>
+<script src="js/march-impact.js"></script>
+<script src="js/march.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

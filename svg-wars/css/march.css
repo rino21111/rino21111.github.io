@@ -1,0 +1,350 @@
+/* Keep the editor alive beneath its own controls while the company is away. */
+#menuPop #marchBtn[hidden], #march[hidden], #march [hidden] {display:none!important}
+.fine #menuPop #marchBtn {background:#3b3328;color:#ffe0a1;border-color:#816441}
+.fine #menuPop #marchBtn svg {color:#f5c36a}
+.fine #menuPop #marchBtn:hover {background:#544329}
+.fine #menuPop #marchBtn:disabled {opacity:.45}
+@media(min-width:1100px) and (max-width:1240px){
+  .fine #menuPop>button.start {padding:8px 6px;gap:4px}
+}
+.march-open #arena>:not(#stage,#fxstage,#uistage,#march),.march-open #arena::before {display:none!important}
+.march-travel #stage {opacity:1!important}
+.march-travel :is(#uistage,#fxstage) {display:none!important}
+#march {
+  --cream:#fff3d7;--gold:#ffce7e;--mist:#9ee5ea;--panel:#161e29f7;
+  position:absolute;inset:0;z-index:24;overflow:hidden;color:var(--cream);
+  font:600 15px var(--body);outline:none;user-select:none;touch-action:none;
+  -webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+}
+#marchInk {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#march button {cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;
+  border:1px solid #ffefc033;box-shadow:none;background:var(--panel);color:var(--cream);
+  letter-spacing:0;text-transform:none;border-radius:4px;min-width:38px;min-height:38px;
+  padding:0;font:inherit;touch-action:manipulation}
+#march button:focus-visible {outline:2px solid var(--gold);outline-offset:3px}
+#march button:hover {background:#303948;color:var(--gold);border-color:#eec883}
+#march button:active {transform:translateY(1px)}
+#march svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#marchLive {position:absolute;clip-path:inset(50%);width:1px;height:1px}
+.march-head {position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:16px;
+  padding:18px 24px 60px;background:linear-gradient(#0b1423d9,#14202e7a 42%,#14202e00);
+  text-shadow:0 2px 3px #141824ad;pointer-events:none}
+.march-head button,.march-head #marchRoute {pointer-events:auto}
+#march small {display:block;letter-spacing:.12em;text-transform:uppercase;font:850 12px var(--body);color:var(--gold)}
+#march strong {display:block;font:700 26px/1.22 Georgia,serif}
+.march-controls {margin-left:auto;display:flex;gap:6px;align-items:center}
+#march .march-head button {background:#141d2aba;backdrop-filter:blur(4px)}
+#marchBest {font-size:14px;color:var(--cream);margin-right:10px;white-space:pre}
+#marchSound[aria-pressed=true] .march-mute,#marchSound[aria-pressed=false] .march-wave {display:none}
+#marchRoute {display:flex;align-items:center;gap:19px;position:absolute;left:50%;transform:translateX(-50%);isolation:isolate}
+#marchRoute::before {content:"";position:absolute;height:2px;inset-inline:3px;background:#dad0ae99;z-index:-1}
+#marchRoute span {background:#202935;color:#c2c5ca;border:1px solid #717673;
+  display:grid;place-items:center;min-width:25px;height:25px;border-radius:50%;font-size:12px;font-weight:800}
+#marchRoute .boss {background:#523033;color:#ffc09a;border-color:#c88771;border-radius:2px 2px 11px 11px}
+#marchRoute .passed {color:var(--mist);background:#1b383d;border-color:#699496}
+#marchRoute .now {border-color:#fff0c9;background:var(--gold);color:#261d18;text-shadow:none;outline:2px solid #3e2d23;box-shadow:0 0 0 4px #ffce7e66}
+#marchTip {position:absolute;width:min(254px,86%);background:#141c28f5;padding:13px 16px;box-shadow:0 4px 12px #15172145;
+  border-left:3px solid var(--gold);pointer-events:none;font-size:14px;font-weight:500;line-height:1.4;color:#eee6da}
+#marchTip strong {font-size:19px;padding-right:48px;margin-bottom:4px}
+#marchTip small {position:absolute;right:13px;top:18px;font-size:10px}
+#marchFoot {position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;align-items:flex-end;
+  padding:72px 16px max(25px,env(safe-area-inset-bottom));pointer-events:none;background:linear-gradient(#10172200,#10172275 55%,#101722af)}
+#marchFoot button,#marchCards {pointer-events:auto}
+.march-command,#marchActions {display:flex;align-items:center;justify-content:center}
+#marchActions {flex-direction:column;gap:10px}
+#marchHint {font-size:15px;text-shadow:0 1px 4px #171f2b,0 1px 7px #171f2b}
+.march-count {display:flex;align-items:center;gap:9px;justify-content:center;width:82px;height:46px;
+  background:#111a26e8;font-size:22px;font-variant-numeric:tabular-nums}
+.march-count span {display:block;width:12px;height:16px;clip-path:polygon(0 0,100% 0,100% 75%,50% 100%,0 75%)}
+.march-blue {border-radius:5px 0 0 5px}.march-red {border-radius:0 5px 5px 0}
+.march-blue span {background:#69bfff}.march-red span {background:#ff796a}
+#march #marchFight,#march #marchAgain {background:var(--gold);border-color:#ffe4a9;border-bottom:4px solid #c38a4a;
+  height:56px;min-width:180px;font-size:20px;color:#29211b;font-weight:850;box-shadow:0 5px 14px #11172242}
+#march[data-phase=fight] #marchFight {min-width:114px;background:#202c38;color:var(--cream);border:1px solid #eee2bb75;height:46px;font-size:16px}
+#march #marchFight:hover,#march #marchAgain:hover {background:#ffe4ac;color:#392c23}
+#march #marchSkip {padding:0 13px;gap:8px;position:absolute;right:24px;bottom:24px}
+#marchSkip span {font-size:24px}
+#march #marchYield,#march #marchBack {border-color:transparent;background:none;font-size:14px;padding:0 10px}
+#marchCards {width:min(900px,100%);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+#march .march-choice {justify-content:flex-start;text-align:left;gap:18px;background:#161f29fa;
+  border:2px solid #969581;box-shadow:inset 0 2px #ffffff18,0 6px 12px #16172055;
+  padding:12px 16px 12px 12px;min-height:114px;border-radius:3px}
+#march .march-choice:is(:hover,:focus-visible) {border-color:var(--gold);color:var(--cream);background:#2c3032}
+.march-portrait {display:grid;place-items:center;flex:none;background:radial-gradient(#3d4f53,#213239);box-shadow:0 2px #6e7b70;width:86px;height:86px}
+.march-portrait img {width:100%;height:100%;object-fit:contain}
+#march .march-choice kbd {position:absolute;top:12px;right:12px;background:#ffffff10;color:#cccfcf;padding:3px 7px;font:700 13px var(--body)}
+#march .march-copy small {color:var(--mist);padding-right:25px;line-height:1.3}
+#march .march-copy strong {margin:4px 0}
+.march-copy>span {display:block;color:#d1d6d7;font-weight:500;line-height:1.3;font-size:15px;text-wrap:pretty}
+#marchResult {position:absolute;inset:0;display:grid;place-items:center;background:#0c132383;overflow:auto}
+.march-summary {width:min(390px,92vw);background:#141b26f7;border:1px solid #747070;border-top:3px solid var(--gold);
+  box-shadow:0 12px 45px #15172350;padding:24px 26px 12px;text-align:center}
+.march-summary h2 {font:700 42px Georgia,serif;margin:5px 0 12px}
+.march-numbers {display:flex;border-block:1px solid #ffffff26;padding:14px 0}
+.march-numbers div {flex:1;color:#b7bdc6;font-size:13px}
+.march-numbers b {display:block;font-size:26px;color:var(--cream)}
+.march-veteran {display:flex;align-items:center;gap:14px;text-align:left;margin:20px 0}
+.march-veteran img {width:82px;height:82px}
+#march .march-veteran strong {font-size:21px;margin:3px 0}
+.march-veteran span {font-size:13px;color:#c7ced8}
+#marchResult button {width:100%}
+@media(max-width:780px),(max-height:540px){
+  .march-head {padding:10px 12px 36px;gap:9px}
+  #march strong {font-size:20px}#march small {font-size:10px}
+  #marchRoute {gap:10px}#marchRoute span {min-width:19px;height:19px;font-size:10px}
+  #marchBest {display:none}
+  #marchFoot {padding:42px 10px max(14px,env(safe-area-inset-bottom))}
+  #marchCards {gap:9px}
+  #march .march-choice {gap:9px;padding:8px;min-height:84px}
+  #march .march-copy small {padding:0}
+  #march .march-choice kbd {display:none}
+  .march-portrait {width:56px;height:56px}
+  .march-copy>span {font-size:13px}
+  #march #marchFight {height:48px;min-width:146px}
+  .march-count {height:40px;width:66px;font-size:18px}
+  #marchHint {font-size:13px}
+}
+@media(max-width:600px){
+  #marchRoute {top:66px}
+  #marchCards {grid-template-columns:1fr;width:min(405px,100%)}
+  #march .march-choice {min-height:72px}
+  #march .march-copy strong {font-size:18px;margin:2px 0}
+  #march .march-copy small {font-size:9px}
+  #march .march-title strong {font-size:17px}
+  .march-controls {gap:3px}
+}
+@media(max-height:480px){
+  #marchRoute {display:none}
+  #marchFoot {padding-bottom:6px}
+  #marchHint {display:none}
+  .march-summary {padding:10px 20px 0}
+  .march-summary h2 {font-size:25px}.march-veteran {margin:6px 0}
+  .march-veteran img {width:50px;height:50px}
+  .march-numbers {padding:5px 0}
+}
+#march #marchVictory {padding:10px 24px;background:#15212deb;box-shadow:0 3px #edbb6e;font-size:clamp(17px,3vw,28px);color:var(--gold)}
+#marchTip>div {margin-top:8px;padding-top:7px;border-top:1px solid #ffffff25;color:var(--mist);font-size:12px}
+
+/* The crown stays separate from the central fight / pause control. */
+#march #marchLead {
+  position:absolute;left:24px;bottom:max(25px,env(safe-area-inset-bottom));z-index:1;
+  gap:11px;min-height:48px;padding:7px 13px;font-size:16px;text-align:left;
+  background:#141d2ae8;border:1px solid #e5d8b15e;font-variant-numeric:tabular-nums;
+}
+#march #marchLead:hover {border-color:var(--gold)}
+#march #marchLead[aria-pressed=true] {background:#211e20f2;border-color:#e8b367;color:var(--gold)}
+#march #marchLead:disabled {filter:grayscale(.7);cursor:default}
+#march #marchLead svg {color:var(--gold);width:22px;height:21px;fill:currentColor;stroke:none}
+#marchLead kbd {background:#ffffff12;color:#f1ead7;padding:3px 6px;font:700 12px var(--body)}
+#marchLeadInfo {display:block;color:#f8f0df;font-size:13px;margin-top:1px}
+#march[data-phase=choice] #marchFoot {flex-direction:column;align-items:center;gap:12px}
+#marchReport,#marchLast {font-weight:650;font-size:15px;color:var(--mist);text-align:center}
+#marchReport {background:#141e28ef;padding:7px 17px;border-radius:3px}
+#marchLast {margin-bottom:16px}
+#marchCards.march-three {width:min(1190px,100%);grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#march .march-three .march-choice {gap:13px;padding:12px;align-items:center}
+#march .march-three .march-copy strong {font-size:clamp(19px,1.8vw,25px)}
+#march .march-three .march-copy small {font-size:11px}
+#march .march-copy .march-future {font-size:13px;margin-top:6px;color:#f5ce8f;font-weight:700}
+@media(max-width:1080px),(max-height:540px){
+  #march .march-three .march-choice {gap:8px;padding:9px}
+  #march .march-three .march-portrait {width:60px;height:60px}
+  #march .march-three .march-copy span {font-size:13px}
+  #march .march-three .march-copy small {font-size:10px;padding-right:0}
+  #march .march-three kbd {display:none}
+}
+@media(max-width:850px),(max-height:540px){
+  #march #marchLead {left:12px;bottom:max(14px,env(safe-area-inset-bottom));gap:8px;font-size:14px;padding:6px 9px;min-height:42px}
+  #march #marchLead kbd {display:none}
+  #marchLeadInfo {font-size:12px}
+  #marchReport {font-size:13px;padding:5px 9px}
+  #march[data-phase=choice] #marchFoot {gap:7px}
+}
+@media(min-width:601px) and (max-width:850px){
+  #march .march-three .march-portrait {width:44px;height:44px}
+  #march .march-three .march-choice {align-items:flex-start}
+  #march .march-three .march-copy strong {font-size:16px}
+}
+@media(max-width:670px) {
+  #march #marchLead {left:9px;width:112px;min-height:44px;padding:5px 3px;font-size:13px;gap:4px;text-align:center}
+  #march #marchLead svg {width:16px;height:15px}
+  #march #marchLead[aria-pressed=true] svg {display:none}
+  #marchLeadInfo {font-size:10px}
+  #marchLead:not([hidden])~#marchFoot .march-command {margin-left:120px}
+  #marchLead:not([hidden])~#marchFoot .march-count {gap:4px;font-size:15px;width:clamp(38px,12vw,60px)}
+  #march #marchLead:not([hidden])~#marchFoot #marchFight {min-width:clamp(88px,28vw,142px);font-size:16px}
+  #march[data-phase=paused] #marchLead {bottom:max(62px,calc(env(safe-area-inset-bottom) + 48px))}
+  #marchHint {text-align:center}
+}
+@media(max-width:600px) {
+  #marchCards.march-three {grid-template-columns:1fr;width:min(405px,100%);gap:6px}
+  #march .march-three .march-choice {padding:6px 10px;gap:12px}
+  #march .march-three .march-copy strong {font-size:18px;margin:1px 0}
+  #march .march-copy .march-future {margin-top:2px;font-size:12px}
+}
+@media(max-height:480px) {
+  #march .march-three .march-portrait {width:40px;height:40px}
+  #march .march-three .march-choice {min-height:64px;padding:5px;gap:6px}
+  #march .march-three .march-copy span {font-size:12px}
+  #march .march-three .march-copy .march-future {display:none}
+  #march .march-three .march-copy strong {font-size:15px;margin:2px 0}
+  #marchCards {max-height:calc(100dvh - 94px);overflow-y:auto;touch-action:pan-y}
+}
+
+/* The March · company selection and scouting */
+#march:is([data-phase=company],.march-roads[data-phase=choice]) #marchFoot {
+  flex-direction:column;align-items:center;gap:10px;
+  background:linear-gradient(transparent,#0f1b266b 28%,#0c1624e3)}
+#marchSelect {display:flex;align-items:center;gap:5px;max-width:100%;overflow:auto;scrollbar-width:thin;
+  background:var(--panel);border:1px solid #ffffff28;padding:4px;pointer-events:auto;touch-action:pan-x;border-radius:4px}
+#marchSelect small {margin:0 8px;letter-spacing:.06em}
+#march #marchSelect button {flex:none;border:1px solid transparent;padding:3px;background:#283541;
+  width:44px;height:42px;touch-action:pan-x}
+#march #marchSelect button:first-child {width:auto;font-size:14px;padding:4px 15px}
+#march #marchSelect button:is(:hover,[aria-pressed=true]) {color:#ffe1a0;background:#534531;border-color:var(--gold)}
+#march #marchSelect button:disabled {opacity:.45;cursor:default}
+#marchSelect img {width:100%;height:100%;object-fit:contain;pointer-events:none}
+#march[data-phase=company] #marchSelect {font:700 29px Georgia,serif;line-height:1.25;
+  padding:4px 16px;background:none;border:0;overflow:visible;text-shadow:0 2px 4px #000,0 0 12px #15212a}
+#march #marchCards .march-start {flex-direction:column;gap:5px;padding:17px 15px 12px;
+  border:1px solid #8f968e;border-top:3px solid #8f968e;background:#151f2bf7}
+#march #marchCards .march-start[aria-pressed=true] {border-color:var(--gold);background:#282b30fa}
+#march .march-start span {width:100%;display:flex;justify-content:space-evenly;align-items:flex-end;margin-top:7px}
+#march .march-start img {width:18%;max-width:62px;height:auto;image-rendering:pixelated}
+#march .march-start small {letter-spacing:.08em;color:var(--mist)}
+#march .march-start kbd {position:absolute;right:12px;top:13px;background:#fff1;padding:3px 7px;font:700 13px var(--body)}
+#march .march-start strong {font-size:clamp(20px,2vw,27px)}
+#marchCards.march-four {grid-template-columns:repeat(4,minmax(0,1fr));width:min(1420px,100%);gap:10px}
+#marchCards.march-single {grid-template-columns:1fr;width:min(430px,100%)}
+#march .march-four .march-choice {gap:9px;padding:12px}
+#march .march-four .march-choice strong {font-size:20px}
+#march .march-four .march-portrait {width:62px;height:62px}
+#march .march-four .march-copy span {font-size:13px}
+#march.march-roads .march-copy {min-width:0}
+#march.march-roads .march-copy>span:not(.march-future) {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#march.march-roads .march-copy small {padding-right:21px;letter-spacing:.06em}
+#march.march-roads .march-choice {border-width:1px}
+#march .march-choice img {image-rendering:pixelated}
+#march #marchRetry {padding:0 12px;margin:8px auto 0;color:var(--gold)}
+#march #marchRoute button {width:32px;height:32px;min-height:0;min-width:0;color:#e2e7e9;
+  background:#192431;border:1px solid #a5adab;border-radius:50%;font-size:14px;font-weight:800}
+#march #marchRoute button.boss {border-color:#dd8768;background:#5a2c2b;border-radius:2px 2px 12px 12px;color:#ffd2af}
+#march #marchRoute button:is(.now,[aria-expanded=true],:hover) {background:var(--gold);color:#241d14}
+#march.march-roads:is([data-phase=company],[data-phase=ready],[data-phase=choice]) #marchRoute::after {
+  position:absolute;content:'Scout';top:calc(100% + 9px);width:100%;text-align:center;
+  font-weight:750;letter-spacing:.13em;font-size:11px;text-transform:uppercase;text-shadow:0 1px 4px #000}
+#marchScout {position:absolute;z-index:2;top:94px;left:50%;transform:translateX(-50%);padding:14px;
+  display:flex;justify-content:center;flex-wrap:wrap;align-items:flex-start;gap:10px 7px;
+  width:max-content;max-width:min(90%,720px);border-top:2px solid var(--gold);border-radius:4px;
+  background:#131e29fa;box-shadow:0 8px 18px #1016246b}
+#marchScout small {width:100%;text-align:center}
+#marchScout div {text-align:center;width:88px;font-size:12px}
+#marchScout img {display:block;object-fit:contain;width:56px;height:56px;margin:0 auto 5px;image-rendering:pixelated}
+@media(max-width:1100px){
+  #march .march-four .march-choice {flex-direction:column;align-items:flex-start;padding:9px;gap:5px}
+  #march .march-four .march-portrait {width:45px;height:45px}
+  #march .march-four .march-choice strong {font-size:18px}
+  #march .march-four .march-copy small {padding:0;font-size:9px}
+  #march .march-start kbd {display:none}
+}
+@media(max-width:850px),(max-height:540px) {
+  #march #marchSelect button {height:36px;width:37px}
+  #march #marchCards .march-start {padding:9px 7px;gap:3px}
+  #march .march-start small {font-size:10px;letter-spacing:.02em}
+  #march[data-phase=company] #marchSelect {font-size:21px}
+  #march #marchRoute button {height:25px;width:25px;font-size:12px}
+  #march:is([data-phase=company],.march-roads[data-phase=choice]) #marchFoot {gap:7px}
+  #marchScout {top:73px}
+}
+@media(max-width:600px) {
+  #march #marchCards .march-start {display:grid;grid-template-columns:minmax(0,1fr) 53%;grid-template-rows:1fr 1fr;
+    gap:0;text-align:left;padding:8px 10px;width:100%;min-height:69px}
+  #march .march-start strong {font-size:17px}
+  #march .march-start span {grid-row:1/3;grid-column:2;margin:0;width:100%}
+  #march .march-start img {width:20%}
+  #marchScout {top:103px;gap:8px 3px}
+  #marchScout div {width:74px;font-size:11px}
+  #marchScout img {height:44px;width:44px}
+  #march.march-roads #marchRoute::after {display:none}
+  #marchCards.march-four {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  #march .march-four .march-choice {display:block;padding:7px}
+  #march .march-four .march-portrait {float:right;width:36px;height:36px;margin-left:2px}
+  #march .march-four .march-copy strong {margin:2px 0;font-size:16px}
+  #march.march-roads .march-copy>span:not(.march-future) {-webkit-line-clamp:2;font-size:12px}
+  #march.march-roads .march-copy .march-future {font-size:11px}
+  #march #marchReport {font-size:12px;padding:5px 9px}
+}
+@media(max-height:650px) {
+  #marchCards {max-height:43dvh;overflow-y:auto;touch-action:pan-y}
+  #march.march-roads #marchReport {display:none}
+  #march .march-four .march-portrait {display:none}
+  #march.march-roads .march-copy>span:not(.march-future) {-webkit-line-clamp:2;font-size:12px}
+}
+
+/* The March · one reward, one field order */
+#marchIntel {position:absolute;top:69px;left:79px;display:flex;flex-direction:column;align-items:start;
+  font-size:15px;gap:4px;font-weight:700;pointer-events:none;white-space:pre}
+#marchIntel>span,#marchActive {padding:5px 9px;background:#141d2ae8;border-left:3px solid #ff876d;color:#ffdabf}
+#marchActive {border-color:var(--mist);color:var(--mist)}
+#marchScout>b {width:100%;text-align:center;font-size:15px;color:#ffdabf}
+#march.march-strategy #marchSelect button {width:auto;gap:7px;padding:3px 12px 3px 4px;text-align:left;font-size:14px}
+#march.march-strategy #marchSelect button[data-uid="0"] {padding:4px 15px}
+#march.march-strategy #marchSelect img {width:38px;height:38px;image-rendering:pixelated}
+#march.march-strategy #marchSelect em {display:block;font:600 11px/1.3 var(--body);color:var(--mist)}
+#march.march-strategy #marchCards .march-choice {display:grid;grid-template-columns:auto 1fr;gap:10px 13px;
+  grid-template-rows:1fr auto;align-items:center;padding:12px 12px 0}
+#march.march-strategy #marchCards .march-tactic {grid-column:1/-1;display:flex;align-items:center;gap:7px;margin:0 -12px;
+  background:#0a111b7a;border-top:1px solid #ffffff1f;padding:10px 12px;color:#d6e2e5;font-size:13px;font-weight:550}
+#march .march-tactic b {color:var(--mist);font-weight:800;font-size:14px}
+#march .march-tactic small {font-size:10px;letter-spacing:.05em;color:#b5c0c6;white-space:nowrap}
+@media(max-width:1080px),(max-height:650px) {
+  #march.march-strategy #marchCards .march-choice {gap:7px;padding:8px 8px 0}
+  #march.march-strategy #marchCards .march-tactic {gap:4px;margin:0 -8px;font-size:12px;padding:7px 8px}
+  #march .march-tactic b {font-size:12px}
+  #marchIntel {left:12px;top:64px;font-size:13px}
+  #march .march-tactic small {font-size:9px}
+}
+@media(max-width:850px) {
+  #march.march-strategy #marchSelect img {width:30px;height:30px}
+  #march.march-strategy #marchSelect button {padding:2px 6px;font-size:13px}
+  #march.march-strategy #marchCards.march-four .march-copy {grid-column:1/-1}
+  #march.march-strategy #marchCards.march-four .march-portrait {display:none}
+  #march .march-tactic small {display:none}
+}
+@media(max-width:600px) {
+  #marchIntel {left:50%;transform:translateX(-50%);top:103px;align-items:center;gap:1px}
+  #march #marchIntel>* {padding:3px 6px}
+  #march:is([data-phase=fight],[data-phase=paused]) #marchIntel {top:92px}
+  #march #marchScout {z-index:3}
+  #march.march-strategy #marchSelect small {margin:0 4px;font-size:9px;white-space:nowrap}
+  #march.march-strategy #marchSelect button[data-uid="0"] {padding:3px 7px}
+  #march.march-strategy #marchSelect button span {display:none}
+  #march.march-strategy #marchCards .march-choice {padding:6px 8px 0;gap:5px 10px}
+  #march.march-strategy #marchCards .march-tactic {padding:5px 8px;font-size:11.5px}
+  #march .march-tactic small {display:block}
+  #march .march-four .march-tactic small {display:none}
+  #march.march-strategy #marchCards.march-four .march-portrait {display:grid;position:absolute;
+    top:5px;right:6px;width:33px;height:33px}
+  #march.march-strategy .march-four .march-copy strong {min-height:21px;font-size:15px;padding-right:32px}
+  #march.march-strategy .march-four .march-copy small {padding-right:31px;font-size:8px}
+  #march.march-strategy #marchCards.march-four .march-tactic {min-height:37px}
+  #march.march-strategy #marchCards .march-choice {min-width:0}
+  #march.march-strategy #marchCards {max-height:min(54dvh,450px);overflow-y:auto;touch-action:pan-y}
+  #march.march-strategy #marchCards button {touch-action:pan-y}
+}
+#marchNext {position:absolute;top:77px;right:24px;pointer-events:none;background:var(--panel);
+  padding:12px 14px;border-top:2px solid var(--gold);border-radius:3px;font-size:14px}
+#marchNext small {margin-bottom:6px}
+#marchNext div {margin:3px 0 8px;color:#ffdabf}
+#marchNext .march-before {color:var(--mist);padding-bottom:8px;border-bottom:1px solid #ffffff25;margin-top:0}
+#marchNext span {display:flex;gap:8px;align-items:center;font-size:13px;min-width:205px}
+#marchNext span+span {margin-top:3px}
+#marchNext img {width:34px;height:34px;image-rendering:pixelated}
+#marchNext b {color:var(--mist);margin-left:auto}
+@media(max-width:999px),(max-height:560px),(hover:none) {
+  #marchNext {display:none}
+}
+@media(min-width:1101px) and (max-width:1370px) {
+  #march.march-strategy #marchCards.march-four .march-tactic {font-size:12px;margin:0 -12px;gap:5px;padding:9px 8px}
+  #march .march-four .march-tactic small {font-size:9px}
+}
