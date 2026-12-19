@@ -70,8 +70,35 @@ function fresh(seed = Math.floor(Math.random()*0x100000000)) {
   save(s);
   deploy();
 }
+// Never open or replace a save when a required script failed to load.
+// The banner-free rules have their own storage key.
+const missingStandards = FO.flags.marchBanners && (!FO.banners || !banners);
+function loadNotice() {
+  if ($('marchLoad')) return;
+  const box = document.createElement('dialog');
+  box.id = 'marchLoad';
+  box.setAttribute('aria-labelledby','marchLoadTitle');
+  box.innerHTML = `<strong id="marchLoadTitle">Banners couldn’t load</strong>
+    <p>Your March is safe. You can retry or play without banners using a separate save.</p>
+    <button autofocus>Retry</button>
+    <button>Play without banners</button>
+    <button>Back to sandbox</button>`;
+  const [retry, alternate, back] = box.querySelectorAll('button');
+  const page = new URL(location.href);
+  page.searchParams.set('march','1');
+  retry.onclick = () => location.assign(page.href);
+  alternate.onclick = () => {
+    page.searchParams.set('banners','off');
+    location.assign(page.href);
+  };
+  back.onclick = () => box.close();
+  box.onclose = () => box.remove();
+  document.body.append(box);
+  box.showModal();
+}
 function enter(askRestart = false) {
   if (editor || w.mode !== 'edit' || FO.playing) return;
+  if (missingStandards) return loadNotice();
   editor = {picture:w.snapshot(),mode:w.fightMode,width:FO.W,height:FO.H,cam:{...v.cam},speed:FO.ui.speed,
     rng:w.rng,nextId:w.nextId,viewWidth:v.vw,viewHeight:v.vh,focus:document.activeElement};
   w.resize(1400,880); FO.setMode('teams');
@@ -1227,6 +1254,6 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();
 });
 document.addEventListener('visibilitychange',()=>{if (document.hidden && editor && phase==='fight') pause();});
-load();
+if (!missingStandards) load();
 FO.march = {enter,exit,frame,get active(){return !!editor;},get state(){return s;},get phase(){return phase;}};
 })(window.FO);

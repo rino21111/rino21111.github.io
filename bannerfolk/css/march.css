@@ -35,6 +35,15 @@
 .march-controls {margin-left:auto;display:flex;flex:none;gap:6px;align-items:center}
 #march .march-head button {background:#141d2aba;backdrop-filter:blur(4px)}
 #march #marchNew {padding:0 12px;font-size:14px;white-space:nowrap}
+#marchLoad {box-sizing:border-box;max-width:min(390px,92vw);max-height:94dvh;margin:auto;padding:24px;
+  border:1px solid #59616a;border-radius:6px;background:#161e29;color:#fff3d7;font:500 16px/1.4 var(--body)}
+#marchLoad::backdrop {background:#091321ad}
+#marchLoad strong {font:700 24px Georgia,serif}
+#marchLoad p {margin:10px 0 18px;color:#dde1e5}
+#marchLoad button {display:block;width:100%;min-height:44px;font:700 16px var(--body);
+  margin-top:6px;padding:8px;border-radius:4px;background:#263240;color:#fff3d7;cursor:pointer;border:1px solid #505968}
+#marchLoad button:first-of-type {background:#ffce7e;color:#261d18}
+#marchLoad button:is(:hover,:focus-visible) {outline:2px solid #ffce7e}
 #marchRestart {width:min(380px,92vw);margin:auto;padding:24px;background:#161e29;color:var(--cream);
   font:inherit;border:1px solid #ffefc033;border-top:3px solid var(--gold);border-radius:5px;box-shadow:0 16px 46px #070f1ba8}
 #marchRestart::backdrop {background:#091321a6}

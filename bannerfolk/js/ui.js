@@ -181,7 +181,7 @@ function bannerDrawer(base, trigger) {
     b.setAttribute('aria-checked',String(u === current));
     b.setAttribute('aria-label',flag.name + ', ' + flag.cost + ' points. ' + u.desc);
     b.style.setProperty('--flag',flag.color);
-    b.innerHTML = FO.bannerArt.icon(flag.id,44,true);
+    b.innerHTML = FO.bannerArt?.icon(flag.id,44,true) || '';
     b.append(el('b',null,flag.name),el('small',null,String(flag.cost)));
     b.onpointerenter = b.onfocus = () => inspect(u);
     b.onclick = e => touch && e.detail ? inspect(u) : equip(u,!e.detail);

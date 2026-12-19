@@ -5,7 +5,14 @@
 if (!FO.flags.marchBanners) return;
 const B=FO.banners, $=id=>document.getElementById(id);
 const verbs={oak:'Hold fast',horn:'Charge',phoenix:'Rise again',wolf:'Hunt',raven:'Terror',lantern:'Rally',storm:'Thunder'};
-const icon=(id,size)=>FO.bannerArt.icon(id,size,true);
+// Drawing a portrait must never prevent the player from raising a standard.
+function icon(id,size){
+  try {
+    const art=FO.bannerArt?.icon(id,size,true);
+    if(art)return art;
+  } catch (_) { /* Canvas export may be unavailable. Keep the choice usable. */ }
+  return '<span aria-hidden="true" class="mb-swatch" style="background:'+B.get(id).color+'"></span>';
+}
 const art=d=>'<span class="mb-cloth" aria-hidden="true">'+icon(d.id,84)+'</span>';
 const set=(node,text)=>{if(node.textContent!==text) node.textContent=text;};
 let preview, portrait, carrier;
@@ -28,8 +35,8 @@ function init(root,onUse) {
       </button>
     </div>`);
   $('mbCall').onclick=onUse;
-  $('mbCall').onpointerenter=()=>{ FO.bannerFx.aiming=true; };
-  $('mbCall').onpointerleave=()=>{ FO.bannerFx.aiming=false; };
+  $('mbCall').onpointerenter=()=>{ if(FO.bannerFx)FO.bannerFx.aiming=true; };
+  $('mbCall').onpointerleave=()=>{ if(FO.bannerFx)FO.bannerFx.aiming=false; };
   root.classList.add('march-banners');
 }
 function draft(s,phase,choose) {
@@ -76,7 +83,7 @@ function key(k) {
 }
 function hud(s,phase,u) {
   const panel=$('mbOrder'), call=$('mbCall');
-  FO.bannerFx.aiming=false;
+  if(FO.bannerFx)FO.bannerFx.aiming=false;
   panel.hidden=!s.banner || !['ready','fight','paused'].includes(phase);
   if (panel.hidden) {carrier=null; return;}
   const d=B.get(s.banner), upgrade=d.upgrades[s.bannerUpgrade], veteran=s.field>5;
