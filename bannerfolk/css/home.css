@@ -1,34 +1,29 @@
-/* The main menu, over the sandbox's own field. */
+/* The main menu, over the picture js/home-scene.js paints. */
 .home-open #arena>:not(#stage,#home),.home-open #arena::before {display:none!important}
 #home[hidden],#home [hidden],.hm-box [hidden] {display:none!important}
 #home,.hm-box {--cream:#fff3d7;--gold:#ffce7e;--mist:#b9c9da;font:600 16px/1.3 var(--body);color:var(--cream)}
-#home {
-  position:absolute;inset:0;z-index:25;overflow:auto;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
-  padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));
-  background:radial-gradient(ellipse 620px 560px at center,#0b1423e0,#0b142396 62%,#0b142352);
-  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
-}
-.hm-title {display:flex;align-items:center;gap:16px;filter:drop-shadow(0 4px 2px #0a101a)}
-.hm-title img:first-child {width:86px;height:86px}
-.hm-title img:last-child {width:min(384px,62vw);height:auto}
-.hm-crew {display:flex;align-items:flex-end;justify-content:center;gap:2px;width:min(384px,96%);margin-bottom:-22px;position:relative;z-index:1;pointer-events:none}
-.hm-crew img {flex:0 1 66px;min-width:0;width:66px;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 4px 1px #0a101aa0)}
-#home nav {display:flex;flex-direction:column;gap:9px;width:min(400px,100%)}
+#home {position:absolute;inset:0;z-index:25;overflow:hidden;background:#0c1628;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.hm-scene {position:absolute;left:0;top:0;image-rendering:pixelated;touch-action:manipulation}
+.hm-fade {z-index:60;pointer-events:none;animation:hm-fade .5s ease-in forwards}
+@keyframes hm-fade {to {opacity:0}}
+#home h1,#home nav :is(b,span) {position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* The first choice is painted in the scene. The rest are lettering on the dark turf. */
+#home nav {position:absolute;left:0;right:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:calc(var(--s)*2) calc(var(--s)*3)}
 #home nav button {
-  display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:54px;padding:0 18px;
-  text-align:left;cursor:pointer;color:inherit;background:#161e29f2;border:1px solid #ffefc033;border-radius:5px;
-  box-shadow:none;letter-spacing:0;text-transform:none;font:inherit;touch-action:manipulation;
+  position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 calc(var(--s)*7);
+  cursor:pointer;color:var(--cream);background:none;border:0;border-radius:3px;box-shadow:none;letter-spacing:0;touch-action:manipulation;
 }
-#home nav b {font:700 20px/1.2 Georgia,serif;white-space:nowrap}
-#home nav span {font-size:14px;color:var(--mist);text-align:right}
-#home nav button:hover {background:#303948;border-color:#eec883}
-#home nav button:focus-visible,.hm-box :is(button,input):focus-visible {outline:2px solid var(--gold);outline-offset:2px}
+.hm-type {display:block;width:calc(var(--w)*var(--p));height:calc(7*var(--p));--p:max(2px,var(--s));overflow:visible;filter:drop-shadow(0 var(--p) 0 #080d1c)}
+.hm-type path {fill:currentColor}
+#home nav button:not(.hm-main):is(:hover,:focus-visible) {color:var(--gold)}
+#home nav button:not(.hm-main)::before {content:"";position:absolute;left:0;width:calc(var(--s)*3);height:calc(var(--s)*3);background:var(--gold);clip-path:polygon(0 0,100% 50%,0 100%);opacity:0}
+#home nav button:not(.hm-main):is(:hover,:focus-visible)::before {opacity:1}
 #home nav button:active {transform:translateY(1px)}
-#home nav :is(#homeGo,.hm-main) {min-height:66px;background:#ffce7e;color:#261d18;border-color:#ffe3ae;box-shadow:0 4px #b98544}
-#home nav :is(#homeGo,.hm-main):hover {background:#ffdb9d}
-#home nav :is(#homeGo,.hm-main) b {font-size:24px}
-#home nav :is(#homeGo,.hm-main) span {color:#5b4327}
+#home nav .hm-main {flex:none;order:-1;padding:0;margin:0 30% calc(var(--s)*9)}
+.hm-main .hm-type {display:none}
+#home nav button:focus-visible {outline:none}
+#home nav .hm-main:focus-visible {outline:2px solid var(--gold);outline-offset:calc(var(--s)*4)}
+.hm-box :is(button,input):focus-visible {outline:2px solid var(--gold);outline-offset:2px}
 
 .hm-box {box-sizing:border-box;width:min(400px,92vw);max-height:94dvh;margin:auto;padding:0;background:#161e29;border:1px solid #566170;border-radius:7px;box-shadow:0 14px 55px #0207118c}
 .hm-box::backdrop {background:#091321a6}
@@ -50,21 +45,10 @@
 .hm-box input[type=range] {width:min(190px,48vw);accent-color:var(--gold)}
 .hm-box label:has(:disabled) {opacity:.45}
 
-@media(max-width:600px) {
-  .hm-title {flex-direction:column;gap:8px}
-  .hm-title img:last-child {width:min(290px,78vw)}
-}
-/* A phone on its side: the name and company on the left, the menu on the right. */
-@media(max-height:560px) {
-  #home {display:grid;grid-template-columns:1fr minmax(260px,340px);grid-template-rows:1fr auto auto 1fr;gap:10px 24px;align-items:center;justify-items:center;padding-block:10px;background:linear-gradient(90deg,#0b142370,#0b1423d9 60%)}
-  .hm-title {grid-area:2/1;flex-direction:column;gap:6px}
-  .hm-title img:first-child {width:64px;height:64px}
-  .hm-title img:last-child {width:min(270px,36vw)}
-  .hm-crew {grid-area:3/1;margin:0}
-  .hm-crew img {flex-basis:44px}
-  #home nav {grid-area:1/2/-1/2;gap:6px}
-  #home nav button {min-height:46px}
-  #home nav :is(#homeGo,.hm-main) {min-height:54px}
+/* A phone held upright lists them one under another. */
+@media(max-aspect-ratio:95/100) {
+  #home nav {flex-direction:column;flex-wrap:nowrap;gap:0}
+  #home nav .hm-main {margin:0 0 calc(var(--s)*13)}
 }
 /* The way back from the sandbox is one of its ordinary buttons. */
 .fine #menuPop #marchBtn.toHome {background:transparent;color:inherit;border-color:transparent}

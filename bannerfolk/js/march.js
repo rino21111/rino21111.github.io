@@ -172,10 +172,13 @@ function exit() {
 // What the main menu says about the saved game. Nothing to carry on with until
 // a company has been chosen.
 const blocked = () => missingStandards || FO.flags.discovery && (!guide || !FO.guide);
+const ceil5 = n => Math.ceil(n/5)*5;      // the field where the chapter's boss waits
 function summary() {
   if (blocked()) return {best:0};
   if (!saved || saved.field===1 && saved.picking) return {best};
-  return {best,field:saved.field,name:battlefield(saved.field,saved.seed,saved.discovery).name,crew:saved.crew.map(p=>p.id)};
+  const {name,scene}=battlefield(saved.field,saved.seed,saved.discovery);
+  const boss=battlefield(ceil5(saved.field),saved.seed,saved.discovery).bossId;
+  return {best,field:saved.field,name,scene,boss,banner:saved.banner,crew:saved.crew.map(p=>p.id)};
 }
 // A new game from the menu. The old one goes only once this one has opened.
 function begin() {

@@ -1801,7 +1801,6 @@ function resize() {
 }
 function fitView() {
   if (FO.march?.active) return;
-  if (FO.home?.active) { FO.home.frame(); return; }
   const wide = window.matchMedia('(min-width:1100px)').matches, top = wide ? 64 : 56, bottom = view.vh - $('dock').offsetTop + 14, side = wide && world.mode === 'edit' ? 78 : 14;
   const z = Math.min((view.vw - side * 2) / W, (view.vh - top - bottom) / H);
   view.cam.z = Math.max(0.12, z);

@@ -29,6 +29,11 @@ for (const q of ['?march=off','?fine=off','?atlas=off']) ok(!flags(q).home,q+' h
 const page=file('index.html'),at=f=>page.indexOf('<script src="'+f);
 ok(at('js/march.js')>0 && at('js/discovery-ui.js')>at('js/march.js') && at('js/home.js')>at('js/discovery-ui.js') && at('js/main.js')>at('js/home.js'),'scripts load in order');
 ok(page.includes('css/home.css'),'the menu has its styles');
+ok(at('js/home-scene.js')>at('js/fine/standards.js') && at('js/home.js')>at('js/home-scene.js'),'the title scene loads after the art and before the menu');
+// The logo in the scene is drawn from ten rows of dots, after css/wordmark.svg.
+const scene=file('js/home-scene.js'),wordmark=new Function(scene.match(/const wordmark=\[[\s\S]*?\];/)[0]+'return wordmark')();
+ok(wordmark?.length===10 && wordmark.every(r=>r.length===wordmark[0].length),'the wordmark is ten even rows');
+
 // Ryan, 22 December: the game is Bannerfolk. "The March" is gone from the screen.
 const strip=s=>s.replace(/\/\*[\s\S]*?\*\//g,'').replace(/(^|\s)\/\/.*$/gm,'');
 for (const f of ['index.html',...fs.readdirSync(path.join(__dirname,'../js')).filter(f=>/^(march|discovery|home|ui|main)/.test(f)).map(f=>'js/'+f)])

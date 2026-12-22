@@ -573,5 +573,5 @@ function drop(c,f,t,x,y) {
   c.drawImage(tile.canvas,-42,-snap-10);
   c.restore();
 }
-FO.bannerArt={icon,standard,draw,lift,begin,over,fallen,drop};
+FO.bannerArt={seal:id=>seals[id],icon,standard,draw,lift,begin,over,fallen,drop};
 })(window.FO)

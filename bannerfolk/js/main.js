@@ -68,6 +68,12 @@ function frame(now) {
     drawFps();
   }
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (FO.home?.active) {                   // the menu has its own picture; the field behind it can wait
+    acc = 0;
+    FO.home.frame(now / 1000);
+    requestAnimationFrame(frame);
+    return;
+  }
   if (FO.march?.active) {
     acc = 0;
     FO.march.frame(dt);
