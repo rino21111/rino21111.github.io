@@ -478,6 +478,7 @@ function pause() {
   const call=commander && phase==='paused' && banners?.queued;
   w.mode = phase==='fight'?'paused':'running';
   mode(phase==='fight'?'paused':'fight');
+  if (phase==='paused') FO.featBook?.pause();
   if (phase==='fight') {
     FO.audio.unlock();
     if (call) banners.use(phase);
@@ -595,15 +596,19 @@ if(guide){
 }
 // Fighters the last battle added to the Field Guide. told: the ones looked at.
 let told;
-const unlocks=()=>(Array.isArray(s.found)?s.found:[]).filter(a=>guide.read().known.includes(a?.id));
+const unlocks=()=>(Array.isArray(s.found)?s.found:[]).filter(a=>guide.has(a?.id));
 // News about them comes while the company marches on, when there is nothing to
 // choose. After that a count waits on the Field Guide button.
 function unlockNews() {
-  const row=$('marchUnlock'),gifts=unlocks(),feat=guide.feats.find(f=>gifts.some(a=>a.feat===f.id));
+  const row=$('marchUnlock'),gifts=unlocks().sort((a,b)=>!!b.feat-!!a.feat),done=guide.feats.filter(f=>gifts.some(a=>a.feat===f.id));
   const label=document.createElement('b');
-  label.textContent=feat?'Feat · '+feat.name:'Unlocked';
+  label.textContent=done.length>1?done.length+' feats':done.length?'Feat · '+done[0].name:'Unlocked';
   row.replaceChildren(label);
-  for (const a of gifts.slice(0,3)) row.append(FO.tokenImg(FO.units[a.id],1),name(a.id));
+  for (const a of gifts.slice(0,3)) {
+    const who=document.createElement('span');
+    who.append(FO.tokenImg(FO.units[a.id],1),name(a.id));
+    row.append(who);
+  }
   if (gifts.length>3) row.append('+'+(gifts.length-3));
   row.hidden=!gifts.length;
 }
@@ -1635,8 +1640,8 @@ function interfaceForPhase() {
   if (guide) {
     const btn=$('marchGuide');
     btn.hidden=live() || leaving || phase==='routed' || phase==='defeat';
-    btn.querySelector('span').textContent=guide.read().known.length;
-    btn.title='Field Guide · '+guide.read().known.length+' fighters'+(guide.persistent?'':' · Saved for this tab');
+    btn.querySelector('span').textContent=guide.roster().length;
+    btn.title='Field Guide · '+guide.roster().length+' fighters'+(guide.persistent?'':' · Saved for this tab');
     if (answers) {
       const gifts=told===s.foundAt?[]:unlocks();
       $('marchFresh').textContent='+'+gifts.length;
@@ -2093,6 +2098,7 @@ $('marchYield').onclick = ()=>{
     return;
   }
   outcome={cleared:s.field-1,retired:true};
+  guide?.quit(s);
   impact?.clear();
   save(null);mode('defeat');
 };

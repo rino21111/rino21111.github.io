@@ -54,7 +54,7 @@ document.body.append(panel);
 const grid=$('fgGrid'), notes=$('fgNotes'), search=$('fgFind'), pick=$('fgPick');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let chapter,profile,roster,current,frame;
-const met=id=>profile.known.includes(id);
+const met=id=>book.has(id);
 const banner=id=>book.banners(profile).includes(id);
 
 // Fill whatever is drawn on a canvas with one ink.
@@ -129,6 +129,9 @@ function ways(d) {
   if (F.chiefs.includes(d.id)) out.push('It is one of the bosses.');
   return out;
 }
+const sentence=t=>t[0].toUpperCase()+t.slice(1)+(/[.…!?]$/.test(t)?'':'.');
+const count=f=>el('b',null,book.progress(f).toLocaleString('en')+' of '+f.need.toLocaleString('en'));
+const kinOf=id=>FO.unitList.filter(d=>d.tree?.base===id && !d.hidden).length;
 function show(id) {
   current=id;
   cancelAnimationFrame(frame);
@@ -145,6 +148,7 @@ function show(id) {
     const feat=book.feats.find(f=>f.id===id), earned=profile.feats.includes(id);
     landscape(FO.units[feat.unit],!earned);
     notes.append(el('h3',null,feat.name),el('p',null,feat.desc));
+    if (feat.tally && !earned) notes.append(count(feat));
     if (earned) {
       pick.hidden=false;
       pick.textContent='View '+FO.units[feat.unit].name;
@@ -158,6 +162,13 @@ function show(id) {
       const n=book.bannerNeeds(profile,FO.banners.list.indexOf(d));
       notes.append(el('h3',null,'Not found yet'),el('p',null,'Meet '+n+' more '+(n===1?'fighter':'fighters')+' to unlock it for your next game.'));
     } else notes.append(el('h3',null,d.name),el('p',null,d.passive),el('b',null,'When raised'),el('p',null,d.active));
+  } else if (!met(id) && book.gift(id)) {
+    // Nobody meets these. A feat brings them, and the guide says which.
+    const feat=book.gift(id),all=kinOf(feat.unit);
+    landscape(FO.units[id],true);
+    notes.append(el('h3',null,feat.name),el('p',null,feat.desc));
+    if (feat.tally) notes.append(count(feat));
+    if (all>1) notes.append(el('p',null,'Unlocks all '+all+' of this family.'));
   } else if (!met(id)) {
     const d=FO.units[id];
     landscape(d,true);
@@ -165,7 +176,7 @@ function show(id) {
   } else {
     const d=FO.units[id];
     landscape(d);
-    notes.append(el('h3',null,d.name),el('p',null,d.rule||d.desc));
+    notes.append(el('h3',null,d.name),el('p',null,sentence(d.rule||d.desc)));
     const stats=el('dl');
     for (const [key,n] of [['Health',d.hp],['Speed',d.speed],['Reach',d.attack.range||'Melee']]) {
       const pair=el('div');
@@ -188,7 +199,7 @@ const painter=new IntersectionObserver(all=>{
   for (const {isIntersecting,target} of all) {
     if (!isIntersecting) continue;
     painter.unobserve(target);
-    for (const b of target.querySelectorAll('button')) b.append(b.classList.contains('unmet')?shade(FO.units[b.dataset.id]):FO.tokenImg(FO.units[b.dataset.id],1));
+    for (const b of target.querySelectorAll('button')) b.prepend(b.classList.contains('unmet')?shade(FO.units[b.dataset.id]):FO.tokenImg(FO.units[b.dataset.id],1));
   }
 },{root:grid,rootMargin:'500px'});
 function families() {
@@ -200,13 +211,33 @@ function families() {
     if (!kin.has(base)) kin.set(base,[]);
     kin.get(base).push(d);
   }
-  for (const {id,name} of FO.categories) {
-    const clans=[...kin].filter(([base])=>FO.units[base].category===id);
-    if (!clans.length) continue;
-    const part=el('div','fgPart'),title=el('h3',null,name),pack=el('div','fgClans');
-    const some=clans.flatMap(([,ds])=>ds), have=some.filter(d=>met(d.id)).length;
+  function tile(d) {
+    const b=el('button'),known=met(d.id);
+    b.dataset.id=d.id;
+    b.classList.toggle('unmet',!known);
+    b.setAttribute('aria-label',known?d.name:'Fighter not met yet');
+    if (known) b.title=d.name;
+    b.onclick=()=>{
+      // On a phone the notes above grow and shrink. Hold the list still under the finger.
+      const y=b.getBoundingClientRect().top;
+      show(d.id);
+      grid.scrollTop+=b.getBoundingClientRect().top-y;
+    };
+    return b;
+  }
+  function section(name,some,pack) {
+    const part=el('div','fgPart'),title=el('h3',null,name),have=some.filter(d=>met(d.id)).length;
     title.append(el('span',null,have+'/'+some.length));
     title.style.setProperty('--got',have/some.length);
+    part.append(title,pack);
+    grid.append(part);
+  }
+  const alone=[];
+  for (const {id,name} of FO.categories) {
+    const here=[...kin].filter(([base])=>FO.units[base].category===id),clans=here.filter(([base])=>FO.units[base].tree);
+    alone.push([name,here.filter(([base])=>!FO.units[base].tree).flatMap(([,ds])=>ds),!clans.length]);
+    if (!clans.length) continue;
+    const pack=el('div','fgClans');
     const paths=base=>FO.trees[base]?.branches||[];
     // Families of a size stand side by side.
     clans.sort(([a],[b])=>paths(b).length-paths(a).length);
@@ -219,28 +250,30 @@ function families() {
       const rows=paths(base);
       tree.style.setProperty('--paths',rows.length||1);
       for (const d of ds) {
-        const b=el('button'),known=met(d.id);
-        b.dataset.id=d.id;
-        b.classList.toggle('unmet',!known);
+        const b=tile(d);
         b.classList.toggle('root',d.id===base);
-        b.classList.toggle('first',d.tree?.tier===1);
-        b.setAttribute('aria-label',known?d.name:'Fighter not met yet');
-        if (known) b.title=d.name;
+        b.classList.toggle('first',d.tree.tier===1);
         b.style.gridArea=d.id===base?'1/1/span '+(rows.length||1):(rows.indexOf(d.tree.branch)+1)+'/'+(d.tree.tier+1);
-        b.onclick=()=>{
-          // On a phone the notes above grow and shrink. Hold the list still under the finger.
-          const y=b.getBoundingClientRect().top;
-          show(d.id);
-          grid.scrollTop+=b.getBoundingClientRect().top-y;
-        };
         tree.append(b);
       }
       card.append(label,tree);
       pack.append(card);
       painter.observe(card);
     }
-    part.append(title,pack);
-    grid.append(part);
+    section(name,clans.flatMap(([,ds])=>ds),pack);
+  }
+  // Then the ones with no family. A kind of their own, or an oddball.
+  const odd=alone.flatMap(([,ds,own])=>own?[]:ds);
+  for (const [name,ds] of [...alone.filter(a=>a[2]),['Oddballs',odd]]) {
+    if (!ds.length) continue;
+    const pack=el('div','fgSolo');
+    for (const d of ds) {
+      const b=tile(d);
+      b.append(el('span',null,met(d.id)?d.name:'?'));
+      pack.append(b);
+    }
+    section(name,ds,pack);
+    painter.observe(pack);
   }
 }
 function fill(id,centre=false) {
@@ -253,9 +286,9 @@ function fill(id,centre=false) {
     $('fgDetail').hidden=false;
     families();
     // Open on the newest arrival. A new guide opens at its first page.
-    const start=everyone().includes(id)?id:profile.fresh.at(-1);
+    const start=everyone().includes(id)?id:profile.newest||profile.fresh.at(-1);
     show(start||grid.querySelector('button:not(.unmet)').dataset.id);
-    if (start) grid.querySelector('[aria-pressed=true]').closest('.fgKin').scrollIntoView({block:centre?'center':'nearest'});
+    if (start) grid.querySelector('[aria-pressed=true]').closest('.fgKin,.fgSolo').scrollIntoView({block:centre?'center':'nearest'});
     else grid.scrollTop=0;
     return;
   }
@@ -291,9 +324,7 @@ function page(which,id,centre) {
   chapter=which;
   panel.dataset.page=chapter;
   profile=book.read();
-  roster=[...new Set([...profile.fresh.slice().reverse(),...profile.known])]
-    .filter(id=>profile.known.includes(id) && FO.units[id] && !FO.units[id].hidden)
-    .map(id=>FO.units[id]);
+  roster=book.roster().map(id=>FO.units[id]);
   const counts={fighters:tally().join('/'),banners:book.banners(profile).length+'/'+FO.banners.list.length,feats:profile.feats.length+'/'+book.feats.length};
   for (const b of panel.querySelectorAll('nav button')) {
     b.setAttribute('aria-pressed',String(b.dataset.page===chapter));
@@ -304,7 +335,7 @@ function page(which,id,centre) {
   const hints={
     fighters:'Shadows are fighters you have not met yet.',
     banners:left?'Meet '+left+' more '+(left===1?'fighter':'fighters')+' to unlock a banner for your next game.':'All banners discovered.',
-    feats:'Complete a feat to discover its fighter.'
+    feats:'Each feat unlocks its fighter.'
   };
   $('fgHint').textContent=hints[chapter];
   search.hidden=chapter!=='fighters'||roster.length<13;
@@ -313,12 +344,15 @@ function page(which,id,centre) {
 }
 // How many you have met, and how many there are.
 function tally() {
-  const all=everyone(),known=book.read().known;
-  return [all.filter(id=>known.includes(id)).length,all.length];
+  const all=everyone();
+  return [all.filter(id=>book.has(id)).length,all.length];
 }
 function rosterSetting() {
   $('fgAll').setAttribute('aria-checked',String(book.full()));
   $('fgStatus').classList.toggle('warn',!book.persistent);
+  // The cheat lives in Settings, where there is one.
+  for (const n of panel.querySelectorAll('footer>:not(span)')) n.hidden=!!FO.home && !!FO.featBook;
+  panel.querySelector('footer').hidden=!!FO.home && !!FO.featBook && book.persistent;
   $('fgStatus').textContent=book.persistent?'Sandbox battles add nothing here.':'Storage unavailable. Discoveries last for this tab.';
 }
 function open(id) {
@@ -360,7 +394,7 @@ panel.addEventListener('close',()=>{
 book.onChange(()=>{
   if(!panel.open)return;
   rosterSetting();
-  if(profile!==book.read() || roster.length!==book.read().known.length)page(chapter,current);
+  if(profile!==book.read() || roster.length!==book.roster().length)page(chapter,current);
 });
 FO.guide={open,tally};
 })(window.FO);

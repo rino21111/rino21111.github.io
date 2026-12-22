@@ -219,6 +219,8 @@ FO.flags.discovery = FO.flags.marchBanners && !FO.flags.marchCommander && !FO.fl
 // This is the game (Ryan, 22 December). ?answers=off, or an earlier experiment's own switch, plays those rules and saves.
 FO.flags.marchAnswers = FO.flags.discovery && FO.flags.marchOpenings && (/[?&]answers=on(?:&|$)/.test(location.search) ||
   !/[?&](?:answers=off|(?:tradeoffs|specialize|marchBuilds)=on)(?:&|$)/.test(location.search));
+// secrets: feats that unlock the sandbox's own fighters (js/discovery-feats.js), and the cheat in Settings that opens them all.
+FO.flags.secrets = FO.flags.marchAnswers && !/[?&]secrets=off(?:&|$)/.test(location.search);
 // home: the main menu the page opens on (js/home.js). Off, the page opens in the sandbox.
 FO.flags.home = FO.flags.march && !/[?&]home=off(?:&|$)/.test(location.search);
 FO.flags.marchTradeoffs = FO.flags.marchAnswers || FO.flags.discovery && FO.flags.marchOpenings && /[?&]tradeoffs=on(?:&|$)/.test(location.search);

@@ -67,6 +67,13 @@
 #fieldGuide #fgGrid .fgKin button.unmet[aria-pressed=true] {background:#272c38}
 #fieldGuide #fgGrid .fgKin :is(img,canvas) {width:100%;height:100%;object-fit:contain;image-rendering:auto}
 #fieldGuide #fgGrid button>canvas {width:56px;height:56px}
+/* Fighters with no family stand side by side. */
+#fgGrid .fgSolo {display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+#fieldGuide #fgGrid .fgSolo button {min-height:104px;padding:8px 4px 5px;gap:2px}
+#fieldGuide #fgGrid .fgSolo button.unmet {background:#141d2b;border-color:#25324a;color:var(--pale)}
+#fieldGuide #fgGrid .fgSolo button.unmet:hover {background:#1f2c40;border-color:#54678a}
+#fieldGuide #fgGrid .fgSolo button.unmet[aria-pressed=true] {background:#272c38;border-color:var(--amber)}
+#cards .findMore i {display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:2px dashed #62748d;font:700 24px/1 Georgia,serif;color:#b9c9da}
 /* The paths, drawn in the gaps between the tiles. */
 #fgGrid :is(.fgTree,.fgKin button)::before {content:"";position:absolute;background:#4a5d77}
 #fgGrid .fgKin button::before {right:100%;top:50%;width:calc(var(--gap) + 1px);height:1px}
@@ -74,7 +81,7 @@
 #fgGrid .fgKin button.root::before {right:auto;left:100%;width:calc(var(--gap)/2 + 1px)}
 #fgGrid .fgTree::before {width:1px;left:calc((100% - 3*var(--gap))/4 + var(--gap)/2);--half:calc((100% - 4px*(var(--paths) - 1))/(2*var(--paths)));top:var(--half);bottom:var(--half)}
 #fgGrid .unmet .fgCloth,#fgScene.fgDusk .fgCloth {filter:brightness(0) invert(.36) sepia(.4) hue-rotate(175deg)}
-#fieldGuide[data-page=feats] #fgGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+#fieldGuide[data-page=feats] #fgGrid {grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
 #fieldGuide .fgMystery {display:grid;place-items:center;font:700 32px Georgia,serif;width:56px;height:56px;color:#90a2b9}
 #fgScene .fgMystery {font-size:58px}
 #fgGrid p {grid-column:1/-1;color:var(--pale)}

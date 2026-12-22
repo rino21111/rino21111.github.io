@@ -39,7 +39,7 @@ const ask=box('homeAsk',`<div><strong id="homeAskTitle">Start a new game?</stron
 const settings=box('homeSet',`<div><header><strong id="homeSetTitle">Settings</strong><button id="homeSetClose" aria-label="Close settings" autofocus>×</button></header>
   <button role="switch" id="setSound"><b>Sound</b><i></i></button>
   <label id="setLevelRow"><b>Volume</b><input type="range" id="setLevel" min="5" max="100" step="5"></label>
-  <button role="switch" id="setRoster"><span><b>All fighters in the sandbox</b><small>Off: only the ones you have met</small></span><i></i></button>
+  <button role="switch" id="setRoster"><span>${FO.featBook?'<b>Unlock everything</b><small>Cheat: every fighter in the sandbox</small>':'<b>All fighters in the sandbox</b><small>Off: only the ones you have met</small>'}</span><i></i></button>
   <button role="switch" id="setHints"><span><b>Keyboard hints</b><small>Key letters beside the sandbox tools</small></span><i></i></button></div>`);
 
 // Reloading, or coming back to a tab the phone has dropped, lands where you were.

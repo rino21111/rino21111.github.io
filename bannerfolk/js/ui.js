@@ -395,8 +395,7 @@ function renderCards() {
   } else if (ui.tab === 'powers') {
     for (const p of FO.powers) box.append(card('power', p.id, powerImg(p), p.name));
   } else if (limited()) {
-    const {known,fresh} = guide.read();
-    for (const id of new Set([...fresh.slice().reverse(),...known])) {
+    for (const id of guide.roster()) {
       const u = FO.units[id];
       if (!u || u.hidden || !available(id)) continue;
       const c = card('unit',id,tokenImg(u,ui.team),u.name,String(u.cost));
@@ -405,6 +404,12 @@ function renderCards() {
       if (element) c.append(elPip(element));
       box.append(c);
     }
+    // Everyone else is a page away.
+    const more = el('button','unitcard findMore');
+    more.append(el('i',null,'?'),el('span','nm','Find more'));
+    more.title = 'Field Guide';
+    more.addEventListener('click',() => { if (performance.now() - dragEndT > 250) FO.guide?.open(); });
+    box.append(more);
   } else {
     for (const base of unitsIn(ui.tab)) {
       if (base.bannerId) { box.append(standardCard(base)); continue; }
@@ -557,8 +562,7 @@ if (guide) {
   let lastPalette='';
   function syncPalette() {
     if (FO.playing) return;
-    const profile=guide.read();
-    const sig=limited()?profile.known.join()+':'+profile.fresh.join():'all';
+    const sig=limited()?guide.roster().join():'all';
     if (sig===lastPalette) return;
     lastPalette=sig;
     closeDrawer();

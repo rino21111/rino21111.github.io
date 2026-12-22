@@ -30,11 +30,13 @@
 #marchUnlock {display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px 8px;padding:8px 16px;background:#15212deb;color:#f3ead4;font-weight:650;font-size:16px;border-radius:3px}
 #marchUnlock[hidden] {display:none}
 #marchUnlock b {color:var(--gold)}
+#marchUnlock span {display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 #marchUnlock img {width:34px;height:34px;object-fit:contain;image-rendering:pixelated;margin-left:6px}
 #marchFresh {font:700 12px/1 var(--body);color:#1b2430;background:var(--gold);border-radius:9px;padding:3px 6px}
 #marchFresh[hidden] {display:none}
 @media(max-width:600px) {
-  #marchUnlock {font-size:14px;padding:6px 12px}
+  /* Clear of Skip, which sits in the corner. */
+  #marchUnlock {font-size:14px;padding:6px 12px;margin-bottom:62px}
   #marchUnlock img {width:28px;height:28px}
 }
 #march .march-answer {white-space:nowrap}

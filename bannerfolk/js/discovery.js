@@ -12,6 +12,13 @@ const feats=[
   {id:'wings', name:'Unbroken', unit:'harpy', desc:'Defeat a boss with every company member standing.'},
   {id:'return', name:'Turn the tide', unit:'frostwizard', desc:'Regroup and win a rematch against a boss.'}
 ];
+// More of them, for fighters no army brings. They stay out of p.known, which
+// decides the armies, the hires and the banners.
+const extra=FO.featBook;
+if(extra)feats.push(...extra.feats);
+const gift=new Map((extra?.feats||[]).flatMap(f=>extra.family(f.unit).map(id=>[id,f])));
+const won=(p,id)=>gift.has(id) && p.feats.includes(gift.get(id).id);
+const has=(id,p=journal)=>p.known.includes(id)||won(p,id);
 const valid=id=>typeof id==='string' && !!FO.units[id]?.id && !FO.units[id].hidden;
 const list=(v,test=valid)=>Array.isArray(v)?v.filter(test):[];
 const nat=v=>Number.isSafeInteger(v)&&v>0?v:0;
@@ -22,7 +29,9 @@ function clean(p={}){
     recent:list(p.recent).slice(-16),bosses:list(p.bosses).slice(-10),offers:list(p.offers).slice(-18),
     fresh:unique(list(p.fresh,id=>known.includes(id))).slice(-16),
     feats:unique(list(p.feats,id=>feats.some(f=>f.id===id))),
-    last:typeof p.last==='string'?p.last:'',full:p.full===true};
+    last:typeof p.last==='string'?p.last:'',full:p.full===true,
+    // full was switched on for anyone who already had a sandbox. The cheat is only ever a choice.
+    ...(extra && {tally:extra.tally(p.tally),cheat:p.cheat===true,newest:valid(p.newest)?p.newest:''})};
 }
 function snapshot(p,previous,field=1){
   const chapter=previous && (field-1)%5!==0;
@@ -88,6 +97,7 @@ function reconcile(){
     const first=other.battles>journal.battles?other:journal;
     const second=first===other?journal:other;
     Object.assign(journal,{...first,full:other.full,
+      ...(extra && {cheat:other.cheat,tally:extra.merge(first.tally,second.tally)}),
       known:unique([...first.known,...second.known]),
       feats:unique([...first.feats,...second.feats]),
       fresh:unique([...first.fresh,...second.fresh.filter(id=>!first.known.includes(id))]).slice(-16),
@@ -114,6 +124,7 @@ function unlock(p,id,source,out){
   // a summon or a feat) restarts the wait for a guaranteed sighting.
   if(established(p))p.dry=0;
   p.fresh=p.fresh.concat(id).slice(-16);
+  if(extra)p.newest=id;
   out.push({id,source});
 }
 // A lost field, refresh or repick may reveal a new form, but it can't
@@ -137,6 +148,11 @@ function reward(p,id,out){
   const feat=feats.find(f=>f.id===id);
   if(p.feats.includes(id))return;
   p.feats.push(id);
+  if(feat.secret){
+    p.newest=feat.unit;
+    out.push({id:feat.unit,source:'feat',feat:id});
+    return;
+  }
   const was=p.known.includes(feat.unit);
   unlock(p,feat.unit,'feat',out);
   if(was)out.push({id:feat.unit,source:'medal'});
@@ -147,12 +163,13 @@ function begin(s,land){
   const slot=s.seed+'/'+s.field;
   const found=enter(journal,s,land);
   if(s.foundAt===slot && Array.isArray(s.found)){
-    found.unshift(...s.found.filter(a=>a && journal.known.includes(a.id)));
+    found.unshift(...s.found.filter(a=>a && has(a.id)));
   }
   s.foundAt=slot;
   const enemies=FO.world.units.filter(u=>u.team===0);
   const engines=enemies.filter(u=>u.def.tree?.base==='catapult');
   active={s,land,enemies,engines,found};
+  extra?.begin(s,land);
   s.found=found;
   publish();
 }
@@ -175,13 +192,29 @@ FO.on('end',r=>{
     if(land.boss && s.retryPlan)reward(journal,'return',found);
   }
   // Count visible reinforcements, including ones that died during the fight.
-  for(const u of [...FO.world.fallen,...FO.world.units])unlock(journal,u.def.id,'battle',found);
+  for(const u of [...FO.world.fallen,...FO.world.units])if(!gift.has(u.def.id))unlock(journal,u.def.id,'battle',found);
+  for(const id of extra?.end(r,journal)||[])reward(journal,id,found);
   publish();
 });
-FO.on('reset',()=>{active=null;});
+FO.on('reset',()=>{active=null;extra?.stop();});
+// Giving up never reaches the end of a battle.
+function quit(s){
+  if(!extra)return;
+  const found=Array.isArray(s.found)?s.found:s.found=[];
+  for(const id of extra.quit(s))reward(journal,id,found);
+  publish();
+}
 FO.discovery={base,feats,clean,snapshot,validSnapshot,banners,nextBanner,bannerNeeds,paceLead,enter,begin,read:()=>journal,
-  full:()=>journal.full, setFull(v){reconcile();journal.full=!!v;publish();},
-  visible:id=>journal.full||journal.known.includes(id),
+  full:()=>extra?journal.cheat:journal.full, setFull(v){reconcile();journal[extra?'cheat':'full']=!!v;publish();},
+  visible:id=>FO.discovery.full()||has(id),
+  has,quit,gift:id=>gift.get(id),
+  progress:f=>f.tally?Math.min(f.need,extra.progress(journal,f)):0,
+  // Everyone met or won, the newest first.
+  roster(){
+    const {fresh,known,feats:done}=journal, prizes=[...gift].filter(([,f])=>done.includes(f.id)).map(([id])=>id);
+    return unique([...(gift.has(journal.newest) && won(journal,journal.newest)?[journal.newest]:[]),...fresh.slice().reverse(),...prizes.reverse(),...known])
+      .filter(id=>valid(id) && has(id));
+  },
   onChange(fn){listeners.add(fn);return ()=>listeners.delete(fn);},
   get persistent(){return writable;}
 };
