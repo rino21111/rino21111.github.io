@@ -10,7 +10,14 @@ fine.muzzle=u=>{
   const p=mouths.get(u);
   return p&&p.at===world.time?p:undefined
 };
+// The sandbox's Health button. The game has its own switch, in Settings.
 fine.bars=false;
+fine.gameBars=true;
+try { fine.gameBars=localStorage.getItem('bannerfolk.healthBars')!=='off'; } catch (_) {}
+fine.setGameBars=on=>{
+  fine.gameBars=!!on;
+  try { localStorage.setItem('bannerfolk.healthBars',on?'on':'off'); } catch (_) {}
+};
 // A dodge is an actual evasion from the damage hook. Do not react to a miss as a hit.
 const dodges=new WeakMap();
 FO.on('dodge',u=>dodges.set(u,world.time));

@@ -4,6 +4,7 @@
 .mb-head {display:flex;align-items:center;justify-content:center;gap:12px;
   text-shadow:0 2px 4px #101723,0 0 14px #091422,0 0 24px #091422}
 #march .mb-head strong {font-size:clamp(22px,2.4vw,32px)}
+#march #mbRedraw {min-height:38px;padding:0 12px;font-size:14px;white-space:nowrap}
 #mbFlags {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
 #march #mbFlags button {flex-direction:column;gap:2px;padding:6px 0 11px;
   font:700 19px Georgia,serif;border-color:#e2d5b452;background:#141d29f7;box-shadow:0 4px 12px #05131d38}
@@ -84,6 +85,8 @@
   #mbFlags button:nth-child(5) {grid-column:2/span 2}
   #mbFlags .bfCloth {max-width:min(52px,12vw)}
   #march #mbFlags button {padding:3px 0 6px;font-size:14px}
+  .mb-head {gap:8px}
+  #march #mbRedraw {padding:0 8px;font-size:13px}
   #mbDecision {flex-direction:column;padding:9px;gap:9px}
   #mbTraits {font-size:13px;min-height:65px}
   #march #mbRaise {width:100%;min-height:39px;font-size:15px}

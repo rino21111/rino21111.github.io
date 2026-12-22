@@ -45,13 +45,39 @@ function init(root,onUse) {
   if(FO.flags.marchRally) root.classList.add('march-rally');
   if(FO.bannerMoment) root.classList.add('banner-moment');
 }
-function draft(s,phase,choose) {
+// Three of the player's banners, always with a steady one and a fierce one.
+// The game's seed decides, so a reload deals the same three. The redraw brings
+// in every banner it can that the first three left out.
+const steady=['oak','phoenix','lantern'], hand=3;
+function mix(n) {
+  n=Math.imul(n^n>>>16,0x7feb352d);
+  n=Math.imul(n^n>>>15,0x846ca68b);
+  return (n^n>>>16)>>>0;
+}
+function unlocked(s) {
+  return s.discovery?B.list.slice(0,FO.discovery.banners(s.discovery).length):B.list;
+}
+function deal(all,seed,skip=[]) {
+  const order=all.map((d,i)=>[skip.includes(d),mix(seed+i*7919),d])
+    .sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(row=>row[2]);
+  const picks=[true,false].map(kind=>order.find(d=>steady.includes(d.id)===kind));
+  for (const d of order) if (picks.length<hand && !picks.includes(d)) picks.push(d);
+  return all.filter(d=>picks.includes(d));
+}
+function dealt(s) {
+  const all=unlocked(s);
+  if (!FO.flags.bannerDeal || all.length<=hand) return all;
+  const first=deal(all,mix(s.seed+4721));
+  return s.redrawn?deal(all,mix(s.seed+9133),first):first;
+}
+const canRedraw=s=>FO.flags.bannerDeal && !s.redrawn && unlocked(s).length>hand;
+function draft(s,phase,choose,redraw) {
   const box=$('mbDraft');
   box.hidden=phase!=='banner' && phase!=='upgrade';
   box.replaceChildren();
   if (box.hidden) return;
   const d=B.get(s.banner);
-  const available=s.discovery?B.list.slice(0,FO.discovery.banners(s.discovery).length):B.list;
+  const available=dealt(s);
   if (phase==='upgrade') {
     box.style.setProperty('--cloth',d.color);
     box.innerHTML=`<div class="mb-head">${icon(d.id,56)}<div><small>Three victories</small><strong>Upgrade the ${d.name}</strong></div></div>
@@ -59,7 +85,7 @@ function draft(s,phase,choose) {
     box.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>choose(i));
     return;
   }
-  box.innerHTML=`<div class="mb-head"><strong>Choose your banner</strong></div>
+  box.innerHTML=`<div class="mb-head"><strong>Choose your banner</strong>${canRedraw(s)?'<button id="mbRedraw" title="Draw other banners (R)">Redraw once</button>':''}</div>
     <div id="mbFlags" role="group" aria-label="Banner for this game">${available.map((a,i)=>`
       <button data-banner="${a.id}" style="--cloth:${a.color}">${art(a)}<b>${a.name}</b><kbd>${i+1}</kbd></button>`).join('')}</div>
     <div id="mbDecision"><div aria-live="polite" id="mbTraits">${available.map(a=>`
@@ -87,6 +113,7 @@ function draft(s,phase,choose) {
     b.onfocus=()=>show(i);
   }
   $('mbRaise').onclick=()=>choose(preview);
+  if ($('mbRedraw')) $('mbRedraw').onclick=()=>{ redraw(); $('mbFlags').children[0].focus({preventScroll:true}); };
   show(Math.max(0,available.indexOf(d)));
 }
 function key(k) {
@@ -94,7 +121,8 @@ function key(k) {
   const count=$('mbFlags').children.length;
   if (i>=0 && i<count) $('mbFlags').children[i].click();
   else if (k==='arrowright'||k==='arrowleft') $('mbFlags').children[(preview+(k==='arrowright'?1:count-1))%count].focus();
-  else if (k===' ') $('mbRaise').click();
+  else if (k==='r' && $('mbRedraw')) $('mbRedraw').click();
+  else if (k===' ') (document.activeElement===$('mbRedraw') && $('mbRedraw') || $('mbRaise')).click();
   else return false;
   return true;
 }
@@ -291,5 +319,5 @@ function use(phase) {
   }
   update();
 }
-FO.marchBanners={verbs,icon,init,draft,key,hud,update,use,drawPlan,get queued(){return queued;}};
+FO.marchBanners={verbs,icon,init,dealt,canRedraw,draft,key,hud,update,use,drawPlan,get queued(){return queued;}};
 })(window.FO);

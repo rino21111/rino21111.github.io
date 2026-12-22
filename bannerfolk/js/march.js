@@ -353,8 +353,8 @@ function choose(index) {
     save(s); deploy(); FO.audio.play('place');
     return;
   }
-  if (phase==='banner' && FO.banners.list[index] && (!guide || index<guide.banners(s.discovery).length)) {
-    s.banner=FO.banners.list[index].id;
+  if (phase==='banner' && banners.dealt(s)[index]) {
+    s.banner=banners.dealt(s)[index].id;
     const carrier=company.equip(s,w.units);
     if (s.leader===undefined) s.leader=carrier?.tag;
     save(s); deploy(); FO.audio.play('raise');
@@ -378,6 +378,12 @@ function choose(index) {
   s.report = null;
   s.draft = false; save(s); deploy();
   changed = p.uid; FO.audio.play(uid?'raise':'place');
+}
+// Three other banners, once a game. The first three are gone, chosen or not.
+function redraw() {
+  if (phase!=='banner' || !banners.canRedraw(s)) return;
+  s.redrawn=true; delete s.banner;
+  save(s); mode('banner'); fit(); FO.audio.play('place');
 }
 function fight() {
   if (phase!=='ready') return;
@@ -1656,7 +1662,7 @@ function interfaceForPhase() {
   $('marchYield').hidden = phase!=='paused';
   $('marchYield').textContent = 'Give up';
   $('marchHint').textContent = phase==='ready' ? 'Drag to arrange' : '';
-  banners?.draft(s,phase,choose);
+  banners?.draft(s,phase,choose,redraw);
   leaderHud();
   const report=$('marchReport');
   report.hidden=!(phase==='choice' && impact && s.report && s.pick);

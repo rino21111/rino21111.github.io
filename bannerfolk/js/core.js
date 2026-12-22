@@ -227,6 +227,8 @@ FO.flags.closer = FO.flags.marchAnswers && FO.flags.marchRegroup && !/[?&]closer
 FO.flags.bannerMoment = FO.flags.marchBanners && !FO.flags.marchCommander && !/[?&]bannerMoment=off(?:&|$)/.test(location.search);
 // oneRaise: the company's banner has one bigger call a fight, which also saves the badly hurt (js/standards.js).
 FO.flags.oneRaise = FO.flags.marchAnswers && !/[?&]oneRaise=off(?:&|$)/.test(location.search);
+// bannerDeal: three of your banners to choose from, and one redraw a game (js/march-standards.js).
+FO.flags.bannerDeal = FO.flags.marchAnswers && !/[?&]bannerDeal=off(?:&|$)/.test(location.search);
 // home: the main menu the page opens on (js/home.js). Off, the page opens in the sandbox.
 FO.flags.home = FO.flags.march && !/[?&]home=off(?:&|$)/.test(location.search);
 FO.flags.marchTradeoffs = FO.flags.marchAnswers || FO.flags.discovery && FO.flags.marchOpenings && /[?&]tradeoffs=on(?:&|$)/.test(location.search);

@@ -39,6 +39,7 @@ const ask=box('homeAsk',`<div><strong id="homeAskTitle">Start a new game?</stron
 const settings=box('homeSet',`<div><header><strong id="homeSetTitle">Settings</strong><button id="homeSetClose" aria-label="Close settings" autofocus>×</button></header>
   <button role="switch" id="setSound"><b>Sound</b><i></i></button>
   <label id="setLevelRow"><b>Volume</b><input type="range" id="setLevel" min="5" max="100" step="5"></label>
+  <button role="switch" id="setBars"><span><b>Health bars</b><small>Over hurt fighters in the game</small></span><i></i></button>
   <button role="switch" id="setRoster"><span>${FO.featBook?'<b>Unlock everything</b><small>Cheat: every fighter in the sandbox</small>':'<b>All fighters in the sandbox</b><small>Off: only the ones you have met</small>'}</span><i></i></button>
   <button role="switch" id="setHints"><span><b>Keyboard hints</b><small>Key letters beside the sandbox tools</small></span><i></i></button></div>`);
 
@@ -146,6 +147,7 @@ function sync() {
   on('setSound',FO.audio.on);
   $('setLevel').disabled=!FO.audio.on;
   $('setLevel').value=Math.round(FO.audio.level*100);
+  on('setBars',FO.fine.gameBars);
   $('setRoster').hidden=!FO.guide;
   if (FO.guide) on('setRoster',FO.discovery.full());
   $('setHints').hidden=!matchMedia('(hover:hover) and (pointer:fine)').matches;
@@ -156,6 +158,7 @@ $('homeSetClose').onclick=()=>settings.close();
 $('setSound').onclick=()=>{$('soundIco').click();sync();};
 $('setLevel').oninput=()=>FO.audio.setLevel($('setLevel').value/100);
 $('setLevel').onchange=()=>FO.audio.play('raise');
+$('setBars').onclick=()=>{FO.fine.setGameBars(!FO.fine.gameBars);sync();};
 $('setRoster').onclick=()=>{FO.discovery.setFull(!FO.discovery.full());sync();};
 $('setHints').onclick=()=>{$('hintsBtn').click();sync();};
 
