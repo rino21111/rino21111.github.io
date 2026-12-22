@@ -64,15 +64,15 @@ function syncStrip() {
 // A drawer: some fighters come in kinds (the Archer and the Fire Archer; the Wizard and the wizards of each element). The strip shows one
 // card for the lot. Its corner opens the drawer; picking a kind puts that kind on the card (remembered while the page is open).
 const variantsOf = id => FO.unitList.filter(u => u.variantOf === id && !u.hidden);
-// Exact forms can be discovered in any order, including an evolution
-// before its ancestors. Give each found form its own Sandbox card. Keep
-// the full palette's category and family drawers intact for free play.
+// The sandbox holds the fighters you have met. Forms are met in any order,
+// so a family's card shows its base, or a form you have until you meet it.
 const guide = FO.flags.discovery && FO.discovery;
 const limited = () => guide && !guide.full() && !FO.playing;
 const available = id => !guide || FO.playing || guide.visible(id);
 const drawerPick = {};                                  // base id -> the kind now showing on its card
-const shown = base => FO.units[drawerPick[base.id]] || base;
-function unitsIn(cat) { return FO.unitList.filter(u => u.category === cat && !u.hidden && !(u.variantOf && FO.units[u.variantOf])); }
+const kindsOf = base => [base, ...variantsOf(base.id)].filter(u => available(u.id));      // the ones you can place
+const shown = base => { const have = kindsOf(base); return have.find(u => u.id === drawerPick[base.id]) || have[0] || base; };
+function unitsIn(cat) { return FO.unitList.filter(u => u.category === cat && !u.hidden && !(u.variantOf && FO.units[u.variantOf]) && kindsOf(u).length); }
 let drawerOpen = null;                                  // the base id whose drawer is open
 function closeDrawer() {
   if (!drawerOpen) return;
@@ -89,13 +89,21 @@ function showDrawer(box, card) {
 function openDrawer(base, card) {
   closeDrawer(); drawerOpen = base.id;
   if (base.bannerId) return bannerDrawer(base, card);
-  const box = el('div', 'drawer'); box.setAttribute('role', 'menu'); box.setAttribute('aria-label', `Kinds of ${base.name}`);
+  const box = el('div', 'drawer'); box.setAttribute('role', 'menu'); box.setAttribute('aria-label', `Kinds of ${shown(base).name}`);
   const kindCard = u => {
+    if (!available(u.id)) return shadowCard(u);
     const b = el('button', 'unitcard'); b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', String(shown(base) === u)); b.title = u.rule || u.desc;
     if (FO.fine) b.dataset.preview = u.id;
     b.append(tokenImg(u, ui.team), el('span', 'nm', u.name), el('span', 'ct', String(u.cost)));
     const ue = unitElement(u); if (ue) b.append(elPip(ue));
     b.addEventListener('click', () => { drawerPick[base.id] = u.id; closeDrawer(); renderCards(); select('unit', u.id); });
+    return b;
+  };
+  // One you have not met keeps its place as a shadow. A tap asks the Field Guide how to meet it.
+  const shadowCard = u => {
+    const b = el('button', 'unitcard unmet'); b.setAttribute('role', 'menuitem'); b.setAttribute('aria-label', 'Fighter not met yet'); b.title = 'Not met yet';
+    b.append(tokenImg(u, ui.team), el('span', 'nm', '?'));
+    b.addEventListener('click', () => { closeDrawer(); FO.guide?.open(u.id); });
     return b;
   };
   const tr = FO.trees && FO.trees[base.id];
@@ -124,7 +132,7 @@ window.addEventListener('resize', () => {
 // paints the last choice. On touch the player can read before confirming.
 function standardCard(base) {
   const u = shown(base), flag = FO.banners.get(u.bannerId);
-  const name = drawerPick[base.id] ? u.name : 'Standard Bearer';
+  const name = drawerPick[base.id] === u.id ? u.name : 'Standard Bearer';
   const b = card('unit', u.id, tokenImg(u, ui.team), name, String(u.cost), () => {
     if (drawerOpen === base.id) closeDrawer();
     else openDrawer(base, b);
@@ -136,7 +144,7 @@ function standardCard(base) {
   b.setAttribute('aria-haspopup','menu');
   b.setAttribute('aria-expanded','false');
   b.setAttribute('aria-keyshortcuts','ArrowDown');
-  b.append(el('span','drawbtn','+' + (FO.banners.list.length - 1)));
+  b.append(el('span','drawbtn','+' + (kindsOf(base).length - 1)));
   b.addEventListener('keydown', e => {
     if (e.key === ' ') e.stopPropagation();
     if (e.key === 'ArrowDown') { e.preventDefault(); openDrawer(base,b); }
@@ -156,7 +164,7 @@ function bannerDrawer(base, trigger) {
   const row = el('div','standardRow'), details = el('div','standardDetails');
   const touch = matchMedia('(pointer:coarse)').matches;
   const apply = touch && el('button','standardUse');
-  const choices = [base,...variantsOf(base.id)], current = shown(base);
+  const choices = kindsOf(base), current = shown(base);
   let preview;
   trigger.setAttribute('aria-expanded','true');
   row.setAttribute('role','menu');
@@ -226,8 +234,7 @@ function renderTabs() {
     return;
   }
   let into = box, group = null;
-  const tabs = limited() ? [{id:'people',name:'Fighters',group:'fighters'},
-    ...FO.categories.filter(c=>c.group!=='fighters')] : FO.categories;
+  const tabs = FO.categories.filter(c => c.group !== 'fighters' || unitsIn(c.id).length);
   for (const c of tabs) {
     if ((c.group || null) !== group) { group = c.group || null; into = box; if (group) { into = el('span', 'tabgroup'); into.setAttribute('role', 'presentation'); box.append(into); } }
     const b = el('button', null, c.name);
@@ -347,7 +354,7 @@ function renderCards() {
   const query = FO.fine && !FO.playing && find.value.trim().toLowerCase();
   if (query) {
     const bearer = FO.units.bearer;
-    const family = !limited() && bearer?.bannerId && query.length >= 3 &&
+    const family = bearer?.bannerId && kindsOf(bearer).length > 1 && query.length >= 3 &&
       ('standard bearer'.startsWith(query) || 'banners'.startsWith(query) || query === 'bearer');
     if (family) box.append(standardCard(bearer));
     const matches = FO.unitList.filter(u => !u.hidden && available(u.id) && !(family && u.bannerId) &&
@@ -394,29 +401,13 @@ function renderCards() {
     for (const n of FO.natureList) box.append(card('nature', n.id, natureGlyph(n), n.name));
   } else if (ui.tab === 'powers') {
     for (const p of FO.powers) box.append(card('power', p.id, powerImg(p), p.name));
-  } else if (limited()) {
-    for (const id of guide.roster()) {
-      const u = FO.units[id];
-      if (!u || u.hidden || !available(id)) continue;
-      const c = card('unit',id,tokenImg(u,ui.team),u.name,String(u.cost));
-      c.title = u.rule || u.desc;
-      const element = unitElement(u);
-      if (element) c.append(elPip(element));
-      box.append(c);
-    }
-    // Everyone else is a page away.
-    const more = el('button','unitcard findMore');
-    more.append(el('i',null,'?'),el('span','nm','Find more'));
-    more.title = 'Field Guide';
-    more.addEventListener('click',() => { if (performance.now() - dragEndT > 250) FO.guide?.open(); });
-    box.append(more);
   } else {
     for (const base of unitsIn(ui.tab)) {
-      if (base.bannerId) { box.append(standardCard(base)); continue; }
-      const u = shown(base), kinds = variantsOf(base.id);
+      const u = shown(base), kinds = kindsOf(base).filter(k => k !== u);
+      if (base.bannerId && kinds.length) { box.append(standardCard(base)); continue; }
       const c = card('unit', u.id, tokenImg(u, ui.team), u.name, String(u.cost));
       const ue = unitElement(u); if (ue) c.append(elPip(ue));
-      c.title = u.desc; c.dataset.base = base.id;
+      c.title = u.rule || u.desc; c.dataset.base = base.id;
       if (!FO.fine) for (const k of kinds) FO.portrait(k, ui.team);    // (start their pictures loading now, so the drawer opens with them drawn)
       if (kinds.length) {                               // the corner that opens the drawer
         if (FO.fine) {
@@ -428,12 +419,20 @@ function renderCards() {
             document.querySelector('.drawer [aria-checked=true]')?.focus();
           });
         }
-        const d = el('span', 'drawbtn', '+' + kinds.length); d.setAttribute('role', 'button'); d.setAttribute('aria-label', `${kinds.length} more kinds of ${base.name}`); d.title = `More kinds of ${base.name}`;
+        const d = el('span', 'drawbtn', '+' + kinds.length); d.setAttribute('role', 'button'); d.setAttribute('aria-label', `${kinds.length} more kinds of ${u.name}`); d.title = `More kinds of ${u.name}`;
         d.addEventListener('pointerdown', e => e.stopPropagation());
         d.addEventListener('click', e => { e.stopPropagation(); if (document.querySelector('.drawer')) closeDrawer(); else openDrawer(base, c); });
         c.append(d);
       }
       box.append(c);
+    }
+    if (limited()) {
+      // Everyone else is a page away.
+      const more = el('button','unitcard findMore');
+      more.append(el('i',null,'?'),el('span','nm','Find more'));
+      more.title = 'Field Guide';
+      more.addEventListener('click',() => { if (performance.now() - dragEndT > 250) FO.guide?.open(); });
+      box.append(more);
     }
   }
 }
@@ -536,8 +535,7 @@ function select(kind, id) {
   ui.sel = { kind, id };
   if (FO.fine && kind === 'unit' && find.value) {
     const d = FO.units[id], base = FO.units[d.variantOf] || d;
-    if (limited()) ui.tab='people';
-    else {drawerPick[base.id] = id; ui.tab = base.category;}
+    drawerPick[base.id] = id; ui.tab = base.category;
     requestAnimationFrame(() => {
       const c = $('cards').querySelector('[aria-pressed="true"]');
       if (c) c.scrollIntoView({block:'nearest', inline:'nearest'});
@@ -554,8 +552,8 @@ if (guide) {
   ui.takeFighter = id => {
     if (FO.march?.active || FO.playing || !available(id)) return;
     const d=FO.units[id], base=FO.units[d.variantOf] || d;
-    ui.tab=limited()?'people':base.category;
-    if (!limited()) drawerPick[base.id]=id;
+    ui.tab=base.category;
+    drawerPick[base.id]=id;
     select('unit',id); clearSearch();
     $('cards').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   };
@@ -571,8 +569,8 @@ if (guide) {
     if (FO.categories.some(c=>c.id===ui.tab && c.group==='fighters')) {
       const d=ui.sel.kind==='unit' && FO.units[ui.sel.id];
       const base=d && (FO.units[d.variantOf] || d);
-      ui.tab=limited()?'people':base?.category || 'people';
-      if (!limited() && base) drawerPick[base.id]=d.id;
+      ui.tab=base?.category || 'people';
+      if (base) drawerPick[base.id]=d.id;
     }
     renderTabs(); renderCards(); renderInfo();
     $('cards').scrollLeft=0;

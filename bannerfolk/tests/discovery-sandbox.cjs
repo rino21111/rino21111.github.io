@@ -6,6 +6,8 @@ const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright');
 const home = pathToFileURL(resolve(__dirname,'../index.html')).href;
 const base = 'knight shielder archer pikeman viking medic crossbow goblin peasant'.split(' ');
+// What a new sandbox shows: one card a family, in the tab it belongs to.
+const people = 'peasant knight archer viking shielder pikeman medic'.split(' ');
 const errors = [];
 const cards = '#cards .unitcard[data-kind=unit]';
 async function create(browser,mobile=false) {
@@ -25,9 +27,24 @@ const ids = (p,selector=cards)=>p.locator(selector).evaluateAll(bb=>bb.map(b=>b.
 async function sandbox(browser) {
   const p=await create(browser);
   await visit(p);
-  assert.deepEqual(await ids(p),base);
-  assert.equal(await p.locator('#cards .drawbtn').count(),0);
-  assert.deepEqual(await p.locator('#tabs button').allTextContents(),['Fighters','Orders','Terrain','Powers']);
+  assert.deepEqual(await ids(p),people);
+  assert.deepEqual(await p.locator('#tabs button').allTextContents(),['People','Myths','Orders','Terrain','Powers']);
+  // The crossbow waits in the archer's corner. The rest of that tree are shadows, never named.
+  assert.deepEqual(await p.locator('#cards .drawbtn').allTextContents(),['+1']);
+  await p.click('#cards [data-base=archer] .drawbtn');
+  assert.deepEqual(await p.locator('.drawer .unitcard:not(.unmet) .nm').allTextContents(),['Archer','Crossbowman']);
+  assert.equal(await p.locator('.drawer .unmet').count(),await p.evaluate(()=>FO.unitList.filter(u=>u.variantOf==='archer' && !u.hidden).length-1));
+  assert.deepEqual([...new Set(await p.locator('.drawer .unmet').allInnerTexts())].map(t=>t.trim()),['?']);
+  await p.click('.drawer .unmet >> nth=0');
+  assert.equal(await p.locator('#fgGrid .unmet[aria-pressed=true]').count(),1);
+  await p.click('#fgClose');
+  await p.click('#cards [data-base=archer] .drawbtn');
+  await p.click('.drawer .unitcard[title]:has-text("Crossbowman")');
+  assert.equal(await p.evaluate(()=>FO.ui.sel.id),'crossbow');
+  assert.deepEqual(await ids(p),people.map(id=>id==='archer'?'crossbow':id));
+  await p.click('#tabs button:text("Myths")');
+  assert.deepEqual(await ids(p),['goblin']);
+  await visit(p);
   assert.equal(await p.evaluate(()=>{FO.select('unit','dragon');return FO.ui.sel.id;}),'knight');
   for (const query of ['Gorer','standard bearer','raven banner','Paladin']) {
     await p.fill('#findUnit',query);
@@ -35,10 +52,10 @@ async function sandbox(browser) {
   }
   await p.press('#findUnit','Escape');
   await p.locator('#fieldGuideBtn').press('Space');
-  assert.deepEqual(await ids(p,'#fgGrid button'),base);
+  assert.deepEqual((await ids(p,'#fgGrid button:not(.unmet)')).sort(),[...base].sort());
   assert.equal(await p.getAttribute('#fgAll','aria-checked'),'false');
   await p.click('button[data-page=banners]');
-  assert.deepEqual(await ids(p,'#fgGrid button'),['oak','horn']);
+  assert.deepEqual(await ids(p,'#fgGrid button:not(.unmet)'),['oak','horn']);
   await p.click('button[data-page=feats]');
   assert.equal(await p.locator('#fgGrid img').count(),0);
   await p.locator('button[data-page=fighters]').press('Space');
@@ -67,7 +84,7 @@ async function sandbox(browser) {
   await p.click('#fgAll');
   await p.click('#fgClose');
   await p.waitForSelector('#cards [data-id=knight][aria-pressed=true]');
-  assert.deepEqual(await ids(p),base);
+  assert.deepEqual(await ids(p),people);
 
   // A promoted enemy can be encountered before its family. Load that exact
   // journal shape, plus a feat and the next banner milestone.
@@ -79,7 +96,13 @@ async function sandbox(browser) {
     localStorage.setItem('bannerfolk.discovery.1',JSON.stringify(profile));
   });
   await visit(p);
-  assert.deepEqual(await ids(p),['mino_gorer',...base,'ninja','boar','longbow']);
+  assert.deepEqual(await ids(p),['peasant','knight','archer','ninja',...people.slice(3)]);
+  assert.deepEqual(await p.locator('#cards .drawbtn').allTextContents(),['+2']);
+  await p.click('#tabs button:text("Beasts")');
+  assert.deepEqual(await ids(p),['boar']);
+  // The minotaur is still a stranger, so its family's card is the form you know.
+  await p.click('#tabs button:text("Myths")');
+  assert.deepEqual((await ids(p)).sort(),['goblin','mino_gorer']);
   assert.equal(await p.locator('#cards .drawbtn').count(),0);
   await p.click('#cards [data-id=mino_gorer]');
   await p.click('#selBtn');
@@ -92,7 +115,7 @@ async function sandbox(browser) {
   assert.deepEqual(await ids(p,'#fgGrid button'),['mino_gorer']);
   assert.equal(await p.isVisible('#fgScene canvas'),true);
   await p.click('button[data-page=banners]');
-  assert.equal((await ids(p,'#fgGrid button')).length,3);
+  assert.equal((await ids(p,'#fgGrid button:not(.unmet)')).length,3);
   await p.click('button[data-page=feats]');
   assert.deepEqual(await ids(p,'#fgGrid .earned'),['behind']);
   await p.click('#fgPick');
@@ -136,7 +159,7 @@ async function mobileAndLegacy(browser) {
   await old.click('#fgAll');
   await old.click('#fgClose');
   await visit(old);
-  assert.deepEqual(await ids(old),base);
+  assert.deepEqual(await ids(old),people);
   await visit(old,'?discovery=off');
   assert.equal(await old.locator('#fieldGuideBtn').count(),0);
   assert.ok(await old.locator('#cards .drawbtn').count());
