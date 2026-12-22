@@ -160,7 +160,7 @@ function show(id) {
     $('fgScene').classList.toggle('fgDusk',!won);
     if (!won) {
       const n=book.bannerNeeds(profile,FO.banners.list.indexOf(d));
-      notes.append(el('h3',null,'Not found yet'),el('p',null,'Meet '+n+' more '+(n===1?'fighter':'fighters')+' to unlock it for your next game.'));
+      notes.append(el('h3',null,'Not found yet'),el('p',null,'Meet '+n+' more '+(n===1?'fighter':'fighters')+' to unlock it.'));
     } else notes.append(el('h3',null,d.name),el('p',null,d.passive),el('b',null,'When raised'),el('p',null,d.active));
   } else if (!met(id) && book.gift(id)) {
     // Nobody meets these. A feat brings them, and the guide says which.
@@ -332,9 +332,10 @@ function page(which,id,centre) {
     b.onclick=()=>page(b.dataset.page);
   }
   const left=book.nextBanner(profile);
+  const dealt=FO.flags.bannerDeal?' Each game offers three of yours.':'';
   const hints={
     fighters:'Shadows are fighters you have not met yet.',
-    banners:left?'Meet '+left+' more '+(left===1?'fighter':'fighters')+' to unlock a banner for your next game.':'All banners discovered.',
+    banners:left?'Meet '+left+' more '+(left===1?'fighter':'fighters')+' to unlock a banner.'+dealt:'All banners discovered.'+dealt,
     feats:'Each feat unlocks its fighter.'
   };
   $('fgHint').textContent=hints[chapter];
