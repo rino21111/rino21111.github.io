@@ -452,6 +452,3 @@ html.fine {
   .fine #biomeChoices {grid-template-columns:repeat(2,minmax(0,1fr))}
   .fine #biomeChoices button {max-height:88px}
 }
-
-@keyframes bfCloth { to {background-position:100% 0} }
-@media (prefers-reduced-motion:reduce) { .bfCloth {animation:none!important} }

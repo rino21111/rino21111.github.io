@@ -21,6 +21,7 @@ FO.defineAttack('melee', {
   fire(u, tg, a, nx, ny) {
     const mul = u.hitMul, big = FO.isCharging(u), action = FO.activeAction(u);
     u.hitMul = 1;
+    if (u.reply) a = FO.marchOpenings.strike(u,tg,a);
     const damage = FO.damage(tg, a.dmg * mul, u, { nx, ny, knock: (a.knock || 0) * (big ? 1.6 : 1) + (big ? 160 : 0),
       direct: true, charge: FO.flags.coherence && !big ? 1 : mul, isCharge: big, action, inflict: a.inflict, el: a.el });
     if (damage || !FO.flags.coherence) fx.slash(tg, nx, ny, FO.teams[u.team].dark);
@@ -54,6 +55,7 @@ FO.defineAttack('shoot', {
   reach: (u, tg, a) => a.range,
   fire(u, tg, a, nx, ny, d) {
     const r = u.def.r;
+    if (u.reply) a = FO.marchOpenings.strike(u,tg,a);
     if (a.hitscan) {
       const hit = world.shotBlocked(u.x, u.y, tg.x, tg.y);
       const got = hit ? null : FO.shotGuard(u.x, u.y, tg) || tg;          // a shield on the line takes the bullet

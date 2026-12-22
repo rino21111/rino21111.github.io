@@ -110,7 +110,7 @@ const fm = new Map();            // group id -> { side, x, y (where the group is
 FO.tactics.formations = fm;
 // (with FO.tune.wait on, a group told to Ambush or Hold marches too, if it has a route: it walks the route, then does as it was told)
 const waits = u => FO.tune.wait && (u.nature === 'ambusher' || u.nature === 'territorial');
-const marches = u => (!u.nature || waits(u)) && !u.def.flying && u.def.ai === 'fighter' && !!MARCH[FO.roleOf(u.def)];
+const marches = u => !u.marchTactic && (!u.nature || waits(u)) && !u.def.flying && u.def.ai === 'fighter' && !!MARCH[FO.roleOf(u.def)];
 // Chain fighters standing within LINK of one another into clusters.
 function clusters(us) {
   const root = us.map((_, k) => k), find = k => { while (root[k] !== k) k = root[k] = root[root[k]]; return k; };
@@ -435,11 +435,11 @@ function meleeMove(u, tg, d, role) {
   if (u.wp || !u.pathOK) { approach(u, tg, cohesion(u, role, d)); return; }
   let px = tg.x, py = tg.y;
   if (role === 'skirmisher' && d > 170) {                        // swing wide round the side
-    const nx = (tg.x - u.x) / d, ny = (tg.y - u.y) / d, side = u.id % 2 ? 1 : -1, off = Math.min(160, d * 0.55);
+    const nx = (tg.x - u.x) / d, ny = (tg.y - u.y) / d, side = (u.marchSlot || u.id) % 2 ? 1 : -1, off = Math.min(160, d * 0.55);
     px = FO.clamp(tg.x - ny * side * off, 20, W - 20); py = FO.clamp(tg.y + nx * side * off, 20, H - 20);
     if (!u.def.flying && !world.walkClear(u.x, u.y, px, py, u.def.r * 0.9)) { px = tg.x; py = tg.y; }
   } else if (d < 110 && role !== 'brute' && !committed(u)) { // a charge commits to its line instead of circling
-    const ang = Math.atan2(u.y - tg.y, u.x - tg.x) + ((u.id % 5) - 2) * 0.32, rr = tg.def.r + u.def.r + 2;
+    const ang = Math.atan2(u.y - tg.y, u.x - tg.x) + (((u.marchSlot || u.id) % 5) - 2) * 0.32, rr = tg.def.r + u.def.r + 2;
     px = tg.x + Math.cos(ang) * rr; py = tg.y + Math.sin(ang) * rr;
   }
   go(u, px, py, cohesion(u, role, d));
@@ -493,7 +493,7 @@ FO.ai.fighter = function (u, dt, order) {
     if (!stale && FO.tune.turn && a.type === 'melee' && (u.rearN || 0) < 2 && world.time - (u.firedT == null ? -9 : u.firedT) < 1.5
       && Math.hypot(u.target.x - u.x, u.target.y - u.y) <= impl.reach(u, u.target, a) + 12) u.retT = 0.3;
     else {
-      u.target = pickTarget(u, role); u.retT = 0.35 + Math.random() * 0.3; u.rearN = 0;
+      u.target = pickTarget(u, role); u.retT = u.marchSlot ? .5 : 0.35 + Math.random() * 0.3; u.rearN = 0;
       if (!order && maybeFlee(u, role)) { fleeMove(u, dt); return; }
     }
   }
@@ -507,16 +507,19 @@ FO.ai.fighter = function (u, dt, order) {
   FO.ai.sense(u, tg, def.flying || a.arc ? 'none' : impl.los, dt);      // arcing shooters don't need a clear line
   if (Math.abs(dx) > 2 && (!steering || d <= reach)) u.face = dx > 0 ? 1 : -1;
   const inRange = d <= reach * (a.range ? 0.92 : 1) && u.shotOK;
-  if (!steering) {
+  if (!steering && !order?.posted) {
     if (!inRange && !u.pathOK && !u.wp && !def.flying && a.type !== 'heal' && FO.ai.siege(u, tg, a, dt)) return;
     if (order && a.min > d) { u.wantX = -dx / d; u.wantY = -dy / d; }
     else if (order && !inRange) approach(u, tg, 1);
     else if (role === 'ranged') rangedMove(u, tg, d, reach, inRange, dt);
     else if (!inRange) meleeMove(u, tg, d, role);
   }
-  if (d <= reach && u.shotOK && u.cd <= 0 && !(a.min > d) && (!FO.tune.turn || FO.aspect(u, tg) > 0.5)) {         // (a.min: too close to shoot or throw at)         // (with facing on) it has to be facing what it strikes
+  // Redirect a committed March swing without changing the attack clock
+  // on interrupted approaches. A landed weapon pays its normal cooldown.
+  const ready = order?.opening ? world.time >= order.opening.wind : u.cd <= 0;
+  if (d <= reach && u.shotOK && ready && !(a.min > d) && (!FO.tune.turn || FO.aspect(u, tg) > 0.5)) {         // (a.min: too close to shoot or throw at)         // (with facing on) it has to be facing what it strikes
     impl.fire(u, tg, a, dx / d, dy / d, d);
-    u.cd = a.cd * (0.85 + Math.random() * 0.3); u.firedT = world.time;
+    u.cd = u.marchSlot ? a.cd : a.cd * (0.85 + Math.random() * 0.3); u.firedT = world.time;
     u.swing = 0.22;
   }
 };

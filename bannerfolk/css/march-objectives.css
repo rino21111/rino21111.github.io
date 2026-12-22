@@ -1,0 +1,15 @@
+#march.has-objective #marchRoute {display:none}
+#marchObjective {
+  position:absolute;left:50%;transform:translateX(-50%);max-width:44vw;
+  background:#15212ef5;color:#ffdf98;border-bottom:2px solid #e6ad56;
+  padding:8px 15px;font-size:17px;font-weight:750;font-variant-numeric:tabular-nums;
+  white-space:nowrap;box-shadow:0 3px 8px #10151f38;
+}
+#marchObjective[data-state=holding]{border-color:#93e5c7;color:#b2f1d5}
+#marchObjective[data-state=soon]{border-color:#ff8263;color:#ffbe98}
+@media(max-width:1100px){#marchObjective{font-size:14px}}
+@media(max-width:950px){#marchObjective{top:57px;max-width:95vw;padding:6px 9px}}
+@media(max-width:455px) and (min-height:481px){#marchObjective{left:12px;transform:none;font-size:13px}}
+@media(max-height:480px){#marchObjective{top:44px;font-size:13px}}
+#marchIntel .march-alternative {display:block;font-size:.95em;color:#c9dfeb}
+#marchObjective[data-state=missed] {color:#d3e8f5;border-color:#98b9ce}

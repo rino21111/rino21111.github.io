@@ -1,0 +1,43 @@
+/* Above the Fight button. The palette only replaces the planning hint. */
+#moBar,#moPalette {display:flex;align-items:center;justify-content:center;gap:10px}
+#march #moToggle {gap:5px;padding:0 11px;font-size:14px;color:#ffe2a1;background:#151f2eee}
+#moTools {text-align:center}
+#moGuide {margin-bottom:7px;font-size:14px;text-shadow:0 1px 3px #000,0 0 8px #07101c}
+#moPalette {gap:3px;padding:4px;border:1px solid #ffefc033;background:#111b29f7;border-radius:6px}
+#march #moPalette button {gap:5px;border-color:transparent;font-size:14px;padding:5px 9px}
+#march #moPalette [aria-pressed=true],#march #moPalette button:hover,#march #moToggle:hover {background:#354150;color:#ffdfa0;border-color:#f8cc79}
+#march #moPalette [data-order=guard] svg {color:#92f7c4}
+#march #moPalette [data-order=hold] svg {color:#8de4ff}
+#march #moPalette [data-order=reserve] svg {color:#ffcf81}
+#march #moPalette #moDone {color:#261f1a;background:#ffd789}
+#march #moReset:disabled {opacity:.4;cursor:default}
+#march.mo-edit {cursor:crosshair}
+#march.mo-edit #marchFight:disabled {opacity:.55;cursor:default}
+#march.mo-edit #marchTip {display:none}
+#march.mo-edit :is(#marchLead,#mbOrder){visibility:hidden}
+@media(max-width:780px),(max-height:540px){
+  #march #moPalette button {font-size:12px;padding:3px 5px;gap:2px}
+  #march #moToggle {padding:0 7px;min-height:34px;font-size:13px}
+  #moBar {gap:6px}
+  #moGuide {font-size:12px}
+}
+@media(max-width:680px){
+  #march.march-banners.mo-edit #marchActions{gap:7px}
+  #march #moBar #marchHint {max-width:55vw}
+  #march #moPalette button {flex-direction:column;min-width:0;font-size:clamp(10px,3vw,13px);min-height:44px;padding:4px clamp(3px,1.2vw,9px)}
+  #moPalette {gap:1px}
+  #march #moPalette #moReset{min-width:30px}
+}
+@media(max-height:480px){
+  #march #moPalette button{flex-direction:row;min-height:30px}
+  #march.mo-edit #marchFight{height:36px}
+  #moGuide{margin-bottom:2px}
+  #march.mo-edit #marchActions {gap:3px}
+}
+
+#moGuide {max-width:min(94vw,540px);text-wrap:balance;line-height:1.35}
+#march.mo-edit #moTools {display:grid;justify-items:center}
+#march.march-banners #marchCards .march-future {display:block;font-variant-numeric:tabular-nums}
+@media(max-height:480px) {
+  #march.march-banners #marchCards .march-future {font-size:10.5px}
+}

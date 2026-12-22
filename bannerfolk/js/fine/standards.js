@@ -187,8 +187,11 @@ function line(c,x0,y0,x1,y1,ink,r=1) {
 // The weave hangs down at rest, then the two free ends stream out under load.
 // Each fold has a lit shoulder, a dark return and a narrow reflected glint.
 const cache=new Map();
-function silk(id,frame,speed,flash,veteran,turn) {
-  const key=[id,frame,speed,flash,+veteran,turn].join(':');
+// A spent Regroup frays the fly and opens two long rents. Cut the rows
+// before folding so the torn tips still tuck behind the cloth in a turn.
+const tornFly=[1,1,3,6,11,12,7,4,3,3,5,8,11,16,12,8,6,5,9,10,14];
+function silk(id,frame,speed,flash,veteran,turn,torn) {
+  const key=[id,frame,speed,flash,+veteran,turn,+torn].join(':');
   if(cache.has(key))return cache.get(key);
   const c=canvas(42,38), {field,thread,fly,sigil}=seals[id];
   const edge=['wolf','storm','raven'].includes(id)?pearl:gold;
@@ -205,14 +208,16 @@ function silk(id,frame,speed,flash,veteran,turn) {
     const glint=flash&&abs(x-3-flash*7)<5;
     const offset=(glint?2:flash?1:0)-(pleat%2);
     for(let y=0;y<21;y++) {
-      const fx=fly[y]-x;
+      const fx=fly[y]-x-(torn?tornFly[y]:0);
       if(fx<0)continue;
       const half=min(y,20-y),near=x<=2,turn=half===0||fx===0;
       const crease=q(d*(y-10)*(sin(wave-.3)*.085+wind*.04));
       const i=sigil[y-3]?.[id==='storm'?22-x:x-6];
       const wash=clamp((y-16)/4);
       let ink=field[level(3+ridge+offset+(y<3?1:0)-(near?1:0)-q(wash))];
-      if(i&&i!=='.'){
+      if(torn && fx===0){
+        ink=field[level((y%3===0?4:1)+ridge)];
+      }else if(i&&i!=='.'){
         ink=thread[level(+i+min(0,ridge+1)+offset)];
       }else if(turn||half===1&&x%5===0&&veteran){
         ink=field[level((y<10?4:1)+ridge+offset)];
@@ -255,7 +260,7 @@ function finial(c,id,x,y,phase,flash) {
 }
 // The pennon and narrow team ribbons are tied to the staff at two points,
 // independent from the movement of the free edge.
-function standard(c,id,x,y,baseX,baseY,t,speed=0,team,flash=0,veteran=false,turn=0,charge=0) {
+function standard(c,id,x,y,baseX,baseY,t,speed=0,team,flash=0,veteran=false,turn=0,charge=0,torn=false,portrait=false) {
   const frame=reduced?.matches?6:(floor(t*steps*.67)%steps+steps)%steps;
   const phase=frame*tau/steps;
   const ribbon=ties[team]||[seals[id].field[2],seals[id].field[5]];
@@ -269,7 +274,7 @@ function standard(c,id,x,y,baseX,baseY,t,speed=0,team,flash=0,veteran=false,turn
     if(j%13===7)rect(c,xx-1,y+j,2,1,wood[1]);
   }
   const silkX=x;
-  c.drawImage(silk(id,frame,speed,flash,veteran,turn),silkX-36,y-8);
+  c.drawImage(silk(id,frame,speed,flash,veteran,turn,torn),silkX-36,y-8);
   for(const j of [2,10,19]) {
     const xx=sx(j);
     line(c,silkX,y+j,xx+1,y+j,gold[2],2);
@@ -304,7 +309,7 @@ function standard(c,id,x,y,baseX,baseY,t,speed=0,team,flash=0,veteran=false,turn
       }
     }
   }
-  finial(c,id,x,y,frame,flash);
+  finial(c,id,x,y,portrait ? -1 : frame,flash);
   if(charge>0){
     // The Storm's silver binding lights from the bottom eyelet upward.
     for(let j=0;j<q(charge*20);j++){
@@ -317,22 +322,56 @@ function standard(c,id,x,y,baseX,baseY,t,speed=0,team,flash=0,veteran=false,turn
     }
   }
 }
-const iconCache=new Map();
-function icon(id,size=48,animate=false) {
+// A fixed native canvas per portrait. A scrolling CSS atlas can show parts
+// of adjacent flags at non-integer scales. The single-frame background also
+// works before the next render and in views without a running game clock.
+const iconCache=new Map(), poses=new WeakMap();
+let portraits;
+function paintIcon(c,id,torn,frame) {
+  c.clearRect(0,0,44,44);
+  standard(c,id,37,9,38,43,(frame+.2)/(steps*.67),0,undefined,0,false,0,0,torn,true);
+}
+function icon(id,size=48,animate=false,torn=false) {
   if(!styles.includes(id))return '';
-  const key=id+Number(animate);
+  const key=id+Number(torn);
   if(!iconCache.has(key)){
-    const n=animate?steps:1, c=canvas(44*n,44);
-    for(let i=0;i<n;i++){
-      const x=37+i*44;
-      standard(c,id,x,9,x+1,43,((i+6)%steps+.2)/(steps*.67),0);
-    }
+    const c=canvas(44,44);
+    paintIcon(c,id,torn,6);
     iconCache.set(key,c.canvas.toDataURL());
   }
-  const anim=animate?'animation:bfCloth 1.5s steps('+steps+',jump-none) -'+(styles.indexOf(id)*.117)+'s infinite;':'';
-  return '<span class="bfCloth" aria-hidden="true" style="display:inline-block;flex:none;width:'+size+'px;height:'+size+'px;image-rendering:pixelated;background:url('+iconCache.get(key)+') 0 0 / '+(animate?steps:1)+'00% 100% no-repeat;'+anim+'"></span>';
+  if(animate)portraits??=document.getElementsByClassName('bfCloth');
+  const wind=animate?'data-wind="'+id+'"'+(torn?' data-torn':''):'';
+  return '<canvas class="bfCloth" aria-hidden="true" width="44" height="44" '+wind+' style="position:static;display:inline-block;flex:none;width:'+size+'px;height:'+size+'px;image-rendering:pixelated;background:url('+iconCache.get(key)+') 0 0 / 100% 100% no-repeat"></canvas>';
 }
-
+function wave(now) {
+  for(const cv of portraits){
+    const id=cv.dataset.wind;
+    if(!id)continue;
+    // Let only the selected banner move in a picker. Start it from the
+    // same pose as its still so changing the preview never jumps mid-fold.
+    const still=reduced?.matches || cv.closest('button[aria-pressed=false],.standardChoice:not(.inspected)');
+    let pose=poses.get(cv);
+    if(still){
+      if(pose){
+        pose.c.clearRect(0,0,44,44);
+        cv.style.backgroundSize='100% 100%';
+        poses.delete(cv);
+      }
+      continue;
+    }
+    if(!pose){
+      const c=cv.getContext('2d');
+      if(!c)continue;
+      pose={c,start:now};
+      poses.set(cv,pose);
+      cv.style.backgroundSize='0 0';
+    }
+    const frame=(6+floor((now-pose.start)*steps/2000))%steps;
+    if(frame===pose.frame)continue;
+    paintIcon(pose.c,id,cv.hasAttribute('data-torn'),frame);
+    pose.frame=frame;
+  }
+}
 // Distinguish the six cels of a hoist from the cadence of a normal walk.
 // A long stride lifts the free corners, a hit first throws the pole forward
 // and then drops the carrier's shoulder as the rear leg catches their weight.
@@ -471,6 +510,7 @@ function trailing(u,t) {
 // foot and mount anchors, then stamp the native grid once, even at fractional
 // zoom. One reusable tile suffices for the company's single standard.
 let tile, raised;
+const tornOnField=u=>!!(u.tag && FO.flags.marchRegroup && FO.march?.state?.regroup===false);
 function draw(c,u,s,clock,footX,footY,px) {
   const b=u.banner;
   if(!b||!seals[b.id]||u.def.bannerId)return;
@@ -488,7 +528,7 @@ function draw(c,u,s,clock,footX,footY,px) {
   tile ||= canvas(72,176);
   tile.clearRect(0,0,72,176);
   standard(tile,b.id,40,10,40+tailX-topX,10+bottom-tip,t,speed,u.team,
-    h<0?0:min(5,h+1),b.veteran,fold,b.charge);
+    h<0?0:min(5,h+1),b.veteran,fold,b.charge,tornOnField(u));
   c.save();
   c.translate(footX,footY);
   c.scale(scale*dir,scale);
@@ -496,7 +536,10 @@ function draw(c,u,s,clock,footX,footY,px) {
   raised={footX,footY,scale,dir,topX,tip,alpha:c.globalAlpha};
   c.restore();
 }
-function begin(){raised=null}
+function begin(now){
+  raised=null;
+  if(portraits?.length)wave(now??performance.now());
+}
 function over(c){
   // Flying units are drawn last and can mask the whole carrier. Keep the
   // cloth visible in these crowds, leaving both body and pole at real depth.
@@ -512,7 +555,7 @@ function over(c){
 // Snapshot just the cloth at the fatal blow. The pole dips with the
 // carrier, strikes the ground and skips once before the colours fade.
 function fallen(u) {
-  return {id:u.banner.id,dir:wind.get(u)?.dir||1,veteran:u.banner.veteran};
+  return {id:u.banner.id,dir:wind.get(u)?.dir||1,veteran:u.banner.veteran,torn:tornOnField(u)};
 }
 function drop(c,f,t,x,y) {
   const m=f.depart,{id,dir,veteran}=m.standard;
@@ -521,7 +564,7 @@ function drop(c,f,t,x,y) {
   const snap=q(1.4*r/scale+32);
   tile ||= canvas(72,176);
   tile.clearRect(0,0,72,176);
-  standard(tile,id,40,10,42,10+snap,FO.world.time+f.seed,0,f.team,0,veteran,q(tilt*2));
+  standard(tile,id,40,10,42,10+snap,FO.world.time+f.seed,0,f.team,0,veteran,q(tilt*2),0,m.standard.torn);
   c.save();
   c.globalAlpha*=1-clamp((t-.38)/.47);
   c.translate(x-dir*r*.28,y-(m.lift+r*.8)*(1-tilt*tilt)-r*.2*bounce);

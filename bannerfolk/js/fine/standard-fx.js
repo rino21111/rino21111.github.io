@@ -55,11 +55,47 @@ function range(c,z,u) {
   }
   c.restore();
 }
+// Keep the full reach on the ground as the brighter rim counts down.
+// Simulation time freezes the same ring on pause, including on Auto.
+function rallyRing(c,z,u,left=0) {
+  const post=FO.march?.phase==='paused' && FO.marchLeader.canSchedule() && FO.marchLeader.destination;
+  const {x,y}=post || u,r=FO.banners.rallyRadius(u);
+  const steady=FO.banners.rallySteady(u),count=left>0 && !reduced.matches;
+  const start=-PI/2, portion=count ? sat(left/FO.banners.rallyDuration) : 1;
+  c.save();
+  c.globalAlpha=left ? sat(left*5) : .77;
+  const edge=c.createRadialGradient(x,y,r*.84,x,y,r);
+  edge.addColorStop(0,'#ffd67c00');edge.addColorStop(1,steady?'#ffd67c38':'#ffd67c20');
+  c.beginPath();c.arc(x,y,r,0,tau);
+  c.fillStyle=edge;c.fill();
+  c.lineWidth=3/z;c.strokeStyle='#54321247';c.stroke();
+  c.lineWidth=1.25/z;c.strokeStyle='#ffe1a468';c.stroke();
+  const end=start+tau*portion;
+  c.beginPath();c.arc(x,y,r,start,end);
+  c.lineWidth=(steady?2.5:2)/z;c.strokeStyle=steady?'#ffe392':'#ffdb84cf';c.stroke();
+  if(count) {
+    c.translate(x+r*cos(end),y+r*sin(end));c.rotate(PI/4);
+    c.fillStyle='#583422';c.fillRect(-3.5/z,-3.5/z,7/z,7/z);
+    c.fillStyle='#ffe799';c.fillRect(-2.5/z,-2.5/z,5/z,5/z);
+  }
+  c.restore();
+}
 function ground(c,z) {
   const m=FO.march;
-  if(m?.active && (m.phase==='ready' || m.phase==='fight' && FO.bannerFx.aiming)) {
+  const preview=m?.active && (m.phase==='ready' && (!FO.objectives?.active || FO.bannerFx.aiming) || m.phase==='fight' && FO.bannerFx.aiming);
+  const rally=FO.flags.marchRally && m?.active && (m.phase==='fight' || m.phase==='paused');
+  if(preview || rally) {
     const carrier=w.units.find(u=>u.tag && u.alive && u.banner);
-    if(carrier) range(c,z,carrier);
+    const left=rally && carrier && FO.banners.rallyRemaining(carrier);
+    if(left) rallyRing(c,z,carrier,left);
+    else if(carrier) {
+      if(preview) range(c,z,carrier);
+      // Preview the smaller rally area within the normal banner reach.
+      // On pause drawPlan handles the outer ring and prospective targets.
+      if(FO.flags.marchRally && (m.phase==='ready' || (preview || m.phase==='paused') && (!FO.banners.reason(carrier,true) || m.phase==='paused' && FO.marchLeader.canSchedule()))) {
+        rallyRing(c,z,carrier);
+      }
+    }
   } else if(w.mode==='edit') {
     const picked=FO.view?.picked?.find(u=>u.banner);
     if (picked) range(c,z,picked);
@@ -142,7 +178,37 @@ function bolt(c,x,y,X,Y,k,i) {
     px=nx;py=ny;
   }
 }
+// A single gold chevron marks allies who could rally now. Once the
+// call lands the chevron rises and splits, then fades with the effect.
+function secondWind(c,z) {
+  const m=FO.march;
+  if(!m?.active || (m.phase!=='fight' && m.phase!=='paused'))return;
+  const carrier=FO.marchLeader?.actor;
+  const ready=carrier?.banner && !FO.banners.reason(carrier,m.phase==='paused');
+  const waiting=ready?FO.banners.wounded(carrier):[];
+  c.save();
+  for(const u of w.units) {
+    if(!u.tag || !u.alive || u.under || u.untargetable)continue;
+    const active=u.secondWind>w.time;
+    if(!active && !waiting.includes(u))continue;
+    const elapsed=active?3+w.time-u.secondWind:0;
+    const lift=active&&!reduced.matches?6*sat(elapsed/.4):0;
+    const unit=max(1,1.7/z),x=u.x,y=u.y-u.def.r*2.2-(u.z||0)-7-lift;
+    c.globalAlpha=active?sat((u.secondWind-w.time)*2):.98;
+    if(active && elapsed<.5 && !reduced.matches)halo(c,x,y,15,'#ffcb69');
+    for(let j=0;j<=(active?1:0);j++){
+      const a=y-j*unit*3;
+      for(let i=-2;i<=2;i++) {
+        const dx=x+i*unit,dy=a+abs(i)*unit*.7;
+        box(c,dx-unit*.55,dy-unit*.45,unit*2,unit*2.25,'#573620');
+      }
+      for(let i=-2;i<=2;i++)box(c,x+i*unit,y+(abs(i)*.7-j*3)*unit,unit,1.25*unit,i?'#ffca55':'#fffbd3');
+    }
+  }
+  c.restore();
+}
 function over(c,z) {
+  if(FO.flags.marchCommander)secondWind(c,z);
   for(const e of live) {
     const {x,y,u,hits,d}=e, a=w.time-e.at;
     if(a<0 || a>e.dur) continue;

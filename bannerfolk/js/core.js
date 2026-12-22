@@ -199,6 +199,29 @@ FO.flags.marchStrategy = FO.flags.marchRoads && !/[?&]marchStrategy=off(?:&|$)/.
 FO.flags.leader = FO.flags.march && !/[?&]leader=off(?:&|$)/.test(location.search);
 FO.flags.banners = FO.flags.fine && !/[?&]banners=off(?:&|$)/.test(location.search);
 FO.flags.marchBanners = FO.flags.banners && FO.flags.marchStrategy && FO.flags.leader;
+FO.flags.marchOrders = FO.flags.marchBanners && !/[?&]marchOrders=off(?:&|$)/.test(location.search);
+FO.flags.marchRegroup = FO.flags.marchBanners && !/[?&]marchRegroup=off(?:&|$)/.test(location.search);
+FO.flags.marchTeamwork = FO.flags.marchBanners && !/[?&]marchTeamwork=off(?:&|$)/.test(location.search);
+FO.flags.marchAssists = FO.flags.marchTeamwork && !/[?&]marchAssists=off(?:&|$)/.test(location.search);
+FO.flags.marchOpenings = FO.flags.marchAssists && !/[?&]marchOpenings=off(?:&|$)/.test(location.search);
+// Each experimental March has a separate save.
+FO.flags.marchBonus = FO.flags.marchBanners && /[?&]marchObjectives=bonus(?:&|$)/.test(location.search);
+FO.flags.marchObjectives = FO.flags.marchBonus || (FO.flags.marchBanners && /[?&]marchObjectives=on(?:&|$)/.test(location.search));
+FO.flags.marchEncounters = !FO.flags.marchObjectives && FO.flags.marchBanners && /[?&]marchEncounters=on(?:&|$)/.test(location.search);
+FO.flags.marchRally = FO.flags.marchObjectives || FO.flags.marchEncounters || (FO.flags.marchBanners && /[?&]marchRally=on(?:&|$)/.test(location.search));
+FO.flags.marchCommander = FO.flags.marchRally || (FO.flags.marchBanners && /[?&]marchCommander=on(?:&|$)/.test(location.search));
+FO.flags.marchScout = !FO.flags.marchCommander && FO.flags.marchOpenings && /[?&]marchScout=on(?:&|$)/.test(location.search);
+FO.flags.marchFinishers = FO.flags.marchScout || (!FO.flags.marchCommander && FO.flags.marchOpenings && /[?&]marchFinishers=on(?:&|$)/.test(location.search));
+// The earlier experiment URLs and their separate saves keep their own rules.
+FO.flags.discovery = FO.flags.marchBanners && !FO.flags.marchCommander && !FO.flags.marchFinishers &&
+  !/[?&]discovery=off(?:&|$)/.test(location.search);
+FO.flags.marchTradeoffs = FO.flags.discovery && FO.flags.marchOpenings && /[?&]tradeoffs=on(?:&|$)/.test(location.search);
+FO.flags.marchSpecialize = FO.flags.marchTradeoffs || FO.flags.discovery && FO.flags.marchOpenings && /[?&]specialize=on(?:&|$)/.test(location.search);
+FO.flags.marchBuilds = FO.flags.marchSpecialize || FO.flags.discovery && FO.flags.marchOpenings && /[?&]marchBuilds=on(?:&|$)/.test(location.search);
+// These switches only apply to the discovery routes.
+FO.flags.marchPacing = !/[?&]marchPacing=off(?:&|$)/.test(window.location?.search);
+FO.flags.marchBosses = !/[?&]marchBosses=off(?:&|$)/.test(window.location?.search);
+FO.flags.marchBalance = FO.flags.marchBanners && !/[?&]marchBalance=off(?:&|$)/.test(location.search);
 FO.flags.buckle = FO.flags.fine && !/[?&]buckle=off(?:&|$)/.test(location.search);
 FO.flags.exchanges = FO.flags.buckle && !/[?&]exchanges=off(?:&|$)/.test(location.search);
 FO.flags.ranks = FO.flags.fine && !/[?&]ranks=off(?:&|$)/.test(location.search);

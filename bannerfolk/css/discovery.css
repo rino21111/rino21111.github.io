@@ -1,0 +1,117 @@
+/* The collection occupies the browser's top layer so it works in either mode. */
+#app.level #fieldGuideBtn {display:none}
+/* Give the team scores their own line when a crowded editor needs it. */
+@media(min-width:1100px) and (max-width:1450px) {
+  .fine #app:not(.fighting):has(#fieldGuideBtn) #tally:not(.byKind):has(>:nth-child(3)) {
+    top:55px;right:12px;height:auto;padding:2px 10px;border-radius:4px;background:#151e2be8
+  }
+}
+#fieldGuide {
+  --amber:#ffd084;--line:#3a4757;--pale:#b9c9da;
+  margin:auto;padding:0;width:min(872px,96vw);height:min(600px,94dvh);max-width:none;max-height:none;
+  border:1px solid #566170;border-radius:7px;box-shadow:0 14px 55px #0207118c;
+  color:#fff4dd;background:#151e2b;font:500 15px/1.4 var(--body);
+}
+#fieldGuide[open] {display:flex;flex-direction:column}
+#fieldGuide [hidden] {display:none!important}
+#fieldGuide::backdrop {background:#071122af}
+#fieldGuide :is(button,input) {border-radius:4px;border:1px solid transparent}
+#fieldGuide button {background:none;padding:8px 11px;font-weight:650;line-height:1.24}
+#fieldGuide button:hover {color:var(--amber);background:#293a4a}
+#fieldGuide :is(button,input):focus-visible {outline:2px solid var(--amber);outline-offset:-2px}
+#fieldGuide :is(header,nav,footer) {display:flex;align-items:center;gap:8px}
+#fieldGuide header {padding:16px 20px;border-bottom:1px solid var(--line);gap:18px}
+#fieldGuide h2,#fieldGuide h3 {margin:0;font:700 27px/1.08 Georgia,serif}
+#fieldGuide nav {margin-left:auto;margin-right:12px;font-size:14px;color:var(--pale)}
+#fieldGuide nav button {border-radius:0;border-width:0 0 2px}
+#fieldGuide nav button[aria-pressed=true] {color:var(--amber);border-bottom-color:var(--amber)}
+#fieldGuide nav span {font-variant-numeric:tabular-nums;margin-left:4px}
+#fieldGuide #fgClose {padding:0;width:36px;height:36px;font:400 28px/1 system-ui;color:var(--pale)}
+#fieldGuide .fgBody {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr);min-height:0;flex:1}
+#fieldGuide :is(section,aside) {display:flex;flex-direction:column;min-width:0;min-height:0}
+#fgShelf {padding:19px 20px 14px;gap:14px}
+#fieldGuide #fgFind {min-height:36px;background:#101723;color:#fff2d7;border-color:var(--line);padding:5px 10px;font-size:15px}
+#fgFind::placeholder {color:#adbdce}
+#fgGrid,#fgDetail {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#53657a transparent}
+#fgGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,106px),1fr));gap:8px;align-content:start;flex:1}
+#fieldGuide #fgGrid button {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  min-width:0;padding:11px 4px 9px;color:#ebeff3;font-size:13px;background:#202d3f;
+  border-color:#2f3d51;overflow-wrap:anywhere;
+}
+#fieldGuide #fgGrid button:hover {background:#2b3e51;border-color:#62728b}
+#fieldGuide #fgGrid button[aria-pressed=true] {color:var(--amber);background:#3e352d;border-color:var(--amber)}
+#fieldGuide #fgGrid img {width:56px;height:56px}
+#fieldGuide #fgGrid button>span:last-child {min-height:2.4em;display:grid;align-items:center}
+#fieldGuide[data-page=feats] #fgGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+#fieldGuide .fgMystery {display:grid;place-items:center;font:700 32px Georgia,serif;width:56px;height:56px;color:#90a2b9}
+#fgScene .fgMystery {font-size:58px}
+#fgGrid p {grid-column:1/-1;color:var(--pale)}
+#fgGrid .earned>span:last-child {color:#9de4bd}
+#fieldGuide p {margin:0}
+#fgHint,#fieldGuide footer span {font-size:13px;color:var(--pale)}
+#fgDetail {background:#101824;border-left:1px solid var(--line)}
+#fgScene {flex-shrink:0;display:grid;place-items:center;width:100%;height:165px;position:relative;background:radial-gradient(ellipse at top,#334a60,#162434 76%);overflow:hidden}
+#fgScene canvas {width:100%;height:100%;position:absolute;inset:0;object-fit:cover;image-rendering:pixelated}
+#fgScene .fgCloth,#fgScene>img {filter:drop-shadow(0 6px 0 #09142240)}
+#fgNotes {padding:20px 20px 14px;color:#dbe5ef}
+#fgNotes h3 {color:#fff1d4;margin:0 0 11px}
+#fgNotes b {display:block;color:var(--amber);margin-top:10px}
+#fgNotes dl {display:flex;gap:30px;margin:15px 0 0;border-top:1px solid var(--line);padding-top:10px}
+#fgNotes dt {color:var(--pale);font-size:12px}
+#fgNotes dd {margin:0;font-size:16px;font-weight:700}
+#fieldGuide #fgPick {flex-shrink:0;min-height:41px;margin:auto 20px 18px;color:#201911;background:var(--amber);font-weight:750}
+#fieldGuide #fgPick:hover {background:#ffe1ad}
+#fieldGuide #fgPick:focus-visible {outline-color:#473927;outline-offset:-4px}
+#fieldGuide footer {border-top:1px solid var(--line);padding:11px 20px;font-size:14px}
+#fieldGuide footer label {font-weight:700}
+#fieldGuide footer span {margin-left:auto}
+#fieldGuide #fgAll {display:flex;gap:8px;align-items:center;min-height:36px;background:#253245;color:#d2deed;padding:5px 10px}
+#fgAll i {display:block;width:32px;height:18px;padding:3px;background:#556376;border-radius:12px}
+#fgAll i::before {display:block;content:"";width:12px;height:12px;border-radius:50%;background:#f5f6f9}
+#fieldGuide #fgAll[aria-checked=true] {color:var(--amber)}
+#fgAll[aria-checked=true] i {background:var(--amber)}
+#fgAll[aria-checked=true] i::before {margin-left:auto;background:#352819}
+@media(max-width:790px) {
+  #fgGrid {grid-template-columns:repeat(auto-fit,minmax(min(100%,93px),1fr))}
+  #fieldGuide header {gap:4px;padding:9px 12px}
+  #fieldGuide nav {margin-right:4px;gap:0}
+  #fieldGuide nav button {padding:8px}
+  #fgShelf {padding:12px;gap:9px}
+}
+@media(max-width:650px) {
+  #fieldGuide {width:100vw;height:100dvh;border:0;border-radius:0}
+  #fieldGuide header {padding-top:max(9px,env(safe-area-inset-top,0px));flex-wrap:wrap}
+  #fieldGuide #fgClose {margin-left:auto}
+  #fieldGuide nav {order:3;display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin:0}
+  #fieldGuide nav button {font-size:14px;padding:7px 0}
+  #fieldGuide h2 {font-size:24px}
+  #fieldGuide .fgBody {display:flex;flex-direction:column-reverse}
+  #fgDetail {display:grid!important;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:8px 14px;flex-shrink:0;
+    padding:14px;max-height:44dvh;border-left:none;border-bottom:1px solid var(--line)}
+  #fgScene {height:88px;border-radius:4px}
+  #fgScene .bfCloth {width:80px!important;height:80px!important}
+  #fieldGuide #fgNotes {padding:0;font-size:14px;line-height:1.25}
+  #fgNotes h3 {font-size:21px;margin-bottom:6px}
+  #fgNotes b {margin-top:5px}
+  #fgNotes dl {gap:12px;padding-top:6px;margin-top:7px}
+  #fgNotes dd {font-size:14px}
+  #fieldGuide #fgPick {grid-column:1/-1;margin:4px 0 0}
+  #fgShelf {flex:1}
+  #fieldGuide #fgGrid {grid-template-columns:repeat(auto-fit,minmax(min(100%,88px),1fr));gap:6px}
+  #fieldGuide #fgGrid button {padding:7px 3px 3px;gap:2px;font-size:12px}
+  #fieldGuide #fgGrid img {width:46px;height:46px}
+  #fieldGuide #fgFind {font-size:16px}
+  #fieldGuide footer {padding:8px 12px max(8px,env(safe-area-inset-bottom,0px));flex-wrap:wrap;gap:2px}
+  #fieldGuide #fgAll {margin-left:auto}
+  #fieldGuide footer span {margin:2px 0 0;width:100%;font-size:12px}
+  #fgHint {display:none}
+}
+@media(max-height:560px) {
+  #fieldGuide {height:100dvh;max-height:none;border-radius:0}
+  #fieldGuide header,#fieldGuide footer {padding:5px 12px}
+  #fgScene {height:110px}
+  #fgNotes {padding:12px;font-size:14px}
+  #fgNotes h3 {font-size:20px;margin-bottom:5px}
+  #fgNotes dl {display:none}
+}

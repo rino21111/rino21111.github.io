@@ -64,6 +64,12 @@ function syncStrip() {
 // A drawer: some fighters come in kinds (the Archer and the Fire Archer; the Wizard and the wizards of each element). The strip shows one
 // card for the lot. Its corner opens the drawer; picking a kind puts that kind on the card (remembered while the page is open).
 const variantsOf = id => FO.unitList.filter(u => u.variantOf === id && !u.hidden);
+// Exact forms can be discovered in any order, including an evolution
+// before its ancestors. Give each found form its own Sandbox card. Keep
+// the full palette's category and family drawers intact for free play.
+const guide = FO.flags.discovery && FO.discovery;
+const limited = () => guide && !guide.full() && !FO.playing;
+const available = id => !guide || FO.playing || guide.visible(id);
 const drawerPick = {};                                  // base id -> the kind now showing on its card
 const shown = base => FO.units[drawerPick[base.id]] || base;
 function unitsIn(cat) { return FO.unitList.filter(u => u.category === cat && !u.hidden && !(u.variantOf && FO.units[u.variantOf])); }
@@ -195,7 +201,11 @@ function bannerDrawer(base, trigger) {
     const step = {ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];
     if (!step) return;
     e.preventDefault();
-    row.children[(choices.indexOf(preview)+step+choices.length)%choices.length].focus();
+    // Reopening under a stationary pointer can change the hover preview.
+    // Arrow navigation always continues from the keyboard focus.
+    const focus=Array.from(row.children).indexOf(document.activeElement);
+    const index=focus<0 ? choices.indexOf(preview) : focus;
+    row.children[(index+step+choices.length)%choices.length].focus();
   };
   box.append(head,row,details);
   if (touch) box.append(apply);
@@ -216,7 +226,9 @@ function renderTabs() {
     return;
   }
   let into = box, group = null;
-  for (const c of FO.categories) {
+  const tabs = limited() ? [{id:'people',name:'Fighters',group:'fighters'},
+    ...FO.categories.filter(c=>c.group!=='fighters')] : FO.categories;
+  for (const c of tabs) {
     if ((c.group || null) !== group) { group = c.group || null; into = box; if (group) { into = el('span', 'tabgroup'); into.setAttribute('role', 'presentation'); box.append(into); } }
     const b = el('button', null, c.name);
     b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(ui.tab === c.id));
@@ -335,10 +347,10 @@ function renderCards() {
   const query = FO.fine && !FO.playing && find.value.trim().toLowerCase();
   if (query) {
     const bearer = FO.units.bearer;
-    const family = bearer?.bannerId && query.length >= 3 &&
+    const family = !limited() && bearer?.bannerId && query.length >= 3 &&
       ('standard bearer'.startsWith(query) || 'banners'.startsWith(query) || query === 'bearer');
     if (family) box.append(standardCard(bearer));
-    const matches = FO.unitList.filter(u => !u.hidden && !(family && u.bannerId) &&
+    const matches = FO.unitList.filter(u => !u.hidden && available(u.id) && !(family && u.bannerId) &&
       (u.name.toLowerCase().includes(query) || u.bannerId && (u.bannerId + ' banner').includes(query)));
     matches.sort((a, b) => a.name.toLowerCase().indexOf(query) - b.name.toLowerCase().indexOf(query));
     for (const u of matches) {
@@ -347,7 +359,7 @@ function renderCards() {
       c.addEventListener('click', () => { if (ui.sel.id === u.id) clearSearch(); });
       box.append(c);
     }
-    if (!box.children.length) box.append(el('span', 'noFighters', 'No fighters found'));
+    if (!box.children.length) box.append(el('span', 'noFighters', limited() ? 'No discovered fighters match' : 'No fighters found'));
     return;
   }
   if (FO.playing && FO.playing.def.run && ui.lvTab !== 'orders') {       // a run: your platoons, each placed whole
@@ -382,6 +394,17 @@ function renderCards() {
     for (const n of FO.natureList) box.append(card('nature', n.id, natureGlyph(n), n.name));
   } else if (ui.tab === 'powers') {
     for (const p of FO.powers) box.append(card('power', p.id, powerImg(p), p.name));
+  } else if (limited()) {
+    const {known,fresh} = guide.read();
+    for (const id of new Set([...fresh.slice().reverse(),...known])) {
+      const u = FO.units[id];
+      if (!u || u.hidden || !available(id)) continue;
+      const c = card('unit',id,tokenImg(u,ui.team),u.name,String(u.cost));
+      c.title = u.rule || u.desc;
+      const element = unitElement(u);
+      if (element) c.append(elPip(element));
+      box.append(c);
+    }
   } else {
     for (const base of unitsIn(ui.tab)) {
       if (base.bannerId) { box.append(standardCard(base)); continue; }
@@ -454,7 +477,7 @@ function renderInfo() {
   box.append(bars);
 
   if (d.tree && FO.treePath) {      // a tree form: each step's rule, and what it puts on the field and what it uses
-    const path = FO.treePath(d).filter(x => x.tree && x.tree.tier > 0);
+    const path = FO.treePath(d).filter(x => x.tree && x.tree.tier > 0 && available(x.id));
     if (path.length) { const pl = el('ol', 'tpath'); for (const x of path) { const li = el('li'); li.append(el('b', null, x.name), el('span', null, ' ' + x.rule)); pl.append(li); } box.append(pl); }
     const kws = el('div', 'kws'), w = new Set(), r = new Set(), wk = new Set(), sp = new Set();
     for (const x of FO.treePath(d)) if (x.kw) { x.kw.writes.forEach(k => w.add(k)); x.kw.reads.forEach(k => r.add(k)); (x.kw.weak || []).forEach(k => wk.add(k)); (x.kw.stops || []).forEach(k => sp.add(k)); }
@@ -504,10 +527,12 @@ function elPip(e, named) {
 }
 
 function select(kind, id) {
+  if (kind==='unit' && !available(id)) return;
   ui.sel = { kind, id };
   if (FO.fine && kind === 'unit' && find.value) {
     const d = FO.units[id], base = FO.units[d.variantOf] || d;
-    drawerPick[base.id] = id; ui.tab = base.category;
+    if (limited()) ui.tab='people';
+    else {drawerPick[base.id] = id; ui.tab = base.category;}
     requestAnimationFrame(() => {
       const c = $('cards').querySelector('[aria-pressed="true"]');
       if (c) c.scrollIntoView({block:'nearest', inline:'nearest'});
@@ -520,6 +545,36 @@ function select(kind, id) {
   FO.audio.play('click');
 }
 FO.select = select;
+if (guide) {
+  ui.takeFighter = id => {
+    if (FO.march?.active || FO.playing || !available(id)) return;
+    const d=FO.units[id], base=FO.units[d.variantOf] || d;
+    ui.tab=limited()?'people':base.category;
+    if (!limited()) drawerPick[base.id]=id;
+    select('unit',id); clearSearch();
+    $('cards').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  };
+  let lastPalette='';
+  function syncPalette() {
+    if (FO.playing) return;
+    const profile=guide.read();
+    const sig=limited()?profile.known.join()+':'+profile.fresh.join():'all';
+    if (sig===lastPalette) return;
+    lastPalette=sig;
+    closeDrawer();
+    find.value='';
+    if (ui.sel.kind==='unit' && !available(ui.sel.id)) ui.sel={kind:'unit',id:'knight'};
+    if (FO.categories.some(c=>c.id===ui.tab && c.group==='fighters')) {
+      const d=ui.sel.kind==='unit' && FO.units[ui.sel.id];
+      const base=d && (FO.units[d.variantOf] || d);
+      ui.tab=limited()?'people':base?.category || 'people';
+      if (!limited() && base) drawerPick[base.id]=d.id;
+    }
+    renderTabs(); renderCards(); renderInfo();
+    $('cards').scrollLeft=0;
+  }
+  guide.onChange(()=>requestAnimationFrame(syncPalette));
+}
 
 let dirtyUnits = false;
 FO.on('units-changed', () => {
@@ -2098,7 +2153,7 @@ const erasing = () => ui.erase || shiftDown;
 const terrainBrush = () => Math.max(T * 0.5, ui.brush * 0.6);
 
 function placeUnits(x, y) {
-  const def = FO.units[ui.sel.id]; if (!def) return;
+  const def = FO.units[ui.sel.id]; if (!def || !available(def.id)) return;
   if (world.units.length >= FO.MAX_UNITS) {
     if (performance.now() - limitWarned > 2500) { FO.toast(`That’s the limit: ${FO.MAX_UNITS} fighters`); limitWarned = performance.now(); }
     return;
@@ -2616,6 +2671,11 @@ function setHints(on) {
 }
 $('hintsBtn').addEventListener('click', () => setHints(!document.body.classList.contains('hints')));
 FO.initUI = function () {
+  if (FO.guide) {
+    $('fieldGuideBtn').addEventListener('click', () => {
+      closePops(); closeDrawer(); FO.guide.open();
+    });
+  }
   if (FO.march) {
     $('marchBtn').hidden = false;
     $('marchBtn').addEventListener('click', () => {

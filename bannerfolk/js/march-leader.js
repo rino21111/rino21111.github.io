@@ -3,7 +3,7 @@
 (function (FO) {
 'use strict';
 if (!FO.flags.leader) return;
-const w = FO.world;
+const w = FO.world, commander=FO.flags.marchCommander;
 const directions = new Set(['w','a','s','d']);
 const keys = new Set(), hits = [];
 const order = {x:0,y:0,target:null};
@@ -44,12 +44,33 @@ function enemy(u) {
 }
 function command(u,point) {
   if (!available()) return false;
+  // A move to an ally's feet should work in a crowd, including on touch.
+  const p=FO.encounters?.active;
+  const mark=p && !p.guarded && !p.resolved && u===p.target;
+  if (commander && u && (u!==actor || mark) && u.side===actor.side) {
+    point={x:u.x,y:u.y};
+    u=null;
+  }
   // A second click releases the mark. A floor click moves to the flag
   // and leaves ordinary combat in charge on arrival.
   if (u && !enemy(u) && u!==actor) return false;
   order.target = u!==order.target && enemy(u) ? u : null;
   destination = u ? null : {x:FO.clamp(point.x,0,FO.W),y:FO.clamp(point.y,0,FO.H),until:w.time+8};
+  // A click at the threatened fighter's feet follows them until covered.
+  if (destination && (mark || (p && !p.guarded && !p.resolved && p.target!==actor &&
+      Math.hypot(destination.x-p.target.x,destination.y-p.target.y)<24))) destination.escort=p;
   steer();
+  return true;
+}
+// Tie a planned signal to this post. Replacing the order, switching to
+// Auto, losing the captain or abandoning a blocked route discards it.
+function canSchedule() {
+  return !!(FO.flags.marchRally && destination && available() && actor.banner?.manual &&
+    !FO.banners.remaining(actor) && (w.mode==='running' || w.mode==='paused'));
+}
+function schedule() {
+  if (!canSchedule()) return false;
+  destination.signal=!destination.signal;
   return true;
 }
 function steer() {
@@ -64,12 +85,52 @@ function steer() {
   if (!enemy(order.target)) order.target=null;
   let x=keys.has('d')-keys.has('a'), y=keys.has('s')-keys.has('w');
   if (destination && !x && !y) {
+    const p=destination.escort;
+    if(p){
+      if(p.resolved || p.guarded || !p.target.alive) {
+        destination=null; steer(); return;
+      }
+      destination.x=p.target.x;
+      destination.y=p.target.y;
+    }
     const dx=destination.x-body.x,dy=destination.y-body.y;
-    if (Math.hypot(dx,dy)<Math.max(6,body.def.r*.65) || w.time>destination.until) destination=null;
+    const d=Math.hypot(dx,dy);
+    if (p) {
+      if (d>FO.banners.rallyRadius(actor)-16) { x=dx; y=dy; }
+      destination.hold=!x&&!y;
+    } else if (commander) {
+      // Accept the nearest footing if the marker is occupied. Release
+      // a route blocked further away. A shove still moves the captain.
+      const planned=destination.signal;
+      const crowded=!destination.hold && destination.signal && d<body.def.r+45 && w.time>=destination.stalled;
+      if ((d<body.def.r+6 || crowded) && !destination.hold) {
+        if (crowded) { destination.x=body.x; destination.y=body.y; }
+        destination.hold=w.time+(FO.flags.marchRally?5:2.5);
+      }
+      if (destination.hold) {
+        if (w.time>=destination.hold) destination=null;
+        else if (!crowded && d>body.def.r+20) {x=dx;y=dy;}
+      } else if (w.time>destination.until || w.time>=destination.stalled) destination=null;
+      else {
+        if (destination.best==null || d<destination.best-4) {
+          destination.best=d;
+          destination.stalled=w.time+1.25;
+        }
+        x=dx;y=dy;
+      }
+      if (planned && !destination) actor.banner.missedUntil=w.time+1.2;
+    } else if (d<Math.max(6,body.def.r*.65) || w.time>destination.until) destination=null;
     else { x=dx; y=dy; }
   }
+  // A queued banner still requires a legal target. Never spend it on
+  // a blocked approach or before the company is actually in position.
+  if (destination?.signal && destination.hold && !x && !y && w.mode==='running') {
+    const ready=destination.escort ? FO.encounters.canCover(actor) : FO.banners.rallySteady(actor);
+    if (ready && FO.banners.activate(actor)) destination.signal=false;
+  }
   const length=Math.hypot(x,y);
-  if (!length && !order.target) { detach(); return; }
+  if (commander) order.posted=!!destination?.hold;
+  if (!length && !order.target && !order.posted) { detach(); return; }
   order.x=x/(length||1);
   order.y=y/(length||1);
   mover=body;
@@ -142,5 +203,5 @@ function draw(p,v,reduced) {
 }
 window.addEventListener('blur',release);
 window.addEventListener('keyup',e=>{if(keys.size) key(e.key.toLowerCase(),false);});
-FO.marchLeader={eligible,bind,clear,release,key,steer,command,enemy,draw,get actor(){return actor;},get target(){return order.target;}};
+FO.marchLeader={eligible,bind,clear,release,key,steer,command,canSchedule,schedule,enemy,draw,get destination(){return destination;},get actor(){return actor;},get target(){return order.target;}};
 })(window.FO);

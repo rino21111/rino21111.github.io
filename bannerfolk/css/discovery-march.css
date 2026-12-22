@@ -1,0 +1,66 @@
+/* Keep the field itself clear until there's a quiet moment between battles. */
+#march.march-discovery #marchGuide {gap:6px;padding:0 9px;color:var(--gold);font-variant-numeric:tabular-nums}
+#march.march-discovery #marchGuide svg {width:18px}
+#march.march-discovery #mbFlags {
+  grid-template-columns:repeat(var(--available),minmax(0,1fr));max-width:calc(var(--available) * 150px);
+  width:100%;margin-inline:auto
+}
+#march.march-discovery #marchCards .march-choice .march-copy small {display:block;letter-spacing:.04em}
+#march.march-discovery #marchSelect {padding-left:14px}
+#march.march-discovery #marchSelect .march-found,#march.march-discovery .march-found {
+  display:flex;gap:5px;align-items:center;width:auto;padding:2px 10px 2px 5px;
+  border:1px solid #dbb56870;background:#463925;color:#ffdf9d;font:700 14px/1.12 var(--body)
+}
+#march.march-discovery #marchSelect .march-found:hover,#march.march-discovery .march-found:hover {
+  background:#654e29;border-color:var(--gold)
+}
+#march.march-discovery .march-found img {width:31px;height:31px;object-fit:contain;image-rendering:pixelated}
+@media(max-width:1200px) {#march.march-discovery #marchBest {display:none}}
+@media(max-width:930px), (max-height:480px) {
+  #march.march-discovery #marchGuide {padding:0 5px;gap:3px;font-size:13px}
+}
+@media(max-width:499px), (max-width:680px) and (min-height:461px) {
+  #march.march-discovery #mbFlags {grid-template-columns:repeat(min(4,var(--available)),minmax(0,1fr))}
+  #march.march-discovery #mbFlags button:nth-child(n) {grid-column:auto}
+}
+@media(max-width:600px) {
+  #march.march-discovery #marchSelect {padding-left:7px;font-size:12px}
+  #march.march-discovery #marchSelect .march-found {flex:0 1 auto;font-size:12px;padding:1px 4px;gap:3px}
+  #march.march-discovery #marchSelect .march-found img {width:25px;height:25px}
+}
+@media(max-width:420px), (max-height:480px) {
+  #march.march-discovery #marchGuide span {display:none}
+}
+#march.march-discovery #marchResult .march-found {margin:8px auto 12px}
+/* Company moves occupy the existing assist line. Match the contact cue. */
+#march .march-assist[data-move="wall"] {color:#9dd8ff}
+#march .march-assist[data-move="down"] {color:#ffce7a}
+#march .march-assist[data-move="bleed"] {color:#ffa89b}
+#march .march-assist[data-move="heal"] {color:#96ecc1}
+#march .march-assist.march-training {color:#c8d7e3;font-weight:550}
+
+/* The highlighted value is the path's specialty. These are totals,
+   never a subtraction from the previous fighter's stats. */
+#march .march-choice[data-trade] .march-gain {font-variant-numeric:tabular-nums}
+#march .march-choice[data-trade] .march-specialty {font:inherit}
+#march .march-choice[data-trade="guard"] .march-specialty,
+#march .march-choice[data-trade="guard"] .march-gain b:first-child {color:#97d9ff}
+#march .march-choice[data-trade="attack"] .march-specialty,
+#march .march-choice[data-trade="attack"] .march-gain b:nth-child(2) {color:#ffb396}
+#march.march-encounters #marchCards .march-choice[data-trade] .march-gain {color:#d6d5cb}
+
+#march.march-tradeoffs .march-exchange {display:none;font:inherit;color:#ffd18d}
+#march.march-tradeoffs.offer-details .march-specialty {display:none}
+#march.march-tradeoffs.offer-details .march-exchange {display:inline}
+@media (min-width:601px) and (max-height:480px) {
+  #march.march-tradeoffs #marchCards {max-height:55dvh}
+  #march.march-tradeoffs #marchCards .march-choice {padding:7px 8px;gap:5px 7px}
+  #march.march-tradeoffs #marchCards .march-portrait {height:39px;width:39px}
+  #march.march-tradeoffs #marchCards .march-copy small {padding:0;font-size:9px}
+  #march.march-tradeoffs #marchCards .march-copy strong {padding:0;margin-bottom:2px;font-size:17px}
+  #march.march-tradeoffs #marchCards .march-copy .march-gain {font-size:12px;margin-top:3px}
+}
+@media (min-width:540px) and (max-width:700px) and (max-height:480px) {
+  #march.march-tradeoffs #marchNew {width:55px;white-space:normal;padding:0;font-size:12px}
+  #march.march-tradeoffs #marchBoss::after {display:none}
+}

@@ -34,7 +34,7 @@ const facing = (u, x, y) => u.dir == null ? -x * u.face :
 // exists. Otherwise the faster fighter's approach picks the turning side.
 function turn(a, b, x, y) {
   const side = (b.vy - a.vy) * x - (b.vx - a.vx) * y;
-  return Math.abs(side) > 6 ? Math.sign(side) : b.id % 2 ? 1 : -1;
+  return Math.abs(side) > 6 ? Math.sign(side) : (b.marchSlot || b.id) % 2 ? 1 : -1;
 }
 function report(kind, a, b, nx, ny, power, side = 0) {
   const r = b.def.r * (kind === 'wall' ? -1 : .78);

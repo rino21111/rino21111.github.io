@@ -513,6 +513,12 @@ function state(u,clock){
     if(gesture?.def===def&&time-gesture.at<.46&&time>=gesture.at&&dt>.22){
       casting=true;swing=.45+.55*ease((time-gesture.at)/.46)
     }
+    // Keep the weapon drawn as the fighter closes. The normal contact
+    // frame still comes exclusively from the simulation's next strike.
+    const reply=u.reply;
+    if(reply && !u.stunned && dt>.16){
+      swing=gather(rhythm,clamp((time-reply.at)/(reply.wind-reply.at)))
+    }
     if(heavy&&!dragon&&swing){
       const offset=stroke&&swing>=.45?stroke.aim:t?t.y-u.y:0;
       aimY=FO.clamp(round(offset),-7,8)
@@ -819,6 +825,26 @@ function travel(u,s,skip){
       m.dy+=reach*(aiming?stroke.dy:0);
       if(d.flying)m.dy+=dive[i];
       else if(leap&&!u.z)m.dy-=max(0,bound[i])
+    }
+    if(u.reply&&!reduced?.matches&&!u.z&&!u.swimming){
+      const p=u.reply, t=p.t;
+      const left=max(0,hypot(u.x-t.x,u.y-t.y)-d._atk.reach(u,t,d.attack));
+      const gone=hypot(u.x-p.x,u.y-p.y),travelled=gone/max(1,gone+left);
+      // Step through the same discrete take-off and landing poses at
+      // different distances. A point-blank reply keeps its feet planted.
+      if(p.chain){
+        // Coil, launch and drop into the bite without scaling the rig.
+        const grounded=clamp((world.time-p.at)/(p.wind-p.at));
+        const arc=sin(PI*travelled)*min(1,(gone+left)/68);
+        const low=FO.marchOpenings.profile(d.id).move==='drain';
+        m.dy=-round((low?5:12)*arc)/8;
+        m.dx+=dir*(.19*arc-.23*sin(PI*grounded)*(1-arc))
+      }else if(FO.marchOpenings.profile(d.id).move==='pounce'){
+        const lift=sin(PI*travelled)*min(1.12,(gone+left)/60);
+        m.dy=-round(8*lift)/8
+      }else if(!d.flying){
+        m.dx-=dir*.12*sin(PI*clamp((world.time-p.at)/(p.wind-p.at)))
+      }
     }
     if(skip){m.dx-=dir*skip*.63;m.dy-=skip*.94}
   }

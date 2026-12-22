@@ -14,6 +14,15 @@ function finish() {
   if (!p) return '';
   const {u,states} = p, has = id => u.def.traits.some(t=>t.id===id);
   const pieces = [];
+  if(p.build)return FO.marchBuilds.moves[p.build.k].name+(p.build.veteran?' + '+p.build.veteran:'')+' ×'+p.build.n+' with '+p.build.partner.def.name;
+  if (p.bite) return 'Pin → bite ×'+p.bite.total+' · '+Math.round(p.bite.damage)+' bite damage';
+  if (p.pair) {
+    const {other,followed,total}=p.pair;
+    return (followed?'Followed ':'Set up ')+other+' ×'+total+' · '+Math.round(u.real||0)+' damage';
+  }
+  if (u.assist?.count) {
+    pieces.push(u.assist.type==='melee' ? count(u.assist.count,'assist')+' called' : count(u.assist.count,'assist'));
+  }
   if (p.order) {
     const n=u.marchCount||0;
     const effect={rush:'stopped',volley:n===1?'shot covered':'shots covered',swarm:'swept',flight:'snared',magic:'interrupted',heavy:'pierced'};
@@ -44,6 +53,30 @@ function finish() {
 FO.marchImpact = { start, finish, clear };
 if (!FO.flags.marchPicks) return;
 
+if(FO.marchBuilds)FO.on('march-build',(u,v,t,k)=>{
+  if(!pick || (pick.u!==u&&pick.u!==v))return;
+  const partner=pick.u===u?v:u;
+  const move=pick.build??={partner,k,n:0};
+  if(move.k===k && move.partner.def.id===partner.def.id){
+    move.n++;
+    if(FO.marchSpecialize && u.assist.rank>=2 && v.assist.rank>=2)
+      move.veteran={wall:'pin',down:'stun',bleed:'heal',heal:'shield'}[k];
+  }
+});
+FO.on('march-bite',(u,p,v,t)=>{
+  if(!pick || ![u,p,v].includes(pick.u))return;
+  const hit=FO.activeAction(v).opening;
+  const stats=pick.bite??={total:0,damage:0};
+  stats.total++;
+  stats.damage+=Math.min(hit.damage,Math.max(0,t.hp+hit.damage));
+});
+FO.on('march-follow',(u,v,t,k)=>{
+  if(!pick || (pick.u!==u && pick.u!==v))return;
+  const followed=pick.u===v,other=(followed?u:v).def.name;
+  // Repeat a single, attributable example even in a larger company.
+  const p=pick.pair??={other,k,followed,total:0};
+  if(p.other===other && p.k===k && p.followed===followed)p.total++;
+});
 FO.on('land', (target,flight)=>{
   if (pick && flight.by===pick.u && target.side!==pick.u.side) pick.pulls++;
 });

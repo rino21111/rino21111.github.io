@@ -117,10 +117,23 @@ FO.damage = function (t, amount, src, o) {
   if (src && src.rallied2 > world.time && o.direct) amount += 3;      // (rework: under the standard every blow lands 3 harder)
   const exposed = t.exposed > world.time;                             // (rework: walking to the Siren, guard down)
   if (exposed) { amount *= 1.5; if (o.direct && !o.shot) t.songWoke = true; }      // only a blow at arm's length wakes him
-  if (src) t.lastSrc = src;
-  t.hurtT = world.time;
   if (src && !o.pure && FO.level(t) > FO.level(src)) amount *= FO.level(t) >= 2 ? 0.6 : 0.75;     // attacking uphill is hard work, up a cliff harder
   if (!o.pure) amount = Math.max(1, amount - (o.ap || exposed ? 0 : t.def.armor));                            // (ap: a crossbow bolt goes through armour)
+  const cover = (t.marchBrace || t.marchGuards) && FO.marchOrders.defend(t,amount,src,o);
+  if (cover) {
+    amount -= cover.amount;
+    if (cover.guard) {
+      // Already mitigated. Credit the original attacker, but don't
+      // invoke another chain of on-deal, on-damaged or on-hit hooks.
+      takeHit(cover.guard,cover.amount,src,{quiet:true,warded:true});
+      if (!t.alive) return 0;
+    }
+  }
+  return takeHit(t,amount,src,o,cover);
+};
+function takeHit(t, amount, src, o, cover) {
+  if (src) t.lastSrc = src;
+  t.hurtT = world.time;
   if (FO.stats) FO.stats.hit(t, amount, src);
   t.hp -= amount;
   world.lastDamageT = world.time;
@@ -134,13 +147,15 @@ FO.damage = function (t, amount, src, o) {
     if (!exchanged && o.knock && !(FO.flags.buckle && (FO.flags.coherence ? o.isCharge : o.charge > 1.5) && driveBack(t, src, o))) {
       const m = Math.min(650, o.knock / t.def.mass); t.kx += (o.nx || 0) * m; t.ky += (o.ny || 0) * m;
     }
+    if (cover?.steady) FO.marchOrders.cushion(t,cover);
     FO.emit('hit', t, amount, src, o);
   }
   if (o.inflict) FO.applyStatus(t, o.inflict[0], o.inflict[1], src);
   if (o.direct && src && src.alive) { const h = src.def._onHit; for (let i = 0; i < h.length; i++) h[i].impl.onHit(src, t, amount, o, h[i].p); }
+  if (src?.openers && o.direct && !o.quiet) FO.marchAssists.respond(t,src,o);
   if (t.hp <= 0) FO.kill(t, src);
   return amount;
-};
+}
 
 FO.heal = function (t, amount) {
   if (!t.alive || t.hp >= t.maxHp) return 0;
@@ -177,11 +192,17 @@ FO.applyStatus = function (u, id, dur, src) {
   if (id === 'burn') { if (u.wet || u.def.element === 'water') return; if (u.oiled) dur *= 2; }
   else if (id === 'chill' && u.wet && u.def.immune.indexOf('frozen') < 0 && world.time >= (u.thawT || 0)) { FO.clearStatus(u, 'wet'); u.wet = false; u.thawT = world.time + 4; FO.applyStatus(u, 'frozen', 1.3, src); return; }
   else if (id === 'wet') { if (FO.hasStatus(u, 'burn')) FO.clearStatus(u, 'burn'); if (u.oiled) { FO.clearStatus(u, 'oiled'); u.oiled = false; } }
-  for (const s of u.st) if (s.id === id) { if (dur > s.t) s.t = dur; s.src = src || s.src; return; }
+  for (const s of u.st) if (s.id === id) {
+    if (dur > s.t) s.t = dur;
+    s.src = src || s.src;
+    if (src?.openers) FO.marchOpenings.offer(src,u,s);
+    return;
+  }
   const s = { id, impl, t: dur, src: src || null };
   u.st.push(s);
   FO.emit('status-applied', u, id, src);
   if (impl.onApply) impl.onApply(u, s);
+  if (src?.openers) FO.marchOpenings.offer(src,u,s);
 };
 FO.hasStatus = (u, id) => { for (const s of u.st) if (s.id === id) return true; return false; };
 FO.clearStatus = (u, id) => { u.st = u.st.filter(s => s.id !== id); };
@@ -365,7 +386,7 @@ FO.unseen = function (u, tg) {
 function sense(u, tg, los, dt) {
   u.losT -= dt;
   if (u.losT > 0 && u.losTg === tg) return;
-  u.losT = 0.1 + Math.random() * 0.08; u.losTg = tg;
+  u.losT = u.marchSlot ? .14 : 0.1 + Math.random() * 0.08; u.losTg = tg;
   const def = u.def;
   u.shotOK = los === 'none' ? !(FO.tune.shadow && def.attack.arc && !def.flying && tg.side !== u.side) || FO.canLob(u, tg) : los === 'shot' ? !world.shotBlocked(u.x, u.y, tg.x, tg.y) : !world.solidBetween(u.x, u.y, tg.x, tg.y);
   if (u.shotOK && los !== 'walk' && def.attack.range > SEE && tg.side !== u.side && FO.unseen(u, tg)) u.shotOK = false;      // can't shoot what you can't see
@@ -404,7 +425,7 @@ FO.ai.sense = sense; FO.ai.steer = steer; FO.ai.siege = siege;   // for custom A
 FO.ai.support = function (u, dt) {
   const def = u.def, a = def.attack, impl = def._atk;
   if (u.retT <= 0 || !u.target || !u.target.alive || u.target.side !== u.side || u.target.hp >= u.target.maxHp) {
-    u.retT = 0.3 + Math.random() * 0.2;
+    u.retT = u.marchSlot ? .4 : 0.3 + Math.random() * 0.2;
     let best = null, bs = 0, friend = null, fd = Infinity;
     world.forNear(u.x, u.y, 360, o => {
       if (o === u || !o.alive || o.side !== u.side) return;
@@ -432,7 +453,7 @@ FO.ai.support = function (u, dt) {
     sense(u, tg, impl.los, dt);
     if (Math.abs(dx) > 2) u.face = dx > 0 ? 1 : -1;
     if (d > reach * 0.8 || !u.shotOK) steer(u, tg);
-    if (d <= reach && u.shotOK && u.cd <= 0) { impl.fire(u, tg, a, dx / d, dy / d, d); u.cd = a.cd * (0.85 + Math.random() * 0.3); u.firedT = world.time; u.swing = 0.22; }
+    if (d <= reach && u.shotOK && u.cd <= 0) { impl.fire(u, tg, a, dx / d, dy / d, d); u.cd = u.marchSlot ? a.cd : a.cd * (0.85 + Math.random() * 0.3); u.firedT = world.time; u.swing = 0.22; }
   } else if (u.friend && u.friend.alive) {
     const f = u.friend, d = Math.hypot(f.x - u.x, f.y - u.y);
     sense(u, f, 'walk', dt);
@@ -546,7 +567,7 @@ function leaderOrder(u) {
   const order = u.marchOrder, t = order.target;
   if (t && (!t.alive || t.side === u.side || t.untargetable || t.under))
     return order.x || order.y ? { x: order.x, y: order.y } : null;
-  return t || order.x || order.y ? order : null;
+  return t || order.x || order.y || order.posted ? order : null;
 }
 function updateUnit(u, dt) {
   const def = u.def;
@@ -598,14 +619,21 @@ function updateUnit(u, dt) {
 
   u.wantX = 0; u.wantY = 0;
   if (!stun) {
+    if (FO.flags.marchTeamwork && (u.marchGuards || u.marchTactic?.ally))
+      u.rateMul*=FO.marchOrders.pace(u);
     u.cd -= dt * u.rateMul;
-    const order = (u.marchOrder && leaderOrder(u)) || (u.bannerHunt && FO.banners.hunt(u));
+    let order = (u.marchOrder && leaderOrder(u)) || (u.bannerHunt && FO.banners.hunt(u));
+    if (u.marchRaid && !order) order=FO.encounters.direct(u);
+    if (u.reply) order = FO.marchOpenings.direct(u,order);
+    if (order && u.marchBrace) u.marchBrace=0;
+    const posted = u.marchTactic && !blind && !lure && !order && FO.marchOrders.direct(u,dt);
+    if (u.marchGoal && !order && !posted && !blind && !lure && !u.nature) order=FO.objectives.direct(u);
     if (blind) FO.ai.blind(u, dt);                                  // can't see: no nature, no plan
     else if (lure) FO.ai.lured(u, dt);                              // there is a muffin
     else if (order) FO.ai.fighter(u, dt, order);
-    else if (!u.nature || !FO.nature.act(u, dt)) (FO.ai[def.ai] || FO.ai.fighter)(u, dt);      // a nature can hold a fighter back; otherwise its own AI decides
+    else if (!posted && (!u.nature || !FO.nature.act(u, dt))) (FO.ai[def.ai] || FO.ai.fighter)(u, dt);      // a nature can hold a fighter back; otherwise its own AI decides
     if (u.nature) FO.nature.after(u);
-    if (!order && !blind && !lure && !u.nature && !u.buckle && !u.carried && !u.under) {
+    if (!posted && !order && !blind && !lure && !u.nature && !u.buckle && !u.carried && !u.under) {
       const movingInRank = FO.flags.ranks && FO.ranks?.steer(u);
       if (!movingInRank && FO.flags.exchanges && !u.ts.fm) FO.footwork(u, dt);
     }
@@ -725,8 +753,17 @@ FO.step = function (dt) {
   FO.nature.tick();
   if (FO.flags.ranks) FO.ranks?.tick();
   FO.banners?.tick(dt);
+  FO.encounters?.tick();
   const units = world.units;
-  for (let i = 0; i < units.length; i++) { const u = units[i]; if (!u.alive) continue; if (u.carried) FO.carryTick(u, dt); else updateUnit(u, dt); }
+  for (let i = 0; i < units.length; i++) {
+    const u = units[i];
+    if (!u.alive) continue;
+    if (u.carried) FO.carryTick(u, dt);
+    else if (u.marchRoll) {
+      turnRoll=u.marchRoll;
+      try { updateUnit(u,dt); } finally { turnRoll=null; }
+    } else updateUnit(u, dt);
+  }
   // Integrate after all attacks, including a hit on a unit that moved first.
   if (FO.flags.buckle || FO.flags.exchanges) for (const u of units) if (u.buckle) slide(u, dt);
 
@@ -818,6 +855,11 @@ function sidesAlive() { const s = new Set(); for (const u of world.units) if (u.
 let stallT = 0, stallWin = 0, stallPos = null, prog = null, trail = [];
 function checkEnd(dt) {
   if (world.result) return;
+  if (FO.objectives?.active) {
+    const result=FO.objectives.check(dt);
+    if (result!=null) finish('win',result);
+    return;
+  }
   const sides = sidesAlive();
   if (sides.size <= 1) return finish(sides.size ? 'win' : 'wipeout');
   // stalemate: nobody has been hurt and nobody is really moving
@@ -854,12 +896,13 @@ function checkEnd(dt) {
     }
   }
 }
-function finish(kind) {
+function finish(kind,objectiveWinner) {
   const alive = world.units.filter(u => u.alive);
+  const winner=objectiveWinner==null ? alive[0] : alive.find(u=>u.team===objectiveWinner);
   world.result = {
     kind, time: world.time, mode: world.fightMode, ffa: world.ffa, survivors: alive.length,
-    winner: kind === 'win' && alive.length ? alive[0] : null,
-    winnerTeam: kind === 'win' && alive.length && world.fightMode === 'teams' ? alive[0].team : null,
+    winner: kind === 'win' ? winner || null : null,
+    winnerTeam: objectiveWinner ?? (kind === 'win' && alive.length && world.fightMode === 'teams' ? alive[0].team : null),
     mvp: world.best || null,
   };
   world.mode = 'over';
@@ -867,11 +910,18 @@ function finish(kind) {
 }
 
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// A separate stream per deployed fighter keeps aim and attack traits
+// independent of how often a neighbour has to reconsider its target.
+FO.battleStream = mulberry;
+let turnRoll=null;
+
 // Run fn with the battle's own dice in place of the browser's, when the battle has them.
 function seeded(fn) {
   if (!world.rng) return fn();
-  const real = Math.random; Math.random = world.rng;
-  try { return fn(); } finally { Math.random = real; }
+  const real = Math.random, outer=turnRoll;
+  turnRoll=null;
+  Math.random = world.rng.withTurns || world.rng;
+  try { return fn(); } finally { Math.random = real; turnRoll=outer; }
 }
 FO.startBattle = function (battleSeed, prepareUnits) {
   let units = world.units;
@@ -886,6 +936,12 @@ FO.startBattle = function (battleSeed, prepareUnits) {
   // Seeded restore rebuilt the units. Apply temporary company stats
   // before the ledger and formation listeners capture their definitions.
   if (prepareUnits) seeded(()=>prepareUnits(units));
+  if (world.rng && units.some(u=>u.marchRoll)) {
+    // Dispatch from the existing seeded step, without changing Math.random
+    // for each individual. Spawns and delayed effects use the field dice.
+    const roll=world.rng;
+    roll.withTurns=()=> (turnRoll || roll)();
+  }
   world.time = 0; world.lastDamageT = 0; world.limber = 0; world.rolling = 0; world.dusk = 0; world.duskTold = false; world.trend = null; world.result = null; world.best = null; world.fallen = []; world.later = [];
   world.teamStats = FO.teams.map((_, i) => ({ start: units.filter(u => u.team === i).length, kills: 0, lost: 0 }));
   world.startTotal = units.length;

@@ -161,7 +161,7 @@ FO.footwork = function (u, dt) {
   let s = steps.get(u);
   if (!s || s.target !== t) {
     const cross = (u.vy + t.vy) * x - (u.vx + t.vx) * y;
-    s = { target: t, side: Math.abs(cross) > 8 ? Math.sign(cross) : u.id % 2 ? 1 : -1, check: 0 };
+    s = { target: t, side: Math.abs(cross) > 8 ? Math.sign(cross) : (u.marchSlot || u.id) % 2 ? 1 : -1, check: 0 };
     steps.set(u, s);
   }
   s.check -= dt;

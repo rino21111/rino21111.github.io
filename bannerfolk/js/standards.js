@@ -257,6 +257,10 @@ const fear=['fear','terror'];
 const purify=[...fear,'burn','poison','stun','chill','frozen'];
 // Previewing a call is read-only. The same geometry and immunity checks
 // feed the range highlights, button availability and the actual cast.
+function ravenTarget(t,b) {
+  return !(t.nextRaven>w.time) && !t.def.immune.includes('fear') &&
+    (b.upgrade===0 || t.def.ai==='fighter');
+}
 function targets(u,d=get(u?.banner?.id)) {
   if (!d || !u?.alive) return [];
   const b=u.banner;
@@ -269,8 +273,7 @@ function targets(u,d=get(u?.banner?.id)) {
       return pack.length ? [target,...pack] : [];
     }
     case 'raven':
-      return near(u,d.radius,false).filter(t=>!(t.nextRaven>w.time) && !t.def.immune.includes('fear') &&
-        (b.upgrade===0 || t.def.ai==='fighter'));
+      return near(u,d.radius,false).filter(t=>ravenTarget(t,b));
     case 'storm':
       return near(u,d.radius,false).filter(t=>!(t.nextStorm>w.time));
     case 'lantern': {
@@ -290,18 +293,26 @@ function remaining(u) {
   const b=u?.banner;
   return b ? Math.max(0,b.last+get(b.id).cooldown-w.time) : 0;
 }
-function blocked(u) {
+function blocked(u,preview=false) {
   if (!u?.banner) return 'No banner';
   if (!u.alive) return 'Leader down';
-  if (w.mode!=='running') return 'Not fighting';
+  if (w.mode!=='running' && !(preview && FO.flags.marchCommander && w.mode==='paused')) return 'Not fighting';
   if (!carriers.has(u)) return 'No banner';
   if (!enabled(u)) return 'Disabled';
   return remaining(u)>0 ? 'Cooling down' : '';
 }
-function reason(u) {
-  const why=blocked(u);
+function reason(u,preview=false) {
+  const why=blocked(u,preview);
   if (why) return why;
-  return targets(u,get(u.banner.id)).length ? '' : missing[u.banner.id];
+  if (FO.encounters?.canCover(u)) return '';
+  const b=u.banner, d=get(b.id);
+  if (b.id==='raven') {
+    const foes=near(u,d.radius,false);
+    if (foes.some(t=>ravenTarget(t,b))) return '';
+    if (!foes.length) return missing.raven;
+    return foes.every(t=>t.def.immune.includes('fear'))?'Immune to fear':'No valid targets';
+  }
+  return targets(u,d).length ? '' : missing[b.id];
 }
 const ready=u=>!reason(u);
 
@@ -327,7 +338,67 @@ function wave(u,group) {
   }
   b.charge=0;
 }
+// One signal can give battered members of the company time to answer.
+// Same radius, cooldown, original bodies and effect on Auto or by hand.
+// Capture before Lantern heals or Phoenix spawns a temporary fighter.
+const rallyDuration=4;
+// Only company standards can rally. A leader needn't stand on a pixel.
+// Track one patch of ground on the same clock as the normal banner AI.
+const settleTime=1.2, footing=40;
+function rallyCarrier(u) {
+  return FO.flags.marchRally && u?.tag && u.banner && u.team===1 && u.side===1 && u.alive;
+}
+function rallyProgress(u) {
+  if (!rallyCarrier(u)) return 0;
+  const b=u.banner;
+  if (rallyRemaining(u)) return b.held ? 1 : 0;
+  return b.anchor ? Math.min(1,(w.time-b.anchor.t+1e-8)/settleTime) : 0;
+}
+function rallySteady(u) {
+  return rallyProgress(u)>=1;
+}
+function rallyRemaining(u) {
+  return rallyCarrier(u) ?
+    Math.max(0,(u.banner.rallyUntil||0)-w.time) : 0;
+}
+function rallyRadius(u) {
+  if (FO.encounters?.active && !FO.encounters.active.resolved) return 88;
+  return FO.flags.marchRally ? 145 : (get(u?.banner?.id)?.radius || 0);
+}
+function wounded(u) {
+  if (!FO.flags.marchCommander || !u?.tag || !u.banner || u.team!==1 || u.side!==1 || !enabled(u)) return [];
+  return near(u,rallyRadius(u),true).filter(t=>t.tag && t.team===1 &&
+    t.hp<=t.maxHp*.5 && !t.secondWind);
+}
+if (FO.flags.marchCommander) status('secondWind','Second wind','rgba(255,202,99,.13)',{
+  rateMul:2,
+  onDamaged(t,n,src){return src===t?n:n*.25;}
+});
+function rally(u) {
+  const saved=wounded(u);
+  for (const t of saved) {
+    t.secondWind=w.time+3;
+    FO.applyStatus(t,'secondWind',3,u);
+  }
+  if (!saved.length) return;
+  // One response per wave of wounded, regardless of the number caught
+  // on the same pulse. Never refresh the fighter's own second wind.
+  if (FO.flags.marchRally && u.banner.held) {
+    for (const a of near(u,rallyRadius(u),true)) if (a.tag && a.team===1) {
+      a.cd=0;
+      FO.heal(a,a.maxHp*.25);
+    }
+  }
+  FO.emit('march-rally',u,saved);
+}
 function play(u,group) {
+  if (rallyCarrier(u)) {
+    u.banner.held=rallySteady(u);
+    u.banner.rallyUntil=w.time+rallyDuration;
+  }
+  rally(u);
+  if (!group.length) { FO.emit('banner',u,u.banner.id,group); return; }
+
   const b=u.banner;
   switch (b.id) {
     case 'oak':
@@ -391,7 +462,7 @@ function play(u,group) {
 function activate(u) {
   if (blocked(u)) return false;
   const b=u.banner, group=targets(u,get(b.id));
-  if (!group.length) return false;
+  if (!group.length && !FO.encounters?.canCover(u)) return false;
   b.last=w.time;
   b.uses++;
   // Manual casts can occur between game steps. Spawning an echo or dealing
@@ -446,9 +517,13 @@ function tick(dt) {
     if (w.time<b.next) continue;
     b.next=w.time+pulseTime-.0001;
     const d=get(b.id);
+    if (rallyCarrier(u)) {
+      if (!b.anchor || distance(u,b.anchor)>footing) b.anchor={x:u.x,y:u.y,t:w.time};
+      if (rallyRemaining(u)) rally(u);
+    }
     passive(u,d);
     if (!b.manual) auto(u,d);
   }
 }
-FO.banners={list,get,attach,activate,remaining,ready,reason,targets,tick,hunt};
+FO.banners={list,get,attach,wounded,rallyDuration,rallyRemaining,rallyRadius,rallySteady,rallyProgress,activate,remaining,ready,reason,targets,tick,hunt};
 })(window.FO);

@@ -6,6 +6,7 @@ if (!FO.flags.march) return;
 const w = FO.world, v = FO.view, $ = id => document.getElementById(id);
 const root = $('march'), blue = 1, red = 0;
 const lead = FO.marchLeader, impact = FO.marchImpact, banners = FO.marchBanners;
+const regroup = FO.marchRegroup, assists=FO.marchAssists, cues=FO.openingCues;
 const roads = FO.flags.marchRoads, company = FO.marchCompany, strategy = FO.marchStrategy;
 const battlefield = roads ? FO.marchFields.route : FO.marchFields.make;
 const {min,max,round,hypot} = Math;
@@ -15,7 +16,17 @@ const ranks = [[576,350],[635,423],[585,490],[516,388],[514,465]];
 const early = ['pikeman','viking','boar','shielder','ninja','medic','archer','bearer','slime','snowman','wizard'];
 const late = ['banshee','harpy','mummy','valkyrie','troll','minotaur','medusa'];
 // Keep the exact seeds, opponents and pending rewards of classic saves.
-const key = banners ? 'bannerfolk.march.banners.1' : strategy ? 'svgwars.march.strategy.1' : roads ? 'svgwars.march.roads.1' : 'svgwars.march.1';
+const commander = FO.flags.marchCommander;
+// Local practice pages supply a snapshot before this script loads. Their
+// fights, retries and subsequent fields never touch an expedition save.
+const trial = commander && FO.commanderTrial;
+const guide = FO.flags.discovery && FO.discoveryFields && FO.discoveryCompany && FO.discovery;
+const key = FO.flags.marchTradeoffs ? 'bannerfolk.march.tradeoffs.1' :
+  FO.flags.marchSpecialize ? 'bannerfolk.march.specialize.1' : FO.flags.marchBuilds ? 'bannerfolk.march.builds.1' : guide ? 'bannerfolk.march.discovery.1' : FO.flags.marchBonus ? 'bannerfolk.march.bonus.1' :
+  FO.flags.marchObjectives ? 'bannerfolk.march.objectives.1' :
+  FO.flags.marchEncounters ? 'bannerfolk.march.encounters.1' :
+  FO.flags.marchRally ? 'bannerfolk.march.rally.1' : commander ? 'bannerfolk.march.commander.1' : FO.flags.marchScout ? 'bannerfolk.march.scout.1' :
+  FO.flags.marchFinishers ? 'bannerfolk.march.finishers.1' : banners ? 'bannerfolk.march.banners.1' : strategy ? 'svgwars.march.strategy.1' : roads ? 'svgwars.march.roads.1' : 'svgwars.march.1';
 let starters, pool, selected, scouting;
 let s, field, phase, editor, passage, offers, casualties, seen, elapsed, acc;
 let focus, pointer, hover, preview, manual, speed, outcome, changed, lastSize, best = 0;
@@ -50,6 +61,13 @@ function load() {
         if (a.banner && !FO.banners.get(a.banner)) return;
         if (!a.picking && a.field>1 && !a.banner) return;
         if (a.bannerUpgrade!=null && ![0,1].includes(a.bannerUpgrade)) return;
+        regroup?.restore(a);
+      }
+      if (guide && !guide.validSnapshot(a.discovery)) return;
+      if (guide) {
+        // Keep a dealt hand and a promised boss intact across a game update.
+        a.discovery.paceVersion??=0;
+        a.discovery.bossVersion??=0;
       }
       saved=a;
     }
@@ -57,14 +75,18 @@ function load() {
 }
 function save(plan) {
   saved = plan;
+  if (trial) return;
+  if (plan?.retryPlan && phase==='ready') retryHint();
   try { localStorage.setItem(key, JSON.stringify({best,plan})); }
   catch (_) { canSave = false; }
 }
 function fresh(seed = Math.floor(Math.random()*0x100000000)) {
   s = {seed,field:1,crew:[],draft:false,locked:false};
+  if (regroup) s.regroup=true;
+  if (guide) s.discovery=guide.snapshot(guide.read());
   if (roads) {
     s.history=[]; s.picking=true;
-    s.crew=company.starts(seed)[0].crew;
+    s.crew=company.starts(seed,s.discovery)[0].crew;
   } else for (const trio of opening) s.crew.push(recruit(...trio));
   speed = 1;
   save(s);
@@ -73,7 +95,7 @@ function fresh(seed = Math.floor(Math.random()*0x100000000)) {
 // Never open or replace a save when a required script failed to load.
 // The banner-free rules have their own storage key.
 const missingStandards = FO.flags.marchBanners && (!FO.banners || !banners);
-function loadNotice() {
+function loadNotice(missingGuide=false) {
   if ($('marchLoad')) return;
   const box = document.createElement('dialog');
   box.id = 'marchLoad';
@@ -84,11 +106,16 @@ function loadNotice() {
     <button>Play without banners</button>
     <button>Back to sandbox</button>`;
   const [retry, alternate, back] = box.querySelectorAll('button');
+  if (missingGuide) {
+    box.querySelector('strong').textContent='The Field Guide couldn’t load';
+    box.querySelector('p').textContent='Your March is safe. Retry or open the previous version with its own save.';
+    alternate.textContent='Play previous version';
+  }
   const page = new URL(location.href);
   page.searchParams.set('march','1');
   retry.onclick = () => location.assign(page.href);
   alternate.onclick = () => {
-    page.searchParams.set('banners','off');
+    page.searchParams.set(missingGuide?'discovery':'banners','off');
     location.assign(page.href);
   };
   back.onclick = () => box.close();
@@ -99,6 +126,7 @@ function loadNotice() {
 function enter(askRestart = false) {
   if (editor || w.mode !== 'edit' || FO.playing) return;
   if (missingStandards) return loadNotice();
+  if (FO.flags.discovery && (!guide || !FO.guide)) return loadNotice(true);
   editor = {picture:w.snapshot(),mode:w.fightMode,width:FO.W,height:FO.H,cam:{...v.cam},speed:FO.ui.speed,
     rng:w.rng,nextId:w.nextId,viewWidth:v.vw,viewHeight:v.vh,focus:document.activeElement};
   w.resize(1400,880); FO.setMode('teams');
@@ -142,9 +170,13 @@ function mode(next) {
   if (!live()) lead?.clear();
   if (phase==='paused') lead?.release();
   if (phase==='ready' && s.leader) lead?.bind(liveMember(s.leader));
+  if (next==='ready') FO.encounters?.preview(s,w.units);
+  if (next==='ready'||next==='choice') FO.objectives?.preview(s,w.units,field);
   root.dataset.phase = next;
   document.body.classList.toggle('march-travel',next === 'passage');
   interfaceForPhase();
+  if (FO.encounters) encounterHud();
+  if (FO.objectives) objectiveHud();
 }
 function prepare(crew=s.crew) {
   FO.clearField();
@@ -156,13 +188,14 @@ function prepare(crew=s.crew) {
     if (roads) company.train(u,p);
   }
   if (banners) company.equip(s,w.units);
-  for (const p of field.foes) FO.spawn(p.id,p.x,p.y,red).face = -1;
+  for (const p of field.foes) FO.spawn(p.id,p.x,p.y,red).face =
+    field.objective==='ambush' && p.x<100 ? 1 : -1;
   w.mode = 'paused'; w.rebuildGrid();
 }
 function deploy() {
-  field = battlefield(s.field,s.seed);
+  field = battlefield(s.field,s.seed,s.discovery);
   manual = false; acc = 0; passage = changed = outcome = null;
-  starters=s.picking?company.starts(s.seed):[];
+  starters=s.picking?company.starts(s.seed,s.discovery):[];
   selected=0;
   pool=roads && s.draft ? company.options(s,field) : [];
   offers = s.draft ? (roads ? company.featured(s,field,pool) : drawOffers()) : [];
@@ -173,9 +206,10 @@ function deploy() {
     if (strategy) s.pick=null;
     save(s);
   }
-  if (strategy && offers[0]?.uid) selected=offers[0].uid;
-  prepare();
-  mode(s.picking ? 'company' : banners && !s.banner ? 'banner'
+  if (!guide && strategy && offers[0]?.uid) selected=offers[0].uid;
+  if (regroup && s.rout) regroup.restoreBoard(s.rout,field);
+  else prepare();
+  mode(regroup && s.rout ? 'routed' : s.picking ? 'company' : banners && !s.banner ? 'banner'
     : banners && s.field>3 && s.bannerUpgrade==null ? 'upgrade' : s.draft ? 'choice' : 'ready');
   fit();
 }
@@ -291,7 +325,7 @@ function choose(index) {
     save(s); deploy(); FO.audio.play('place');
     return;
   }
-  if (phase==='banner' && FO.banners.list[index]) {
+  if (phase==='banner' && FO.banners.list[index] && (!guide || index<guide.banners(s.discovery).length)) {
     s.banner=FO.banners.list[index].id;
     const carrier=company.equip(s,w.units);
     if (s.leader===undefined) s.leader=carrier?.tag;
@@ -305,6 +339,8 @@ function choose(index) {
   }
   if (phase!=='choice' || !offers[index]) return;
   const {uid,id,x,y} = offers[index];
+  regroup?.checkpoint(s);
+  if (guide) s.hand=pool.map(c=>c.id);
   const p = roads ? company.apply(s,offers[index],pool) : uid ? s.crew.find(m=>m.uid===uid) : recruit(id,x,y);
   if (!roads) {
     if (uid) Object.assign(p,{id,x,y});
@@ -323,6 +359,10 @@ function fight() {
   w.mode = 'edit';
   const ok = roads ? company.fight(s) : FO.startBattle(battleSeed());
   if (ok!=='ok') { s.locked=false; save(s); deploy(); return; }
+  if (guide) {
+    guide.begin(s,field);
+    save(s);
+  }
   w.dusk = 180; // Use the engine's stalemate cutoff for endlessly healing formations.
   for (const u of w.units) {
     u.face = u.team===blue ? 1 : -1;
@@ -333,35 +373,56 @@ function fight() {
   acc = 0; changed = null; manual = false;
   mode('fight');
 }
-FO.on('death',u=>{
+FO.on('death',(u,killer)=>{
   if (editor && phase==='fight' && seen.get(u.tag)===u) {
-    casualties.set(u.tag,{x:u.x,y:u.y,at:w.time});
+    casualties.set(u.tag,{x:u.x,y:u.y,at:w.time,killer:killer?.team===red?killer.def.id:null});
     if (lead && u.tag===s.captain) leaderHud();
   }
 });
 FO.on('end',r=>{
   if (!editor || phase!=='fight') return;
   const won = r.kind==='win' && r.winnerTeam===blue;
+  const canRegroup = !won && regroup && s.regroup;
   const crew = s.crew.map(p=>{
     const u = seen.get(p.uid), fallen = !u.alive || !w.units.includes(u);
     const pos = fallen && casualties.get(p.uid) || u;
-    p.kills += u.kills || 0;
+    if (!canRegroup) p.kills += u.kills || 0;
     if (won && fallen) p.returns++;
     return {uid:p.uid,x:pos.x,y:pos.y,fallen};
   });
   const cleared = s.field - (won?0:1);
-  outcome = {crew,cleared,draw:r.kind!=='win',field};
+  outcome = {crew,cleared,draw:r.kind!=='win',field,objective:FO.objectives?.active?.reason};
   if (impact && s.pick) s.report = impact.finish();
   best = max(best,cleared);
   w.mode = 'paused';
   if (!won) {
+    if (regroup) {
+      outcome.loss=regroup.summary(s,r,seen,casualties);
+      if (canRegroup) {
+        s.rout=outcome.loss;
+        s.locked=false;
+        save(s);
+        mode('routed');
+        return;
+      }
+    }
     save(null);
     mode('defeat');
     return;
   }
   // Give the company room in Foxwood unless the player chose a formation.
   if (!roads && s.field===1 && !s.formed) s.crew.forEach((p,i)=>{ [p.x,p.y] = ranks[i]; });
+  if (regroup) {
+    delete s.lastPick;
+    delete s.retryPlan;
+    outcome.restored=field.boss && !s.regroup;
+    if (field.boss) s.regroup=true;
+  }
   s.field++; s.locked = false; s.draft = true;
+  if (guide) {
+    delete s.hand;
+    s.discovery=guide.snapshot(guide.read(),s.discovery,s.field);
+  }
   if (!s.leader && !banners) s.captain=null;
   save(s);
   manual = false;
@@ -369,7 +430,7 @@ FO.on('end',r=>{
 });
 function advance() {
   const fromScene = field.scene, fromCamera = {...v.cam};
-  field = battlefield(s.field,s.seed);
+  field = battlefield(s.field,s.seed,s.discovery);
   prepare();
   const actors = outcome.crew.map(p=>{
     const u = liveMember(p.uid);
@@ -385,9 +446,15 @@ function skip() {
 }
 function pause() {
   if (!live()) return;
+  // Resume before activating, while positions and the selected foe are
+  // still exactly as the player left them. Changing mode clears the queue.
+  const call=commander && phase==='paused' && banners?.queued;
   w.mode = phase==='fight'?'paused':'running';
   mode(phase==='fight'?'paused':'fight');
-  if (phase==='fight') FO.audio.unlock();
+  if (phase==='fight') {
+    FO.audio.unlock();
+    if (call) banners.use(phase);
+  }
 }
 
 // The field stays visible during every decision. The compact controls replace
@@ -399,6 +466,8 @@ root.innerHTML = `
     <button id="marchExit" aria-label="Return to sandbox" title="Return to sandbox · Progress saved"><svg viewBox="0 0 24 24"><path d="M10 5l-7 7 7 7M3 12h17"/></svg></button>
     <div class="march-title"><small id="marchField"></small><strong id="marchName"></strong></div>
     <div id="marchRoute"></div>
+    <div id="marchThreat" hidden></div>
+    <div id="marchObjective" hidden></div>
     <div class="march-controls">
       <span id="marchBest"></span>
       <button id="marchNew" aria-haspopup="dialog">New march</button>
@@ -443,12 +512,18 @@ root.innerHTML = `
   <div id="marchLive" aria-live="polite"></div>`;
 const restart = $('marchRestart');
 function requestRestart() {
-  if (restart.open || !(planning() || live())) return;
+  if (restart.open || !(planning() || live() || phase==='routed')) return;
   if (phase==='fight') pause();
-  $('marchRestartInfo').textContent = 'This replaces your run at field '+s.field+'. You keep your best score.';
+  $('marchRestartInfo').textContent = 'This replaces your run at field '+s.field+(guide?'. You keep your Field Guide and best score.':'. You keep your best score.');
   restart.showModal();
 }
 $('marchNew').onclick = requestRestart;
+if (trial) {
+  $('marchNew').textContent='Retry';
+  $('marchNew').title='Replay the original battle';
+  $('marchNew').removeAttribute('aria-haspopup');
+  $('marchNew').onclick=()=>location.reload();
+}
 $('marchCancel').onclick = () => restart.close();
 $('marchConfirm').onclick = () => {
   restart.close();
@@ -458,14 +533,46 @@ $('marchConfirm').onclick = () => {
 };
 const ink = $('marchInk'), pen = ink.getContext('2d'), tip = $('marchTip');
 root.classList.toggle('march-roads',roads);
+root.classList.toggle('march-commander',!!commander);
 root.classList.toggle('march-strategy',!!strategy);
+const simpleOffers=!!(guide||FO.flags.marchEncounters||FO.flags.marchObjectives);
+root.classList.toggle('march-encounters',simpleOffers);
 function useBanner() {
-  if (phase==='ready' && s.field===1 && !s.locked) {
+  if (phase==='ready' && s.field===1 && !s.locked && (!regroup || s.regroup)) {
     mode('banner'); fit();
   } else banners.use(phase);
 }
 banners?.init(root,useBanner);
+FO.marchIntel?.init(root,scout);
+const orderUI=FO.marchOrderUI;
+orderUI?.init(root,()=>save(s));
 const name = id => FO.units[id].name;
+if(guide){
+  root.classList.add('march-discovery');
+  if(FO.marchTradeoffs)root.classList.add('march-tradeoffs');
+  const open=document.createElement('button');
+  open.id='marchGuide';
+  open.setAttribute('aria-label','Field Guide');
+  open.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 6C8 3 5 4 2 5v14c3-1 6-1 10 1 4-2 7-2 10-1V5c-3-1-6-1-10 1v14"/></svg><span></span>';
+  open.onclick=()=>FO.guide?.open();
+  open.onkeydown=e=>e.stopPropagation();
+  $('marchNew').before(open);
+}
+// Discoveries wait for the next quiet moment. No notifications during a hit.
+function discoveries(row,before=null){
+  const gifts=(Array.isArray(s.found)?s.found:[]).filter(a=>guide.read().known.includes(a?.id));
+  if(!gifts.length)return;
+  const btn=document.createElement('button');
+  btn.className='march-found';
+  const gift=gifts.find(a=>a.feat)||gifts[0];
+  const feat=guide.feats.find(f=>f.id===gift.feat);
+  btn.title=(feat?feat.name+' · ':'')+gifts.map(o=>name(o.id)).join(', ')+' · Field Guide';
+  const label=feat?'Feat · '+feat.name:'New · '+name(gift.id);
+  btn.append(FO.tokenImg(FO.units[gift.id],1),label+(gifts.length>1?' +'+(gifts.length-1):''));
+  btn.onclick=()=>FO.guide?.open(gift.id);
+  btn.onkeydown=e=>e.stopPropagation();
+  row.insertBefore(btn,before);
+}
 const rules = {
   shielder:'Intercept incoming shots', archer_hook:'Pull a shooter into your line',
   medic:'Restore health to nearby allies', boar:'Charge through the front line',
@@ -546,7 +653,76 @@ function syncAudio() {
   $('marchSpeed').textContent = speed+'×';
 }
 function threatLine(land) {
+  if (FO.marchIntel) return FO.marchIntel.summary(land);
   return strategy.threats(land).slice(0,2).map(t=>t.label+' ×'+t.count).join('   ·   ');
+}
+// A field shows its own recruits. The boss shows every unspent stop
+// through the end of the chapter, including a reopened Regroup draft.
+function firstRecruitField() {
+  return max(2,s.field+(s.draft?0:1));
+}
+function scoutRecruits(panel,n,boss) {
+  const first=firstRecruitField();
+  if (n<first || s.crew.length>=200) return;
+  const table=document.createElement('table');
+  table.id='marchRecruits';
+  const caption=table.createCaption();
+  caption.textContent='Recruits by field';
+  const note=document.createElement('span');
+  note.textContent='Select a recruit to see training';
+  caption.append(note);
+  // Inspecting a future recruit never changes the offer or buys a unit.
+  // A new hire keeps its training slot for the following stop.
+  const details=document.createElement('section');
+  details.id='marchTraining';
+  details.hidden=true;
+  details.setAttribute('aria-live','polite');
+  let current;
+  function inspect(button,id,i) {
+    current?.setAttribute('aria-expanded','false');
+    details.replaceChildren();
+    details.hidden=current===button;
+    current=details.hidden?null:button;
+    if (!current) return;
+    current.setAttribute('aria-expanded','true');
+    const heading=document.createElement('strong');
+    heading.textContent=name(id)+' · Train from field '+(i+1)+(i%5?'':' (after the boss)');
+    details.append(heading);
+    for (const next of FO.treeChildren(id)) {
+      const line=document.createElement('p'), label=document.createElement('b');
+      label.textContent=name(next);
+      const text=document.createElement('span');
+      const skill=assists.skills[assists.style(next)];
+      label.textContent+=skill?' · '+skill.label:'';
+      text.append(label,'  ',rule(next));
+      line.append(FO.tokenImg(FO.units[next],blue),text);
+      details.append(line);
+    }
+    panel.scrollTop+=Math.max(0,details.getBoundingClientRect().bottom-panel.getBoundingClientRect().bottom+12);
+  }
+  for (let i=boss?first:n;i<=n;i++) {
+    const row=table.insertRow();
+    row.dataset.field=i;
+    const label=document.createElement('th');
+    label.scope='row';
+    label.textContent=i;
+    label.setAttribute('aria-label','Field '+i);
+    row.append(label);
+    for (const id of company.hires(s.seed,i)) {
+      const cell=row.insertCell();
+      cell.dataset.id=id;
+      const button=document.createElement('button');
+      button.type='button';
+      button.setAttribute('aria-label',name(id)+' · Field '+i+' · Preview training');
+      button.setAttribute('aria-expanded','false');
+      button.setAttribute('aria-controls',details.id);
+      button.append(FO.tokenImg(FO.units[id],blue),name(id));
+      button.onkeydown=e=>{ if (e.key===' ') e.stopPropagation(); };
+      button.onclick=()=>inspect(button,id,i);
+      cell.append(button);
+    }
+  }
+  panel.append(table,details);
 }
 function scout(n) {
   const panel=$('marchScout');
@@ -557,7 +733,7 @@ function scout(n) {
   for (const b of $('marchRoute').querySelectorAll('button'))
     b.setAttribute('aria-expanded',String(+b.dataset.field===n));
   if (!n) return;
-  const land=battlefield(n,s.seed), counts=new Map();
+  const land=battlefield(n,s.seed,s.discovery), counts=new Map();
   for (const p of land.foes) counts.set(p.id,(counts.get(p.id)||0)+1);
   const title=document.createElement('small');
   title.textContent=(land.boss?'Boss':'Field '+n)+' · '+land.name;
@@ -566,12 +742,22 @@ function scout(n) {
     const groups=document.createElement('b');
     groups.textContent=threatLine(land);
     panel.append(groups);
+    const detail=FO.marchIntel?.detail(land);
+    if (detail) {
+      const note=document.createElement('small');
+      note.textContent=detail;
+      panel.append(note);
+    }
   }
   for (const [id,num] of counts) {
     const token=document.createElement('div');
     token.title=name(id)+' — '+rule(id);
     token.append(FO.tokenImg(FO.units[id],red),name(id)+(num>1?' ×'+num:''));
     panel.append(token);
+  }
+  if (FO.flags.marchScout) {
+    scoutRecruits(panel,n,land.boss);
+    panel.scrollTop=0;
   }
 }
 function route(n) {
@@ -580,12 +766,12 @@ function route(n) {
   road.title = 'Boss at field '+(first+4);
   road.replaceChildren();
   for (let i=first;i<=first+4;i++) {
-    const canScout=roads && planning() && i>=n;
+    const canScout=roads && planning() && i>=n && ((!commander && !guide) || i===n || i===first+4);
     const mark = document.createElement(canScout?'button':'span');
     mark.className = (i<n?'passed':i===n?'now':'')+(i===first+4?' boss':'');
     mark.textContent = i<n?'✓':i;
     if (canScout) {
-      const land=battlefield(i,s.seed);
+      const land=battlefield(i,s.seed,s.discovery);
       mark.dataset.field=i;
       mark.setAttribute('aria-label','Scout field '+i+' · '+land.name);
       mark.setAttribute('aria-expanded','false');
@@ -598,7 +784,7 @@ function route(n) {
 }
 function companyCards() {
   const cards=$('marchCards');
-  cards.className='march-three';
+  cards.className=starters.length===3?'march-three':'';
   cards.replaceChildren();
   $('marchSelect').textContent='Choose your company';
   starters.forEach(({name:title,style,crew},i)=>{
@@ -627,15 +813,74 @@ function companyCards() {
   });
 }
 function selectMember(uid) {
-  if (!roads || phase!=='choice') return;
+  if (guide || !roads || phase!=='choice') return;
   if (uid && !pool.some(o=>o.uid===uid)) return;
   if (!uid && strategy && !pool.some(o=>!o.uid)) return;
   selected=uid;
   offers=uid ? pool.filter(o=>o.uid===uid) : company.featured(s,field,pool);
   preview=hover=focus=null;
-  for (const tab of $('marchSelect').querySelectorAll('button'))
+  for (const tab of $('marchSelect').querySelectorAll('button[data-uid]'))
     tab.setAttribute('aria-pressed',String(+tab.dataset.uid===uid));
   offerCards();
+}
+// Use the real promotion branches for this offer. A few upgrades (e.g.
+// Badger) change from ranged to melee, even within a single tree.
+function lineOf(p) {
+  return assists.style(p.id)==='melee'?'Melee':'Ranged';
+}
+function partners(p) {
+  return s.crew.filter(q=>q.steps && q.uid!==p.uid && lineOf(p)!==lineOf(q))
+    .sort((a,b)=>b.steps-a.steps||a.uid-b.uid);
+}
+function followThrough(p,other) {
+  const type=assists.style(lineOf(p)==='Melee'?other.id:p.id);
+  const power=assists.force(type,p.steps,other.steps);
+  const effect={pierce:'piercing damage',blast:'blast damage',chill:'damage + chill',drain:'life drain',heal:'healing'}[type];
+  return power+' '+effect;
+}
+function assistText(p) {
+  const special=cues?.preview(s.crew,p);
+  if(special?.move)return special.link+(special.effect?'. '+special.effect:'');
+  if(special?.team)return special.link+'. One enemy, three trained allies.';
+  if(special)return special.link+(special.lost?'':'. One nearby ally follows.');
+  const melee=lineOf(p)==='Melee', allies=partners(p);
+  if (!allies.length) {
+    if (melee) return 'Needs an upgraded ranged ally';
+    return assists.skills[assists.style(p.id)].label+' · Needs upgraded melee';
+  }
+  if (melee) return 'Hits call one nearby ally every '+assists.recovery+'s. '+
+    allies.slice(0,2).map(q=>name(q.id)+' · '+followThrough(p,q)).join(' / ');
+  return 'After '+name(allies[0].id)+' hits, add '+followThrough(p,allies[0])+'. Ready every '+assists.recovery+'s.';
+}
+function assistPreview(p) {
+  const note=document.createElement('div'), allies=partners(p);
+  note.className='march-assist';
+  const special=cues?.preview(s.crew,p);
+  if(special){cues.note(note,special);return note;}
+  if (!allies.length) {
+    note.classList.add('waiting');
+    note.textContent=assistText(p);
+    return note;
+  }
+  const melee=lineOf(p)==='Melee';
+  // Each reply is a possibility. Only one helper responds to a hit.
+  for (const q of allies.slice(0,melee?2:1)) {
+    const img=FO.tokenImg(FO.units[q.id],blue);
+    img.alt=name(q.id);
+    const word=melee ? (allies.length>1?'':name(q.id)+(simpleOffers?' adds ':' · ')) : name(q.id)+' hits → ';
+    const group=document.createElement('span');
+    const shared=min(p.steps,q.steps);
+    group.append(img,word+followThrough(p,q));
+    if (shared>1) {
+      const badge=document.createElement('b');
+      badge.textContent=shared+'×';
+      group.append(badge);
+    }
+    if (note.childElementCount) note.append('or');
+    note.append(group);
+  }
+  if (melee && allies.length>2) note.append('+'+(allies.length-2));
+  return note;
 }
 function promotionBar() {
   const row=$('marchSelect');
@@ -650,24 +895,31 @@ function promotionBar() {
     row.append(b);
     return b;
   }
-  if (strategy) {
+  if (guide) {
+    row.append('Choose one');
+    discoveries(row);
+  } else if (strategy) {
     const label=document.createElement('small');
-    label.textContent='Pick 1';
+    label.textContent=simpleOffers?'Choose one':'Pick 1';
     row.append(label);
     if (pool.some(o=>!o.uid)) tab(0,'Recruit');
   } else tab(0,'Offers');
-  const owners=new Set(pool.filter(o=>o.uid).map(o=>o.uid));
-  if (!owners.size) return;
-  const caption=document.createElement('small');
-  caption.textContent=strategy?'or upgrade':'Upgrade';
-  row.append(caption);
+  const owners=new Set(guide?[]:pool.filter(o=>o.uid).map(o=>o.uid));
+  if (!owners.size && !simpleOffers) return;
+  if (owners.size) {
+    const caption=document.createElement('small');
+    caption.textContent=strategy && (!simpleOffers || pool.some(o=>!o.uid))?'or upgrade':'Upgrade';
+    row.append(caption);
+  }
   for (const p of (strategy ? [...owners].map(uid=>s.crew[uid-1]) : s.crew)) {
     const eligible=owners.has(p.uid);
     const b=tab(p.uid,(eligible?'Upgrade ':'Final form · ')+name(p.id),FO.tokenImg(FO.units[p.id],blue));
     b.disabled=!eligible;
     if (strategy) {
       const paths=pool.filter(o=>o.uid===p.uid);
-      const labels=banners ? [paths.length===1?name(paths[0].id):paths.length+' paths']
+      const roles=assists ? [...new Set(paths.map(lineOf))] : [];
+      const labels=assists ? [roles.join(' / '),paths.length===1?name(paths[0].id):paths.length+' paths'] :
+        banners ? [paths.length===1?name(paths[0].id):paths.length+' paths']
         : [...new Set(paths.map(o=>strategy.counter(o.id).label))];
       const text=document.createElement('span'), order=document.createElement('em');
       text.textContent=name(p.id);
@@ -680,17 +932,35 @@ function promotionBar() {
     b.onpointerenter=b.onfocus=()=>{hover=liveMember(p.uid);};
     b.onpointerleave=b.onblur=()=>{hover=null;};
   }
+  if (simpleOffers) {
+    const more=document.createElement('button');
+    more.className='march-details';
+    more.textContent='Details';
+    more.setAttribute('aria-controls','marchCards marchReport marchNext');
+    more.setAttribute('aria-expanded',String(root.classList.contains('offer-details')));
+    more.onkeydown=e=>{if(e.key===' ')e.stopPropagation();};
+    more.onclick=()=>{
+      const open=root.classList.toggle('offer-details');
+      more.setAttribute('aria-expanded',String(open));
+      followUp(open?preview:null);
+    };
+    row.append(more);
+  }
 }
 function numbers(p) {
   const d=FO.units[p.id], info=company.stats(p);
-  const hit=round(info.power*(company.attack(p).dmg||0));
-  return info.hp+' HP'+(hit?'  ·  '+hit+(d.attack.type==='heal'?' heal':' hit'):'');
+  const a=company.attack(p), hit=round(info.power*(a.dmg||0));
+  const heal=d.attack.type==='heal';
+  const kind=FO.flags.marchTeamwork ? (heal?' healing':' damage')+' / '+round(a.cd*100)/100+'s'
+    : heal?' heal':' hit';
+  return info.hp+' HP'+(hit?'  ·  '+hit+kind:'');
 }
 // One of the two training places follows the latest pick. Preview that
 // follow-up without drawing a new hand or looking beyond a chapter boss.
 function followUp(card) {
   const panel=$('marchNext');
-  panel.hidden=!strategy || !card || phase!=='choice' || !!scouting;
+  panel.hidden=!strategy || !card || phase!=='choice' || !!scouting ||
+    (simpleOffers && !root.classList.contains('offer-details'));
   if (panel.hidden) return;
   panel.replaceChildren();
   if (card.uid) {
@@ -700,10 +970,16 @@ function followUp(card) {
     stats.textContent=name(current.id)+'  ·  '+numbers(current);
     panel.append(stats);
   }
+  const move=FO.marchBuilds&&cues?.preview(s.crew,card);
+  if(move?.effect){
+    const tip=document.createElement('div');
+    tip.textContent=move.effect;
+    panel.append(tip);
+  }
   const heading=document.createElement('small');
-  heading.textContent='Next offer if you win';
+  heading.textContent=guide?'Training paths':'Next offer if you win';
   panel.append(heading);
-  if (!field.boss) {
+  if (!field.boss && !commander && !guide) {
     const land=battlefield(s.field+1,s.seed), next=document.createElement('div');
     next.textContent=land.name+'  ·  '+threatLine(land);
     panel.append(next);
@@ -716,12 +992,144 @@ function followUp(card) {
   for (const id of paths) {
     const row=document.createElement('span'), tactic=document.createElement('b');
     tactic.textContent=banners?'':strategy.counter(id).label;
-    row.append(FO.tokenImg(FO.units[id],blue),name(id),tactic);
+    if (assists) tactic.textContent=cues?.path(s.crew,card,id) || assists.skills[assists.style(id)]?.label || 'Melee';
+    if(cues){
+      const info=document.createElement('small');
+      info.className='march-projection';
+      const joined=s.crew[card.uid-1]?.joined??s.field;
+      info.textContent=numbers({id,steps:(card.steps||0)+1,joined});
+      const block=document.createElement('section');
+      block.append(name(id),info);
+      row.append(FO.tokenImg(FO.units[id],blue),block,tactic);
+    }else row.append(FO.tokenImg(FO.units[id],blue),name(id),tactic);
     panel.append(row);
   }
 }
+// Keep the first read about this pick. Details still shows the full
+// training values, the next forms and any unmet assist requirements.
+const fieldRules={
+  mummy:'Curse the killing enemy to take double damage and attack half as often',
+  zombie:'Raise defeated enemies as zombies',
+  harpy:'Drop a small enemy onto its allies',
+  ghost:'Move through walls and dodge half of incoming shots',
+  vampire:'Heal with every bite',
+  cub:'Pounce on nearby enemies',
+  monkey:'Move quickly and dodge attacks',
+  lizard:'Shed your tail to survive the first lethal hit',
+  necromancer:'Raise nearby dead as skeletons',
+  banshee:'Frighten living enemies into retreat',
+  dryad:'Root nearby fighters and heal in vegetation',
+  alchemist:'Throw slippery oil that allies can ignite',
+  skunk:'Poison both sides with flammable gas',
+  pike_halberd:'Knock down charging foes',
+  netter:'Hold a small enemy in place with a net',
+  mummy_accursed:'Briefly curse melee attackers',
+  mummy_embalmed:'Take half damage from shots and resist ignition',
+  slime_ooze:'Swallow small foes to grow larger',
+  slime_acid:'Corrode armour, stone and shields',
+  zombie_ghoul:'Move faster and raise kills as ghouls',
+  zombie_bloat:'Release gas on death',
+  ninja_smoke:'Vanish when hurt. Dodge blows and shots in smoke.',
+  ninja_poison:'Poison enemies with each strike',
+  harpy_snatcher:'Lift larger enemies and drop them from higher up',
+  harpy_gale:'Blow away shots, clouds and light foes',
+  ghost_possessor:'Turn a small enemy against its allies briefly',
+  ghost_wraith:'Chill foes and deal double damage to chilled targets',
+  vamp_wing:'Fly over the front line to attack the rear',
+  vamp_drinker:'Cause bleeding and deal double damage to bleeding foes',
+  axeman:'Hit nearby enemies together. Double vs knocked-down foes.',
+  cub_lioness:'+25% per nearby Lioness. Double vs knocked-down foes.',
+  cub_tiger:'Deal double damage to badly hurt enemies',
+  monkey_chimp:'Leap at enemies and knock them down',
+  monkey_baboon:'+25% per nearby Baboon. Double vs bleeding foes.',
+  lizard_caiman:'Ambush from water and evade most shots there',
+  lizard_frill:'Frighten nearby living foes',
+  snow_blizzard:'Chill nearby fighters and cover the ground in snow',
+  snow_slush:'Soak enemies and freeze them with the next snowball',
+  witch_frog:'Turn twice as many enemies into frogs',
+  witch_piper:'Lure small foes away from the fight',
+  medic_herbal:'Speed up healed allies and protect them from fear',
+  necro_lord:'Raise skeletons from nearby deaths on both sides',
+  necro_souls:'Nearby deaths heal you and your undead',
+  bansh_shrieker:'Frighten giants and reach more distant enemies',
+  dryad_briar:'Root enemies more often and draw blood with seeds',
+  dryad_blossom:'Continuously heal nearby allies',
+  alch_firebrand:'Throw burning flasks that ignite on impact',
+  alch_acid:'Poison enemies and melt armour, stone and shields',
+  skunk_stinker:'Drive nearby living enemies away in panic',
+  skunk_badger:'Fight up close without fear. Bite faster as health falls.',
+  mino_bull:'Charge across open ground for a 2.5× opening hit',
+  mino_keeper:'Raise walls to hit 50% harder and take 40% less damage',
+  mino_gorer:'Throw enemies onto their allies',
+  mino_axe:'Cleave the front line. Double vs knocked-down foes.'
+};
+function offerGain(o,prior) {
+  const current={...o,joined:prior?.joined??s.field};
+  const stats=company.stats(current), attack=company.attack(current);
+  const signed=n=>n>0?'+'+n:String(n);
+  const parts=[];
+  const old=prior && company.stats(prior);
+  const hp=stats.hp-(old?.hp||0);
+  if (hp) parts.push((prior?signed(hp):hp)+' HP');
+  const before=prior && company.attack(prior);
+  const hit=round(stats.power*(attack.dmg||0));
+  // A changed attack type is a replacement, not a numerical increase.
+  if (hit) {
+    const comparable=before?.type===attack.type && before?.dmg && before.cd===attack.cd;
+    const amount=comparable ? hit-round(old.power*before.dmg) : hit;
+    const pace=prior && !comparable && attack.cd ? ' / '+round(attack.cd*100)/100+'s' : '';
+    if (amount) parts.push((comparable?signed(amount):amount)+(attack.type==='heal'?' healing':' damage')+pace);
+  }
+  return parts.join('   ·   ');
+}
+// Both cards in a fork use the same basis. A promotion can improve
+// both raw numbers over the recruit even after trading one away.
+function showTrade(btn,gain,card,prior){
+  const mode=FO.marchTradeoffs?.stance(card);
+  if(!mode){
+    gain.textContent=numbers({...card,joined:prior?.joined??s.field});
+    return;
+  }
+  const p={...card,joined:prior.joined};
+  const {hp,power}=company.stats(p),a=company.attack(p);
+  const amount=round(power*(a.dmg||0));
+  const guard=mode==='guard',type=a.type==='heal'?'healing':'damage';
+  const heading=document.createElement('b');
+  heading.className='march-specialty';
+  heading.textContent=guard?'Defense':'Offense';
+  btn.dataset.trade=mode;
+  // Touch players cannot hover the paths panel. Details swaps the
+  // short role name for the exchange on the card itself.
+  const exchange=document.createElement('b');
+  exchange.className='march-exchange';
+  exchange.textContent=FO.marchTradeoffs.exchangeText(p);
+  btn.querySelector('small').append(' · ',heading,exchange);
+  const life=document.createElement('b'),hit=document.createElement('b');
+  life.textContent=hp+' HP';
+  hit.textContent=amount+' '+type;
+  gain.replaceChildren(life);
+  if(amount)gain.append(' · ',hit,' / '+round(a.cd*100)/100+'s');
+}
 function offerCards() {
   followUp(null);
+  const report=$('marchReport');
+  if (assists && !report.hidden) {
+    // Use the existing report line only while a promotion is selected.
+    // Bring the battle recap back when returning to the recruits.
+    report.textContent=report.dataset.recap;
+    if (selected) {
+      const both=offers.find(p=>p.steps>1 && partners(p).length);
+      if (both && !offers.some(p=>cues?.preview(s.crew,p))) {
+        const q=partners(both)[0];
+        const level=both.steps;
+        if (q.steps>=level && offers.every(p=>lineOf(p)===lineOf(both)))
+          report.textContent=level+'× assist power with '+name(q.id)+' after this upgrade';
+        else if (FO.treeChildren(q.id).length)
+          report.textContent=level===3 && q.steps===2 ? 'Upgrade both allies three times to triple assist power' :
+            'Upgrade both allies twice to double assist power';
+      }
+    }
+  }
   const cards = $('marchCards');
   cards.replaceChildren();
   cards.classList.toggle('march-three',offers.length===3);
@@ -734,13 +1142,22 @@ function offerCards() {
     btn.innerHTML = `<span class="march-portrait"></span>
       <span class="march-copy"><small></small><strong></strong><span></span></span><kbd>${i+1}</kbd>`;
     btn.querySelector('.march-portrait').append(FO.tokenImg(d,blue));
-    btn.querySelector('small').textContent = prior?'Upgrade '+name(prior.id):'Recruit';
+    btn.querySelector('small').textContent = prior?'Upgrade '+name(prior.id):assists&&!guide?'Recruit · '+lineOf(o):'Recruit';
     btn.querySelector('strong').textContent = d.name;
-    btn.querySelector('.march-copy span').textContent = rule(o.id);
+    btn.querySelector('.march-copy span').textContent = (simpleOffers && fieldRules[o.id]) || rule(o.id);
+    if (simpleOffers) {
+      const gain=document.createElement('span');
+      gain.className='march-gain';
+      gain.textContent=offerGain(o,prior);
+      if(FO.marchTradeoffs)showTrade(btn,gain,o,prior);
+      btn.querySelector('.march-copy').append(gain);
+    }
     if (FO.flags.marchPicks) {
       const line = document.createElement('span'), next=FO.treeChildren(o.id);
       line.className='march-future';
-      if (roads) line.textContent=numbers({...o,joined:prior?.joined??s.field})+
+      const later=!prior && cues?.prospect(s.crew,o,next);
+      if(later)line.textContent=numbers({...o,joined:s.field})+'  ›  '+later;
+      else if (roads) line.textContent=numbers({...o,joined:prior?.joined??s.field})+
         (next.length===1?'  ›  '+name(next[0]):next.length?'  ·  '+next.length+' paths':'  ·  Final');
       else if (!prior) line.textContent='+1 ally  ·  '+d.hp+' HP';
       else if (next.length===1) line.textContent='Leads to '+name(next[0]);
@@ -748,6 +1165,10 @@ function offerCards() {
       btn.querySelector('.march-copy').append(line);
     }
     btn.title = (roads&&prior?numbers(prior)+' → '+numbers({...o,joined:prior.joined})+'\n':'')+rule(d.id);
+    if (assists && prior) {
+      btn.append(assistPreview(o));
+      btn.title+='\n'+assistText(o);
+    }
     if (strategy && !banners) {
       const {label,rule:effect}=strategy.counter(o.id);
       const tactic=document.createElement('div');
@@ -774,6 +1195,34 @@ function offerCards() {
     btn.onclick = ()=>choose(i);
     cards.append(btn);
   });
+  // Shared assists describe the whole choice. Keep different links (and
+  // warnings about losing one) next to their individual promotions.
+  if (simpleOffers && selected && offers.length>1 && assists) {
+    const notes=[...cards.querySelectorAll('.march-assist')];
+    const first=notes[0];
+    if (notes.length===offers.length && !first.classList.contains('waiting') && notes.every(n=>n.isEqualNode(first))) {
+      notes.slice(1).forEach(n=>n.remove());
+      first.prepend(offers.length===2?'Either upgrade  ·':'All upgrades  ·');
+      cards.append(first);
+    }
+  }
+}
+function routed() {
+  regroup.present($('marchResult'),s,field,(action)=>{
+    if (phase!=='routed' || !s.rout || !s.regroup) return;
+    if (action==='finish') {
+      outcome={cleared:s.field-1,draw:s.rout.draw,loss:s.rout};
+      s.crew.forEach((p,i)=>{p.kills+=s.rout.kills[i];});
+      save(null);
+      mode('defeat');
+      return;
+    }
+    regroup.spend(s,action==='repick');
+    save(s);
+    deploy();
+    root.focus({preventScroll:true});
+    FO.audio.play('raise');
+  });
 }
 function result() {
   const box = $('marchResult');
@@ -781,7 +1230,7 @@ function result() {
   const first = ranked[0];
   box.innerHTML = `<div class="march-summary">
     <small>THE MARCH &nbsp; / &nbsp; FIELD ${s.field}</small>
-    <h2>${outcome.draw?'Stalemate':outcome.retired?'Retired':'Defeat'}</h2>
+    <h2>${outcome.draw?'Stalemate':outcome.retired?'Retired':outcome.objective||'Defeat'}</h2>
     <div class="march-numbers"><div><b>${outcome.cleared}</b>Cleared</div><div><b>${ranked.reduce((n,p)=>n+p.kills,0)}</b>KOs</div><div><b>${best}</b>Best</div></div>
     <div class="march-veteran"><div><small>MOST KOs</small><strong></strong><span>${historyLine(first)}</span></div></div>
     <div id="marchLast" hidden></div>
@@ -793,8 +1242,10 @@ function result() {
     $('marchLast').textContent=name(s.crew[s.pick-1].id)+' · '+s.report;
     $('marchLast').hidden=false;
   }
+  if (outcome.loss) regroup.final($('marchLast'),outcome.loss);
   $('marchAgain').onclick = ()=>fresh(); $('marchBack').onclick = exit;
-  if (roads) {
+  if (guide) discoveries($('marchLast').parentNode,$('marchAgain'));
+  if (roads && !guide) {
     const again=document.createElement('button');
     again.id='marchRetry'; again.textContent='Retry same route';
     again.onclick=()=>fresh(s.seed);
@@ -815,7 +1266,7 @@ function appoint(u) {
   if (!lead.eligible(u)) return;
   s.leader=s.captain=u.tag;
   if (banners) {
-    if (phase==='ready') company.equip(s,w.units);
+    if (phase==='ready') { company.equip(s,w.units); FO.encounters?.preview(s,w.units); }
     else if (u.banner) u.banner.manual=true;
   }
   lead.bind(u); save(s); leaderHud();
@@ -847,14 +1298,120 @@ function leaderHud() {
   $('marchLeadKey').hidden=fallen;
   button.setAttribute('aria-label',fallen?'Leader down':u?'Return '+u.def.name+' to automatic combat':'Take lead');
   const touch=matchMedia('(pointer: coarse)').matches;
-  const hint=ready ? (u?'Choose a blue fighter  ·  Drag to arrange':s.field===1?'Blue is yours  ·  Drag to arrange  ·  One life':'Drag to arrange')
+  const hint=ready ? (u?'Choose a blue fighter  ·  Drag to arrange':s.field===1?'Blue is yours  ·  Drag to arrange':'Drag to arrange')
     : fallen?'Leader down  ·  Company fighting on'
     : !u?'':touch?'Tap to move  ·  Tap a foe to attack':'WASD to move  ·  Click a foe to attack';
-  const prompt=ready?(touch?'Tap':'Click')+' a fighter to lead  ·  Drag to arrange'
+  const prompt=ready?(touch?'Tap':'Click')+' to lead  ·  Drag to arrange'
     : !u?'Automatic combat':touch?'Tap to move or attack':'WASD to move  ·  Click to attack  ·  P to pause';
   $('marchHint').textContent=banners && !fallen ? prompt : hint;
+  if (commander) {
+    if (FO.flags.marchRally && ready && u && !touch) $('marchHint').textContent='Drag to arrange  ·  P to start paused';
+    $('marchLeadKey').textContent=u?'Auto · L':'L';
+    if (u && !fallen && live()) {
+      $('marchHint').textContent=phase==='paused'
+        ? touch?'Tap to move or attack':'Right-click to move  ·  Click a foe to attack'
+        : touch?'Tap to move or attack  ·  Pause to plan':'Click to move or attack  ·  WASD  ·  P to plan';
+      if (FO.flags.marchRally) {
+        $('marchHint').textContent=phase==='paused'
+          ? touch?'Tap ground  ·  Tap banner to queue':'Right-click to hold  ·  Space to queue'
+          : touch?'Tap ground to hold  ·  Call when Steady':'Right-click to hold  ·  Space when Steady  ·  P to plan';
+      }
+    }
+  }
   $('marchHint').dataset.prompt=$('marchHint').textContent;
   leaderStats();
+  retryHint();
+}
+function retryHint() {
+  if (!regroup || !s?.retryPlan || phase!=='ready') return;
+  const hint=$('marchHint');
+  hint.textContent=s.retryPlan!==regroup.plan(s) ? hint.dataset.prompt :
+    s.leader?'Same plan · Try new orders or timing':'Same plan · Change orders or formation';
+}
+// Keep the boss preview until deployment. Once fighting, give the
+// centre of the header to this field's single objective.
+function objectiveHud() {
+  const p=FO.objectives.active,node=$('marchObjective');
+  const playing=!!(p || FO.objectives.missed) && live();
+  const planning=p && (phase==='ready'||phase==='choice');
+  if (node.hidden===playing) node.hidden=!playing;
+  if(root.classList.contains('has-objective')!==playing)root.classList.toggle('has-objective',playing);
+  if(!p){
+    if(playing && node.dataset.state!=='missed'){
+      node.dataset.state='missed';
+      node.textContent=$('marchLive').textContent='Defeat the remaining enemies';
+    }
+    return;
+  }
+  const {kind,goal,count,limit}=p;
+  if (planning) {
+    const label={breakthrough:'Get '+goal+' allies across',stand:'Hold '+goal+'s · 2+ allies, match or beat red',
+      ambush:phase==='choice'?'Keep half alive':'Keep '+goal+' of '+p.allies.length+' alive',
+      siege:goal===1?'Destroy the catapult':'Destroy all '+goal+' catapults'}[kind];
+    const row=$('marchIntel').firstElementChild;
+    if(row){
+      row.textContent=label+' · '+limit+'s';
+      if(FO.flags.marchBonus){
+        const alt=document.createElement('span');
+        alt.className='march-alternative';
+        alt.textContent='or defeat all enemies';
+        row.append(alt);
+      }
+      $('marchLive').textContent+=' · '+label+' within '+limit+' seconds'+(FO.flags.marchBonus?' or defeat all enemies':'');
+    }
+  }
+  const left=Math.max(0,Math.ceil(limit-w.time-1e-7));
+  const ring=p.holding?'Holding':p.inside.length<2?'Need 2':'Outnumbered';
+  const progress=kind==='stand'?ring+' '+Math.floor(count+1e-7)+'/'+goal+'s':
+    kind==='breakthrough'?'Across '+count+'/'+goal:
+    kind==='ambush'?(w.time<1e-7?p.allies.length:count)+' alive · Need '+goal:'Destroyed '+count+'/'+goal;
+  const value=p.done?p.reason:progress+' · '+left+'s';
+  if(node.textContent!==value)node.textContent=value;
+  const flag=p.done|| (left<=5?'soon':kind==='stand' && p.holding?'holding':'open');
+  if(node.dataset.state!==flag){
+    node.dataset.state=flag;
+    if(playing)$('marchLive').textContent=value;
+  }
+}
+function encounterHud() {
+  const p=FO.encounters?.active,ready=phase==='ready',node=$('marchThreat');
+  const visible=!!p && live() && (!p.resolved || w.time-p.ended<2.8);
+  if (node.hidden===visible) node.hidden=!visible;
+  if (root.classList.contains('march-threat')!==visible) root.classList.toggle('march-threat',visible);
+  if (!p || !(ready || visible)) return;
+  const name=p.target.def.name,kind={flank:'Flank',rush:'Rush',volley:'Volley'}[p.kind];
+  const seconds=Math.max(1,Math.ceil(p.at-w.time-1e-7));
+  if (ready) {
+    const summary=$('marchIntel').firstElementChild;
+    if (summary) {
+      const text=kind+' → '+name+'  ·  '+p.at+'s';
+      if (summary.textContent!==text) summary.textContent=text;
+    }
+    return;
+  }
+  const state=p.resolved || (p.guarded?'safe':seconds<=4?'open':'soon');
+  const text=state==='held'?kind+' blocked  ·  Counterattack':
+    state==='broken'?(p.fell?name+' fell':kind+' disrupted'):
+    state==='hit'?kind+' hit  ·  Enemy surge':
+    (p.guarded?name+' covered':kind+' → '+name)+'  ·  '+seconds+'s';
+  if (node.textContent!==text) node.textContent=text;
+  if (node.dataset.state!==state) {
+    node.dataset.state=state;
+    $('marchLive').textContent=text;
+  }
+  const u=lead.actor;
+  if (!u?.alive || !u.banner || p.resolved || p.guarded || FO.banners.remaining(u)>0) return;
+  const touch=matchMedia('(pointer: coarse)').matches,post=lead.destination;
+  const order=post?.escort,close=FO.encounters.inReach(u),paused=phase==='paused';
+  const cue=order && post.signal?'Cover queued  ·  '+(paused?'Resume when ready':'Following '+name):
+    paused && !order?(touch?'Tap':'Click')+' the mark to plan cover':
+    !close && !order?(touch?'Tap':'Click')+' the marked ally to escort':
+    paused && order?(touch?'Tap banner':'Space')+' to queue cover':
+    seconds>4?(order?'Escorting':'In reach')+'  ·  Raise banner at 4s':
+    !close?'Closing in  ·  Raise banner by impact':
+    (touch?'Tap banner':'Space')+(paused?' to queue cover':' to cover '+name);
+  const hint=$('marchHint');
+  if (hint.textContent!==cue) hint.textContent=cue;
 }
 function leaderStats() {
   const u=lead?.actor;
@@ -864,6 +1421,9 @@ function leaderStats() {
   if (info.textContent!==stats) info.textContent=stats;
   const hint=$('marchHint'), target=lead.target;
   const label=target?.alive && u.alive ? 'Target  ·  '+target.def.name+'  ·  '+Math.ceil(target.hp)+' HP' : hint.dataset.prompt;
+  const raid=FO.encounters?.active;
+  if (raid && live() && !raid.resolved && !raid.guarded && u.alive && u.banner &&
+      !FO.banners.remaining(u)) return; // The encounter owns the hint until the call.
   if (hint.textContent!==label) hint.textContent=label;
 }
 function interfaceForPhase() {
@@ -891,11 +1451,13 @@ function interfaceForPhase() {
     }
   }
   $('marchVictory').textContent = land.boss ? 'Boss defeated' : 'Field cleared';
+  if (leaving && outcome.objective) $('marchVictory').textContent=outcome.objective;
   if (banners && leaving && s.field===6) $('marchVictory').textContent+='  ·  Veteran '+FO.banners.get(s.banner).name;
+  if (leaving && outcome.restored) $('marchVictory').textContent+='  ·  Regroup restored';
   $('marchVictory').hidden = !leaving;
   $('marchBest').textContent = 'Best  '+best;
   $('marchBest').hidden = !best;
-  $('marchNew').hidden = leaving || phase==='defeat';
+  $('marchNew').hidden = (!trial && leaving) || phase==='defeat' || phase==='routed';
   $('marchActions').hidden = !(phase==='ready' || live());
   $('marchCards').hidden = phase!=='choice' && phase!=='company';
   $('marchSelect').hidden = !roads || $('marchCards').hidden;
@@ -904,12 +1466,22 @@ function interfaceForPhase() {
   $('marchSpeed').hidden = !live();
   $('marchYield').hidden = phase!=='paused';
   $('marchYield').textContent = 'End march';
-  $('marchHint').textContent = phase==='ready' ? (s.field===1?'Blue is yours  ·  Drag to arrange  ·  One life':'Drag to arrange') : '';
+  $('marchHint').textContent = phase==='ready' ? 'Drag to arrange' : '';
   banners?.draft(s,phase,choose);
   leaderHud();
   const report=$('marchReport');
   report.hidden=!(phase==='choice' && impact && s.report && s.pick);
   if (!report.hidden) report.textContent='Last field   ·   '+name(s.crew[s.pick-1].id)+'   ·   '+s.report;
+  if (assists && phase==='choice' && s.field<=5) {
+    const trained=s.crew.filter(p=>p.steps);
+    if (!trained.length || (!partners(trained[0]).length && !trained.some(p=>cues?.pairs(trained,p).length))) {
+      report.hidden=false;
+      if(cues)report.textContent=trained.length?'Train a partner to unlock a follow-up':'Train allies to unlock assists';
+      else report.textContent=!trained.length?'Upgrade a melee and a ranged ally to unlock assists' :
+        lineOf(trained[0])==='Melee'?'Upgrade a ranged ally to follow up on '+name(trained[0].id)+'’s hits' :
+        'Upgrade a melee ally to call in '+name(trained[0].id)+'’s help';
+    }
+  }
   $('marchFight').textContent = phase==='ready' ? (field.boss?'Fight boss':'Fight') : phase==='paused' ? 'Resume' : 'Pause';
   if (banners && s.field===6 && phase==='choice') {
     const d=FO.banners.get(s.banner);
@@ -917,17 +1489,48 @@ function interfaceForPhase() {
     report.hidden=false;
   }
   $('marchFight').title = $('marchFight').textContent+(banners && live()?' (P)':' (Space)');
-  $('marchResult').hidden = phase!=='defeat';
+  $('marchResult').hidden = phase!=='defeat' && phase!=='routed';
   $('marchExit').title = 'Return to sandbox'+(phase==='defeat'?'':canSave?' · Progress saved':' · Saved for this tab');
   tip.hidden=true;
   if (phase==='company') companyCards();
   if (phase==='choice') {
+    if (simpleOffers) report.classList.toggle('march-veteran-report',s.field===6);
+    if (assists) report.dataset.recap=report.textContent;
     if (roads) promotionBar();
     offerCards();
   }
   if (phase==='defeat') result();
+  if (phase==='routed') {
+    routed();
+    if (guide) discoveries($('marchRegroup').parentNode,$('marchRegroup'));
+  }
+  if (guide) {
+    const btn=$('marchGuide');
+    btn.hidden=live() || leaving || phase==='routed' || phase==='defeat';
+    btn.querySelector('span').textContent=guide.read().known.length;
+    btn.title='Field Guide · '+guide.read().known.length+' fighters'+(guide.persistent?'':' · Saved for this tab');
+    if (phase==='choice' && s.field!==6) report.hidden=true;
+  }
+  if (trial && (phase==='routed' || phase==='defeat')) {
+    const retry=phase==='routed'?$('marchRegroup'):$('marchAgain');
+    retry.textContent='Retry practice';
+    retry.onclick=()=>location.reload();
+    if (phase==='routed') {
+      $('mg-again').textContent='Same company · Same battle';
+      $('mg-change').hidden=true;
+    } else if ($('marchRetry')) $('marchRetry').hidden=true;
+  }
   $('marchLive').textContent = 'Field '+n+' · '+land.name+' · '+({company:'Choose your company',won:'Victory',choice:'Choose one reward',passage:'Marching onward'}[phase]||phase);
   syncAudio(); counts();
+  FO.marchIntel?.update(s,phase,land);
+  const boss=FO.flags.marchScout && $('marchBoss');
+  if (boss && +boss.dataset.field>=firstRecruitField() && s.crew.length<200) {
+    boss.classList.add('march-hiring');
+    boss.title+=' · Scout upcoming recruits';
+    boss.setAttribute('aria-label',boss.title);
+  }
+  FO.marchRegroup?.update(s,phase,land);
+  orderUI?.update(s,phase);
 }
 function counts() {
   if (strategy && !banners && live() && s.pick) {
@@ -952,7 +1555,7 @@ function inspect(u) {
     tip.querySelector('span').textContent = u.def.rule || u.def.desc || '';
     if (strategy && u.team===red) {
       const role=strategy.role(u.def);
-      tip.querySelector('small').textContent=strategy.tactics[role].target;
+      tip.querySelector('small').textContent=FO.marchIntel?.threat(u.def) || strategy.tactics[role].target;
     }
     if (u.tag && u.team===blue && phase!=='company') {
       const member=s.crew.find(p=>p.uid===u.tag);
@@ -960,6 +1563,17 @@ function inspect(u) {
         if (roads) {
           tip.querySelector('small').textContent=u.maxHp+' HP';
           tip.querySelector('span').textContent=rule(member.id);
+          if (FO.flags.marchTeamwork && planning()) {
+            const speed=document.createElement('div');
+            speed.textContent=numbers(member);
+            tip.querySelector('small').textContent='Ally';
+            tip.append(speed);
+            if (assists && member.steps) {
+              const note=document.createElement('div');
+              note.textContent=assistText(member);
+              tip.append(note);
+            }
+          }
         }
         const career=document.createElement('div');
         career.textContent='Since field '+(member.joined||1)+' · '+historyLine(member);
@@ -994,13 +1608,23 @@ function camera(units,stage) {
     const pad = max(u.banner?72:45,(u.def?.r||16)*2.4+10);
     x0=min(x0,u.x-pad); x1=max(x1,u.x+pad); y0=min(y0,u.y-pad); y1=max(y1,u.y+pad);
   }
+  const goal=FO.objectives?.active;
+  if (goal && ['choice','ready','fight','paused'].includes(stage)) {
+    if(goal.kind==='stand') {
+      const pad=goal.r+38;
+      x0=min(x0,goal.x-pad); x1=max(x1,goal.x+pad);
+      y0=min(y0,goal.y-pad); y1=max(y1,goal.y+pad);
+    }
+    if(goal.kind==='breakthrough') x1=max(x1,goal.line+65);
+  }
   if (!units.length) return {...v.cam};
   const z = min(v.vw*.91/max(490,x1-x0),height/max(330,y1-y0),2.55);
   return {z,x:(x0+x1)/2-v.vw*.5/z,y:(y0+y1)/2-center/z};
 }
 function fit() {
   manual=false;
-  Object.assign(v.cam,camera(w.units,phase));
+  const units=phase==='routed' ? w.units.concat(s.rout.graves||[]) : w.units;
+  Object.assign(v.cam,camera(units,phase));
 }
 function frameAction(dt) {
   if (manual || pointer || reduced.matches && phase!=='won') return;
@@ -1013,6 +1637,13 @@ function frameAction(dt) {
     const r = (u.def?.r||16)*2;
     x = max(u.x+r-(v.vw-18)/z,min(x,u.x-r-18/z));
     y = max(u.y+r-(v.vh-76)/z,min(y,u.y-r-64/z));
+  }
+  if (FO.objectives?.active && phase==='fight') {
+    const a=FO.objectives.active;
+    if(a.kind==='stand'||a.kind==='breakthrough') {
+      x=max(x,(a.kind==='stand'?a.x+a.r+30:a.line+45)-v.vw/z);
+      if(a.kind==='stand')y=max(a.y+a.r+40-(v.vh-90)/z,min(y,a.y-a.r-40-75/z));
+    }
   }
   const k=phase==='won'?min(1,dt*10):min(1,dt*6);
   cam.x+=(x-cam.x)*k; cam.y+=(y-cam.y)*k; cam.z+=(z-cam.z)*k;
@@ -1041,6 +1672,8 @@ function frame(dt) {
   } else if (phase==='won') {
     w.time+=dt; FO.updateFx(dt); frameAction(dt);
     if (elapsed>=.68) advance();
+  } else if (phase==='routed' && elapsed<3) {
+    FO.updateFx(dt);
   } else if (planning()) w.time += dt;
   pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,ink.width,ink.height);
   if (phase==='passage') {
@@ -1058,12 +1691,15 @@ function frame(dt) {
     }
     deploy();
   }
+  if (FO.encounters && (live() || phase==='ready')) encounterHud();
+  if (FO.objectives && live()) objectiveHud();
   FO.render(v); FO.glfx?.frame(v);
   highlight();
 }
 function highlight() {
   const cam=v.cam,px=cam.z*v.dpr;
   pen.setTransform(px,0,0,px,-cam.x*px,-cam.y*px);
+  if (phase==='routed') {regroup.mark(pen,s,elapsed);return;}
   pen.lineWidth=2/cam.z;
   if (pointer?.drag && pointer.u) {
     pen.fillStyle='#24406442';pen.fillRect(0,0,690,880);
@@ -1109,7 +1745,33 @@ function highlight() {
     }
     pen.restore();
   }
+  // Only show possible partners while the player is inspecting a fighter.
+  // The ring breaks into dashes for someone who would need to move closer.
   const u = marked || subject;
+  if (assists && (phase==='choice'||phase==='ready') && !orderUI?.active) {
+    const card=preview || (u?.tag && s.crew[u.tag-1]);
+    if (card?.steps) {
+      pen.save();
+      const build=FO.marchBuilds&&cues?.preview(s.crew,card);
+      const links=build?.move?[build]:cues?.pairs(s.crew,card);
+      const trio=cues?.chain(s.crew,card);
+      const choices=trio?trio.team.filter(q=>q.uid!==card.uid):
+        links?.length?[...new Set(links.map(o=>o.ally).filter(Boolean))]:partners(card);
+      for (const ally of choices) {
+        const a=liveMember(ally.uid);
+        if (!a) continue;
+        const pivot=trio?.team[1]||card;
+        const from=ally.uid===pivot.uid?card:pivot;
+        const near=hypot(a.x-from.x,a.y-from.y)<=assists.range;
+        pen.setLineDash(near?[]:[4/cam.z,4/cam.z]);
+        pen.strokeStyle='#94f6cf';
+        pen.beginPath();
+        pen.ellipse(a.x,a.y+a.def.r*.83,a.def.r+6,a.def.r*.59+2,0,0,2*Math.PI);
+        pen.stroke();
+      }
+      pen.restore();
+    }
+  }
   if (u?.alive || marked) {
     const r = u.def?.r || FO.units[u.id].r;
     const color = pointer?.invalid ? '#ff8e75' : marked?'#ffe0a3':'#abecff';
@@ -1126,8 +1788,13 @@ function highlight() {
     pen.fillStyle='#75e4fa60';pen.beginPath();pen.ellipse(x,y,9,3,0,0,Math.PI*2);pen.fill();
     pen.fillStyle='#d4ffff';pen.fillRect(x-1,y-13+alt,2,10);pen.fillRect(x-4,y-9+alt,8,2);
   }
+  if (commander && phase==='paused') banners?.drawPlan(pen,cam.z);
+  if(live() || phase==='won'){cues?.draw(pen,cam.z,reduced.matches);FO.buildCues?.draw(pen,cam.z,reduced.matches);}
+  FO.objectiveFx?.draw(pen,cam.z,reduced.matches,FO.objectives?.active,phase);
+  if (phase==='ready' || live()) FO.encounterFx?.draw(pen,cam.z,reduced.matches,FO.encounters?.active,phase);
   lead?.draw(pen,v,reduced.matches);
-  inspect(lead?.actor?.alive && phase==='fight' ? null : subject);
+  orderUI?.draw(pen,v,phase,subject);
+  inspect(orderUI?.active || (lead?.actor?.alive && (phase==='fight' || commander && live())) ? null : subject);
 }
 
 const point = e => {
@@ -1150,12 +1817,33 @@ function reposition(u,p) {
   const {x,y}=worldPoint(p);
   if (!member || !fits(member.id,x,y,member)) return false;
   Object.assign(member,{x,y});u.x=x;u.y=y; w.rebuildGrid();s.formed=true;
+  FO.encounters?.preview(s,w.units);
   return true;
 }
+function issue(unit,e) {
+  if (!live() || !lead?.command(unit,worldPoint(point(e)))) return false;
+  focus=hover=null;
+  if (commander && phase==='paused') {
+    leaderStats();
+    banners.update();
+  }
+  return true;
+}
+// A precise ground order, even inside a crowd. Keep native context menus
+// everywhere else, including when control has returned to the company.
+if (commander) root.addEventListener('contextmenu',e=>{
+  if (e.button===2 && (e.target===root || e.target===ink) && issue(null,e)) e.preventDefault();
+});
 root.addEventListener('pointerdown',e=>{
   if (scouting && !e.target.closest('#marchRoute,#marchScout')) scout(null);
   if (e.target!==root && e.target!==ink || e.button!==0 || pointer || !(planning()||live())) return;
-  const p=point(e),u=(live() && lead?.actor?.alive && nearest(p,true)) || nearest(p);
+  const p=point(e),guard=live() && lead?.actor?.alive && FO.encounters?.active;
+  // Keep the marked ally clickable even with an enemy overlapping it.
+  const spot=worldPoint(p),t=guard?.target;
+  const escort=t && !guard.resolved && !guard.guarded &&
+    (FO.encounterFx?.onMark(p,v.cam,t) ||
+      hypot(spot.x-t.x,spot.y-t.y+t.def.r*.36)<max(t.def.r*1.6,18/v.cam.z));
+  const u=escort?t:(live() && lead?.actor?.alive && nearest(p,true)) || nearest(p);
   root.setPointerCapture(e.pointerId);
   pointer={id:e.pointerId,start:p,unit:u,u:phase==='ready' && u?.team===blue ? u : null,cam:{...v.cam}};
   hover = null; changed = null;
@@ -1181,10 +1869,14 @@ function release(e) {
   if (!pointer || pointer.id!==e.pointerId) return;
   if (pointer.drag && pointer.u) {
     save(s);FO.audio.play('place');focus=null;
+    if (orderUI?.active) orderUI.refresh();
   } else if (!pointer.drag && e.type==='pointerup') {
-    if (live() && lead?.command(pointer.unit,worldPoint(point(e)))) {
+    if (phase==='ready' && orderUI?.active) {
+      orderUI.assign(pointer.unit);
       focus=hover=null;
-    } else if (roads && phase==='choice' && pointer.unit?.tag && pool.some(o=>o.uid===pointer.unit.tag)) {
+    } else if (issue(pointer.unit,e)) {
+      // Leader commands take priority over inspecting a fighter.
+    } else if (!guide && roads && phase==='choice' && pointer.unit?.tag && pool.some(o=>o.uid===pointer.unit.tag)) {
       selectMember(pointer.unit.tag);
     } else if (phase==='ready' && (banners || lead?.actor) && lead.eligible(pointer.unit)) {
       appoint(pointer.unit);
@@ -1207,6 +1899,7 @@ root.addEventListener('wheel',e=>{
   cam.x=a.x-p.x/cam.z;cam.y=a.y-p.y/cam.z;
 },{passive:false});
 function primary() {
+  if (phase==='ready' && orderUI?.pending) return;
   if (phase==='ready') fight();
   else if (live()) pause();
   else skip();
@@ -1229,11 +1922,19 @@ $('marchYield').onclick = ()=>{
   save(null);mode('defeat');
 };
 window.addEventListener('keydown',e=>{
-  if (!editor || restart.open || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!editor || restart.open || $('fieldGuide')?.open || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (phase==='routed' && e.key!=='Escape') return;
   const k=e.key.toLowerCase();
   if (e.repeat) { if (k===' ') e.preventDefault(); return; }
-  if (phase==='banner' && banners.key(k)) { /* preview or raise */ }
-  else if (k===' ' && banners && phase==='fight') useBanner();
+  if (phase==='ready' && orderUI?.key(k)) { /* deployment orders */ }
+  else if (phase==='banner' && banners.key(k)) { /* preview or raise */ }
+  else if (k===' ' && banners && (phase==='fight' || commander && phase==='paused')) useBanner();
+  else if (k==='p' && FO.flags.marchRally && phase==='ready') {
+    // Keep all normal deployment checks and allow an opening order
+    // without racing the first simulation frame.
+    primary();
+    if (phase==='fight') pause();
+  }
   else if (k==='p' && banners && live()) pause();
   else if (k===' ') primary();
   else if (k==='1'||k==='2'||k==='3'||k==='4') choose(+k-1);
@@ -1254,6 +1955,7 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();
 });
 document.addEventListener('visibilitychange',()=>{if (document.hidden && editor && phase==='fight') pause();});
-if (!missingStandards) load();
+if (trial) saved=structuredClone(trial);
+else if (!missingStandards) load();
 FO.march = {enter,exit,frame,get active(){return !!editor;},get state(){return s;},get phase(){return phase;}};
 })(window.FO);

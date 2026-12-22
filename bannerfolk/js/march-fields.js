@@ -286,7 +286,7 @@ const spacing = {
   charge:[78,67,21], wings:[62,72,12], battery:[92,72,0],
   pack:[40,29,5], guard:[56,53,10], wall:[42,32,0]
 };
-function deploy(ranks,flip,shape) {
+function deploy(ranks,flip,shape,breakAfter) {
   const foes=[];
   const [gap,spread,trail]=spacing[shape];
   let x=782, edge=700;
@@ -302,7 +302,7 @@ function deploy(ranks,flip,shape) {
       foes.push({id,x:x+lag,y:440+(off*pitch+wing)*flip});
       edge=Math.max(edge,x+lag+radius);
     });
-    x+=gap;
+    x+=gap+(breakAfter?.[index]||0);
   }
   return foes;
 }
@@ -356,7 +356,31 @@ const bannerEscort=[
   ['ninja ninja','harpy_roc','viking viking','pikeman knight'],
   ['boar','','boar_warthog','lancer']
 ];
-function route(field, seed=0) {
+
+// Keep the threats shown by the scout. Break up the opening collision
+// where successive ranks used to arrive together, without modifying a
+// creature's damage or health. Late veterans still arrive as usual.
+function paceRanks(name,ranks) {
+  switch (name) {
+    case 'The Mire': ranks[0]='lizard lizard lizard lizard'; break;
+    case 'The Stomper':
+      ranks[1]='gob_glue gob_glue gob_glue';
+      ranks[2]='firearcher archer';
+      ranks.length=3;
+      break;
+    case 'The Pride': ranks.length=2; break;
+    case 'The Ossuary': ranks[3]='vamp_drinker'; break;
+    case 'Frost Teeth': ranks[1]='viking viking_berserker viking viking'; break;
+  }
+}
+// A gap after a rank moves all following ranks, including veteran escorts.
+const delayedRanks={
+  'Ivory Pass':{1:132},
+  'The Long Winter':{2:68},
+  'The Pride':{0:50}
+};
+function route(field, seed=0, profile) {
+  if(profile && FO.discoveryFields)return FO.discoveryFields.route(field,seed,profile);
   const chapter=Math.floor((field-1)/5), i=(field-1)%5;
   let [name,scene,...ranks]=bossFor(chapter,seed);
   if (i!==4) {
@@ -384,6 +408,7 @@ function route(field, seed=0) {
       if (scene===2) ranks.pop();
     }
   }
+  if (FO.flags.marchBalance) paceRanks(name,ranks);
   if (camp && chapter>=2 && chapter<=4) {
     // These companies arrive with their own veterans. Introduce the
     // regional reinforcements one at a time before the full late ranks.
@@ -397,7 +422,20 @@ function route(field, seed=0) {
     if (n) ranks.push(escorts[scene].slice(0,n).join(' '));
   }
   const flip=mix(seed ^ Math.imul(field,0x13579bdf))&1 ? 1 : -1;
-  return {name,scene,boss:i===4,foes:camp ? deploy(ranks,flip,camp[0]) : formation(ranks,flip)};
+  const delay=FO.flags.marchBalance && chapter<5 && delayedRanks[name];
+  const foes=camp ? deploy(ranks,flip,camp[0],delay) : formation(ranks,flip);
+  if (FO.objectives && field>1 && i!==4) {
+    const deck=order(4,seed ^ Math.imul(chapter+1,0x23e1a481));
+    const objective=['breakthrough','ambush','siege','stand'][deck[i]];
+    FO.objectives.deploy(objective,foes,chapter,flip);
+    return {name,scene,boss:false,foes,objective};
+  }
+  if (FO.flags.marchEncounters && i!==4 && field>1) {
+    const room=Math.max(0,Math.min(100,...foes.map(a=>1390-a.x-FO.units[a.id].r)));
+    for (const a of foes) a.x+=room;
+    return {name,scene,boss:false,foes,shape:camp?.[0]};
+  }
+  return {name,scene,boss:i===4,foes};
 }
 
 FO.marchFields = {make, route};

@@ -29,7 +29,11 @@ const ranks = [[638,404],[629,487],[556,352],[522,433],[549,517]];
 function member(id,x,y,uid,joined) {
   return {id,x,y,uid,joined,kills:0,returns:0,steps:0};
 }
-function starts(seed) {
+function formation(ids) {
+  return ids.map((id,i)=>member(id,...ranks[i],i+1,1));
+}
+function starts(seed,profile) {
+  if (profile && FO.discoveryCompany) return FO.discoveryCompany.starts(seed,profile);
   const take = draw(seed ^ 0xb9764);
   const pool = formations.filter(f=>f[2].split(' ').every(id=>FO.units[id]?.tree));
   const choices = [];
@@ -37,7 +41,7 @@ function starts(seed) {
     const f=take(pool);
     pool.splice(pool.indexOf(f),1);
     const [name,style,ids]=f;
-    choices.push({name,style,crew:ids.split(' ').map((id,i)=>member(id,...ranks[i],i+1,1))});
+    choices.push({name,style,crew:formation(ids.split(' '))});
   }
   return choices;
 }
@@ -50,6 +54,7 @@ const roles = [
   'archer crossbow firewizard frostwizard snowman wizard witch',
   'medic necromancer bearer banshee dryad alchemist skunk'
 ].map(row=>row.split(' ').filter(id=>!banners || id!=='bearer'));
+const heavy=[['golem','troll'],['minotaur','valkyrie'],['catapult'],[]];
 function fits(crew,id,x,y,except) {
   const r=FO.units[id].r;
   return x>=100+r && x<=690-r && y>=90+r && y<=790-r &&
@@ -68,13 +73,13 @@ function place(crew,id,prior) {
   return spot;
 }
 function options(s,field) {
-  const take=draw(s.seed+7919*s.field), cards=[];
   const strategy=FO.marchStrategy;
   let ups=[];
   for (const p of s.crew) for (const id of FO.treeChildren(p.id)) {
     const spot=place(s.crew,id,p);
     if (spot) ups.push({uid:p.uid,id,...spot,steps:(p.steps||0)+1});
   }
+  if (s.discovery && FO.discoveryCompany) return FO.discoveryCompany.options(s,ups,field);
   if (strategy) {
     // Last pick can keep developing. Rotate the other place(s) through
     // the company, leaving every branch of a drawn fighter open.
@@ -85,16 +90,56 @@ function options(s,field) {
       const uid=owners[(start+i)%owners.length];
       if (!slots.includes(uid)) slots.push(uid);
     }
+    // Keep the last pick available. Where possible let the other slot
+    // train the opposite line, without changing the number of rewards.
+    if (FO.marchAssists && slots.length===2) {
+      const back=uid=>!!FO.units[s.crew[uid-1].id].attack.range;
+      if(back(slots[0])===back(slots[1])) {
+        for(let i=0;i<owners.length;i++){
+          const uid=owners[(start+i)%owners.length];
+          if(back(uid)!==back(slots[0])){slots[1]=uid;break;}
+        }
+      }
+    }
     ups=slots.flatMap(uid=>ups.filter(o=>o.uid===uid));
   }
+  if (!FO.flags.marchScout) return drawHires(s,field,ups).concat(ups);
+  const cards=[];
+  if (s.crew.length<200) for (const {id,role} of stop(s.seed,s.field)) {
+    const spot=place(s.crew,id);
+    if (spot) cards.push({id,role,...spot,steps:0});
+  }
+  return cards.concat(ups);
+}
+// The route fixes recruits before the company is picked. Use the usual
+// role rotation and recent-offer rules without a preference for unowned
+// fighters. Neither promotion draws nor Regroup can change the schedule.
+let roadSeed, stops, recent;
+function hires(seed,n) {
+  return stop(seed,n).map(o=>o.id);
+}
+function stop(seed,n) {
+  if (!FO.flags.marchScout || !Number.isSafeInteger(n) || n<2) return [];
+  if (roadSeed!==seed || !stops) {
+    roadSeed=seed;
+    stops=[[],[]];
+    recent=[];
+  }
+  while (stops.length<=n) {
+    const field=stops.length;
+    const hand=drawHires({crew:[],seed,field,history:recent});
+    stops.push(hand);
+    recent=recent.concat(hand.map(o=>o.id)).slice(-14);
+  }
+  return stops[n];
+}
+function drawHires(s,field,ups) {
+  const strategy=FO.marchStrategy;
+  const take=draw(s.seed+7919*s.field), cards=[];
   const history=s.history || [];
   const roster=new Set(s.crew.map(p=>p.id));
   const groups=roles.map(a=>a.slice());
-  if (s.field>=4) {
-    groups[0].push('golem','troll');
-    groups[1].push('minotaur','valkyrie');
-    groups[2].push('catapult');
-  }
+  if (s.field>=4) heavy.forEach((ids,i)=>groups[i].push(...ids));
   const available=groups.flatMap((ids,role)=>ids.filter(id=>FO.units[id]?.tree && FO.treeChildren(id).length)
     .map(id=>({id,role,spot:place(s.crew,id)})).filter(o=>o.spot));
   function hire(pool) {
@@ -133,10 +178,11 @@ function options(s,field) {
       hire(available.filter(o=>o.id!==cards[0]?.id));
     }
   }
-  return cards.concat(ups);
+  return cards;
 }
 // Only the old roads show a suggested promotion alongside the two hires.
 function featured(s,field,pool) {
+  if (s.discovery && FO.discoveryCompany) return pool;
   const hires=pool.filter(o=>!o.uid);
   const ups=pool.filter(o=>o.uid);
   if (FO.marchStrategy) return hires.length ? hires : ups.filter(o=>o.uid===ups[0].uid);
@@ -204,6 +250,10 @@ const adjustments={
   'ninja.B':[1.2,1.12], 'catapult.B':[1.15,1.15]
 };
 function stats(p) {
+  const normal=baseStats(p);
+  return FO.marchTradeoffs?FO.marchTradeoffs.adjust(p,normal):normal;
+}
+function baseStats(p) {
   const {base,branch}=FO.units[p.id].tree, steps=p.steps||0;
   if (!steps && p.joined===1) return budget(p);
   const line=base+'.'+branch;
@@ -214,7 +264,22 @@ function stats(p) {
   hp=round(hp*life*(steps?1.08:1));
   if (steps) power*=1.06;
   if (line==='skunk.A') hp+=125*steps;
-  return {hp,power:round(power*hit*100)/100};
+  power=round(power*hit*100)/100;
+  if (FO.marchOpenings && steps) ({hp,power}=FO.marchOpenings.balance(p,hp,power));
+  // Preserve the value of investing in a specialist through an expensive
+  // branch. Only compare like attacks; some promotions change jobs.
+  if (FO.flags.marchTeamwork && steps && FO.units[p.id].tree.from) {
+    const prev={id:FO.units[p.id].tree.from,joined:p.joined,steps:steps-1};
+    const before=baseStats(prev), a=attack(prev), b=attack(p);
+    // Keep the first promotion substantial. Later forms gain their
+    // signature skills without also replacing a whole second body.
+    if (FO.marchAssists && steps>=2) hp=min(hp,round(before.hp*(b.range?1.25:1.17)));
+    if (a.type===b.type && a.dmg && b.dmg && a.cd && b.cd) {
+      const floor=before.power*a.dmg*b.cd/(a.cd*b.dmg);
+      power=max(power,Math.ceil(floor*115)/100);
+    }
+  }
+  return {hp,power};
 }
 function attack(p) {
   const d=FO.units[p.id],a=d.attack;
@@ -244,7 +309,9 @@ function train(u,p) {
   const marchLine=base==='shielder'||base==='pikeman'||(base==='knight'&&branch!=='A');
   const revise=base==='witch' || (base==='bearer'&&branch==='B');
   if (hp!==u.def.hp || power!==1 || marchLine || revise) {
-    u.def={...u.def,hp,attack:attack(p),marchPower:power,marchLine};
+    // Training can cross the tank threshold. A prior fight using the
+    // original unit must not decide the trained copy's role on a retry.
+    u.def={...u.def,_role:null,hp,attack:attack(p),marchPower:power,marchLine};
     if (revise) {
       u.def.traits=traits(u.def,p.steps);
       u.def._ready=false;
@@ -270,9 +337,27 @@ function equip(s,units,id=s.banner) {
 function fight(s) {
   return FO.startBattle(battleSeed(s),units=>{
     for (const u of units) if (u.tag) train(u,s.crew[u.tag-1]);
+    if (banners && FO.flags.marchTeamwork) {
+      // Adding a sixth ally must not send every enemy around the opposite
+      // flank, or roll a new cooldown and aim for every other fighter.
+      const seed=battleSeed(s);
+      let red=0;
+      for (const u of units) {
+        const slot=u.tag || ++red;
+        u.marchSlot=slot;
+        u.marchRoll=FO.battleStream(mix(seed^Math.imul(slot,0x9e3779b9)^u.team));
+        u.cd=(.35+.3*u.marchRoll())*u.def.attack.cd;
+      }
+    }
+    FO.marchAssists?.prepare(s,units);
+    FO.marchOpenings?.prepare(units);
+    FO.marchBuilds?.prepare(s,units);
     if (banners) equip(s,units);
     else FO.marchStrategy?.prepare(units,s.pick);
+    if (FO.flags.marchOrders) FO.marchOrders.prepare(s,units);
+    FO.encounters?.prepare(s,units);
+    FO.objectives?.prepare(s,units);
   });
 }
-FO.marchCompany={starts,options,featured,apply,stats,attack,train,battleSeed,fight,fits,place,equip};
+FO.marchCompany={roles,heavy,formation,starts,hires,options,featured,apply,stats,attack,train,battleSeed,fight,fits,place,equip};
 })(window.FO);
