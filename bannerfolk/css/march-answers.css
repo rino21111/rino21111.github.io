@@ -41,3 +41,38 @@
 }
 #march .march-answer {white-space:nowrap}
 @media(max-height:480px) {#march .march-answer.medal span {display:none}}
+/* One line per card: the counter or the medal, and the partner who joins in.
+   Details opens the rest, a row for each note. */
+#march .march-key {grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+#march .march-key:empty {display:none}
+#march .march-key .march-answer {flex:1 1 auto}
+#march .march-key .march-assist {flex:none;border:0;padding:0;min-height:0;flex-wrap:nowrap;white-space:nowrap}
+#march .march-short,#march .march-from {display:none}
+#march .march-from {font:600 12px/1.2 var(--body);color:#aab6c0;white-space:nowrap}
+#march.offer-details .march-key .march-assist .march-short {display:none}
+#march.offer-details .march-key {flex-direction:column;align-items:stretch}
+#march.offer-details .march-key .march-assist {flex-wrap:wrap;white-space:normal}
+#march.march-answers:not(.offer-details) #marchCards .march-choice .march-copy {display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
+#march.march-answers:not(.offer-details) #marchCards .march-choice .march-copy strong {padding-right:0}
+#march:not(.offer-details) .march-from {margin-right:22px}
+#march.march-answers:not(.offer-details) #marchCards .march-choice .march-copy>span {flex:0 0 100%}
+#march.march-answers:not(.offer-details) #marchCards .march-choice .march-copy small,
+#march:not(.offer-details) .march-key :is(.march-more,.march-long) {display:none}
+#march:not(.offer-details) :is(.march-from,.march-key .march-short) {display:block}
+#march:not(.offer-details) .march-key.full .march-answer.medal span {display:none}
+#march:not(.offer-details) .march-key.full .medal~.boss :is(span,i) {display:none}
+#march:not(.offer-details) .march-key.full .medal~.boss {flex:none}
+#march .march-answer i {font-style:normal}
+@media(max-width:1080px),(max-height:540px) {#march:not(.offer-details) .march-from {margin-right:0}}
+@media(max-width:600px) {
+  /* Medal, boss and partner on one line: the partner's face is enough. */
+  #march:not(.offer-details) .march-key.three .march-short {display:none}
+  #march.march-answers:not(.offer-details) #marchCards .march-choice {gap:4px 10px;padding:6px 8px;min-height:0}
+  #march.march-answers:not(.offer-details) .march-choice .march-portrait {width:48px;height:48px}
+  #march.march-answers:not(.offer-details) .march-choice .march-copy>span {line-height:1.25}
+}
+@media(min-width:601px) and (max-width:900px) {
+  #march:not(.offer-details) .march-key .march-answer {flex-wrap:wrap;gap:1px 5px;padding-inline:5px;max-width:100%;font-size:11.5px}
+  #march:not(.offer-details) .march-key .march-answer em {font-size:11px}
+  #march:not(.offer-details) .march-key .march-answer.medal span {display:none}
+}
