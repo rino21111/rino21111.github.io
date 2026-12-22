@@ -16,6 +16,23 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="css/windmill.svg">
+<script>
+// One lost stylesheet leaves a whole screen in pieces for as long as the page
+// is open. Ask again, at a new address so a remembered failure can't answer.
+// The replacement takes the lost sheet's place, so the order of rules holds.
+addEventListener('error',e=>{
+  const lost=e.target;
+  if(lost?.tagName!=='LINK'||lost.rel!=='stylesheet')return;
+  const n=+(lost.dataset.retry||0)+1;
+  if(n>6)return;
+  setTimeout(()=>{
+    const link=lost.cloneNode(),to=new URL(lost.href);
+    to.searchParams.set('retry',n+'-'+Date.now());
+    link.href=to.href;link.dataset.retry=n;
+    lost.replaceWith(link);
+  },n===1?0:400*2**(n-2));
+},true);
+</script>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/fine.css?v=9d19c6ae">
 <link rel="stylesheet" href="css/march.css?v=8b84bd9c">
