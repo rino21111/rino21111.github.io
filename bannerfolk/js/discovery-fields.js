@@ -20,6 +20,10 @@ const native=[
 ].map(s=>s.split(' ').filter(id=>U[id]));
 const common=['knight shielder archer viking','goblin peasant archer','pikeman viking crossbow','knight shielder pikeman medic'].map(s=>s.split(' '));
 const visitors=[...new Set(native.flat())];
+// The longer the journey, the more of the regional wildlife can turn up.
+// Noncombatants and gimmick units stay in the Sandbox.
+const settled=14;
+const wildlife=()=>FO.unitList.filter(u=>u.tree?.tier===0 && u.ai==='fighter' && (u.category==='beasts'||u.category==='myths')).map(u=>u.id);
 // Keep achievement recruits as satisfying alternatives to a later sighting.
 const later=new Set(['necromancer','ninja','harpy','frostwizard']);
 const bosses=[
@@ -88,16 +92,12 @@ function stranger(profile,scene,field,total,rand) {
   const {roles,heavy}=FO.marchCompany;
   const recruits=new Set(roles.flat().concat(heavy.flat()));
   const pool=new Set([...visitors,...recruits]);
-  // The longer the journey, the more of the regional wildlife can turn
-  // up. Keep noncombatants and gimmick units in Sandbox.
-  if(profile.battles>=14)for(const u of FO.unitList){
-    if(u.tree?.tier===0 && u.ai==='fighter' && (u.category==='beasts'||u.category==='myths'))pool.add(u.id);
-  }
+  if(profile.battles>=settled)for(const id of wildlife())pool.add(id);
   for(const id of profile.known){
     if(U[id]?.tree)for(const child of FO.treeChildren(id))pool.add(child);
   }
   const fresh=[...pool].filter(id=>U[id]&&!U[id].hidden&&!profile.known.includes(id)&&!chiefIds.has(id)
-    && worth(id)<=total*.60 && (!later.has(id)||(profile.battles||0)>=14)
+    && worth(id)<=total*.60 && (!later.has(id)||(profile.battles||0)>=settled)
     && (!['minotaur','troll','golem','valkyrie'].includes(id)||field>=4));
   return weighted(fresh,rand,id=>{
     let w=localTo(scene,id)?5:1;
@@ -241,5 +241,22 @@ function bossField(field,seed,profile,id){
   if(!leader||field%5||worth(id)>budget(field)*.82)throw Error('Invalid boss field');
   return route(field,seed,profile,leader);
 }
-FO.discoveryFields={route,budget,commandCost,bossField,chiefs:[...chiefIds]};
+// Everyone a game can show you: the armies, the hires, the bosses, the feats'
+// fighters, and all that any of them can be upgraded to. The Field Guide's total.
+let everyone;
+function fighters(){
+  if(everyone)return everyone;
+  const {roles,heavy}=FO.marchCompany;
+  const found=new Set([...FO.discovery.base,...FO.discovery.feats.map(f=>f.unit),...common.flat(),...visitors,
+    ...chiefIds,...roles.flat(),...heavy.flat(),...wildlife()]);
+  for(const id of found)for(const next of FO.treeChildren(id))found.add(next);    // a Set visits what is added on the way
+  return everyone=[...found].filter(id=>U[id]&&!U[id].hidden);
+}
+// Where to look for one: its own lands, and how many battles before it turns up.
+function haunts(id){
+  const {roles,heavy}=FO.marchCompany;
+  const early=visitors.includes(id)||roles.flat().includes(id)||heavy.flat().includes(id);
+  return {lands:native.flatMap((ids,i)=>ids.includes(id)?[i]:[]),after:!early||later.has(id)?settled:0};
+}
+FO.discoveryFields={route,budget,commandCost,bossField,fighters,haunts,chiefs:[...chiefIds]};
 })(window.FO);

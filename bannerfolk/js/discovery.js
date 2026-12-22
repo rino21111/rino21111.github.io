@@ -39,6 +39,8 @@ const bannerStep=4;
 function nextBanner(p){
   return banners(p).length===FO.banners.list.length?0:bannerStep-(p.known.length-base.length)%bannerStep;
 }
+// How many more fighters to meet before the banner in this place on the list.
+const bannerNeeds=(p,i)=>Math.max(0,(i-1)*bannerStep-(p.known.length-base.length));
 function banners(p){
   const n=2+Math.floor((p.known.length-base.length)/bannerStep);
   return FO.banners.list.slice(0,n).map(b=>b.id);
@@ -177,7 +179,7 @@ FO.on('end',r=>{
   publish();
 });
 FO.on('reset',()=>{active=null;});
-FO.discovery={base,feats,clean,snapshot,validSnapshot,banners,nextBanner,paceLead,enter,begin,read:()=>journal,
+FO.discovery={base,feats,clean,snapshot,validSnapshot,banners,nextBanner,bannerNeeds,paceLead,enter,begin,read:()=>journal,
   full:()=>journal.full, setFull(v){reconcile();journal.full=!!v;publish();},
   visible:id=>journal.full||journal.known.includes(id),
   onChange(fn){listeners.add(fn);return ()=>listeners.delete(fn);},

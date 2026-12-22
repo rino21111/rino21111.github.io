@@ -61,9 +61,8 @@ function draw() {
   $('homeGo').querySelector('span').textContent=going?'Field '+game.field+' · '+game.name:'';
   $('homeNew').querySelector('span').textContent=game.best?'Best '+game.best:'';
   for (const b of nav.children) {b.classList.toggle('hm-main',b===main);b.removeAttribute('style');}
-  const met=FO.guide && FO.discovery?.read().known.length;
   $('homeGuide').hidden=!FO.guide;
-  if (met) $('homeGuide').querySelector('span').textContent=met+' fighters';
+  if (FO.guide) $('homeGuide').querySelector('span').textContent=FO.guide.tally().join(' of ')+' fighters';
   const show={...cast,...Object.fromEntries(Object.entries(game).filter(([k,x])=>x!=null && k in cast))};
   // The strongest of a long company come forward.
   show.crew=[...show.crew].map(id=>FO.units[id]).filter(Boolean).sort((a,b)=>going?b.cost-a.cost:0).map(d=>d.id);
