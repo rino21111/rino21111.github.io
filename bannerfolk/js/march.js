@@ -856,12 +856,15 @@ function answerBadge(o) {
   note.className='march-answer'+(a.now?' now':'');
   note.style.setProperty('--mark',a.color);
   call.textContent='Counters';
-  note.append(call,a.now?a.target+' ×'+a.count:calls[a.id]);
+  const what=document.createElement('span');
+  what.textContent=a.now?a.target+' ×'+a.count:calls[a.id];
+  note.append(call,what);
   const span=document.createElement('em'),gate=s.field+4-(s.field-1)%5;
   // A promotion that will meet the boss at the end of the road says so.
   const boss=!a.now && answers.mark(battlefield(gate,s.seed,s.discovery)).id===a.id;
   if (boss) note.classList.add('boss');
-  span.textContent=boss?'For the boss':lasts(a.until);
+  if (boss) span.innerHTML='<i>For the </i>boss';
+  else span.textContent=lasts(a.until);
   note.append(span);
   note.title=a.label+': '+a.rule.toLowerCase()+(a.until===Infinity?', every fight from now on.':a.until>=s.field?', through field '+a.until+'. Promote again to keep it longer.':', this fight only. Promote to keep it.');
   return note;
@@ -1191,7 +1194,22 @@ const fieldRules={
   mino_bull:'Charge across open ground for a 2.5× opening hit',
   mino_keeper:'Raise walls to hit 50% harder and take 40% less damage',
   mino_gorer:'Throw enemies onto their allies',
-  mino_axe:'Cleave the front line. Double vs knocked-down foes.'
+  mino_axe:'Cleave the front line. Double vs knocked-down foes.',
+  // Longer in the Field Guide. Two lines on a phone card.
+  monkey_mandrill:'Panic nearby living foes. Double vs the frightened.',
+  cub_sabre:'Pin foes and make them bleed. Pierce armour of the held for 50% more.',
+  skunk_honey:'Survive the first lethal hit. Double damage with no friend near.',
+  imp:'Burn whoever it bites. The fire jumps to foes beside them.',
+  bomber_tunnel:'Dig under walls and lines, then come up bomb first',
+  grenadier_shrapnel:'Bombs make the living bleed. Triple vs flyers.',
+  golem_lodestone:'Draw in arrows and bolts. Yank nearby foes in metal.',
+  gargoyle:'Ignored until a foe comes close. The first blow is double.',
+  garg_vigil:'Asleep, shield nearby friends from fire, poison and hexes',
+  dragon:'Fly over walls and lines, and leave the ground burning',
+  drg_blizzard:'Bring a blizzard that chills foes and blinds shooters',
+  drg_storm:'Soak foes below. Lightning hits the wet for 50% more.',
+  drg_thunder:'Strike the biggest foe with a bolt and knock down those beside it',
+  drg_gilder:'Turn three foes to gold. They can’t move, and pay double.'
 };
 function offerGain(o,prior) {
   const current={...o,joined:prior?.joined??s.field,medals:prior?.medals};
@@ -1233,6 +1251,32 @@ function showTrade(btn,gain,card,prior){
   hit.textContent=amount+' '+type;
   gain.replaceChildren(life);
   if(amount)gain.append(' · ',hit,' / '+round(a.cd*100)/100+'s');
+}
+// The card's one line: the counter or the medal, then the partner who joins in.
+// The rest waits behind Details, where every note has a row of its own.
+function keyLine(o,bet,mark,team) {
+  const row=document.createElement('div');
+  row.className='march-key';
+  const later=mark && !mark.classList.contains('now'), boss=later && mark.classList.contains('boss');
+  const special=team && cues?.preview(s.crew,o);
+  const joined=team && !special?.pending && !team.classList.contains('waiting') || special?.lost;
+  // A counter for later fields, or a partner still to train, only fills an empty line.
+  if (later && (bet || joined) && !boss) mark.classList.add('march-more');
+  if (team && !joined && (bet || mark)) team.classList.add('march-more');
+  if (joined && !special?.team) {
+    const long=document.createElement('span'),short=document.createElement('span');
+    const pics=[...team.children].filter(e=>e.tagName==='IMG');
+    long.className='march-long';
+    short.className='march-short';
+    long.append(...[...team.childNodes].filter(e=>!pics.includes(e)));
+    short.textContent=special?.lost||special?.move?special.link.split(/ with | · /)[0]:special?'Follow-up':'Assist';
+    team.append(long,short);
+  }
+  row.append(...[bet,mark,team].filter(Boolean));
+  const notes=row.querySelectorAll(':scope>:not(.march-more)').length;
+  row.classList.toggle('full',notes>1);
+  row.classList.toggle('three',notes>2);
+  return row;
 }
 function offerCards() {
   followUp(null);
@@ -1289,8 +1333,10 @@ function offerCards() {
       btn.querySelector('.march-copy').append(line);
     }
     btn.title = (roads&&prior?numbers(prior)+' → '+numbers({...o,joined:prior.joined,medals:prior.medals})+'\n':'')+rule(d.id);
+    let team;
     if (assists && prior) {
-      btn.append(assistPreview(o));
+      team=assistPreview(o);
+      btn.append(team);
       btn.title+='\n'+assistText(o);
     }
     if (strategy && !banners) {
@@ -1309,14 +1355,19 @@ function offerCards() {
     }
     const bet=answers && medalBadge(o);
     if (bet) {
-      btn.append(bet);
       btn.title+='\n'+bet.title;
     }
     if (prior?.medals) btn.querySelector('strong').append(' ',medals(prior.medals));
     const mark=answers && answerBadge(o);
     if (mark) {
-      btn.append(mark);
       btn.title+='\n'+mark.title;
+    }
+    if (answers) {
+      const from=document.createElement('em');
+      from.className='march-from';
+      from.textContent=prior?'from '+name(prior.id):'Recruit';
+      btn.querySelector('strong').after(from);
+      btn.append(keyLine(o,bet,mark,team));
     }
     const show = ()=>{ preview = o; hover = focus = null; followUp(o); };
     const hide = ()=>{ if (preview===o) {preview=null;followUp(null);} };
