@@ -51,7 +51,7 @@ It works, and it is not ready: marches get much shorter. With one Regroup per ch
 ## What I would do, in order
 
 1. **Play it for ten minutes.** Three questions: did you ever stop to think about a card, did a loss feel fair, which line on the card did you never read?
-2. **Closer fights**, behind the same switch. Aim for wins with about 60% standing and the same share of marches reaching field 20 as today. Judge it on repeated dice.
+2. **Closer fights** ([done](closer.md)), behind the same switch. Aim for wins with about 60% standing and the same share of marches reaching field 20 as today. Judge it on repeated dice.
 3. **One line per card.** Show the answer or the medal, whichever applies, and put the rest behind Details. No "To field 10" on field 2.
 4. **An ending.** A last boss at field 20 or 25, with the endless road after it.
 

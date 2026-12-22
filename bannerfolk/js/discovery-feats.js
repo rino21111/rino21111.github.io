@@ -6,6 +6,7 @@
 'use strict';
 if (!FO.flags.secrets) return;
 const w=FO.world;
+const streak=FO.flags.closer?10:15;       // closer fights lose more first tries
 // unit: who it unlocks, with the whole family where there is one. won: judged at
 // the end of a victory. lost: at the end of anything else. tally: counted over
 // every game, until it reaches need. b is the battle just fought (see end).
@@ -31,7 +32,7 @@ const feats=[
   {id:'lag',unit:'lagger',name:'Connection lost',desc:'Pause a battle five times, then win it.',won:b=>b.pauses>=5},
   {id:'serial',unit:'founder',name:'Serial founder',desc:'Start five games.',tally:'runs',need:5},
   {id:'gator',unit:'floridaman',name:'Good with alligators',desc:'Win a battle with a lizard, caiman or alligator on your side.',won:b=>b.crew.some(p=>p.unit.tree.base==='lizard')},
-  {id:'sweep',unit:'vacuum',name:'Clean sweep',desc:'Win 15 fields in a row without a rematch.',won:b=>b.deeds.sweep>=15},
+  {id:'sweep',unit:'vacuum',name:'Clean sweep',desc:'Win '+streak+' fields in a row without a rematch.',won:b=>b.deeds.sweep>=streak},
   {id:'colours',unit:'bearer',name:'True colours',desc:'Beat a boss under three different banners.',tally:'colours',need:3},
   {id:'heads',unit:'cerberus',name:'Three heads',desc:'Knock out three enemies at once with one fighter.',won:b=>b.triple},
   {id:'graves',unit:'crypt',name:'Rest in peace',desc:'Knock out 50 undead enemies.',tally:'undead',need:50},

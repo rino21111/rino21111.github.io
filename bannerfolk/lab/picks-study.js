@@ -7,6 +7,7 @@
 // (skip the answer whenever it can), judge (skip it when the card says Even), train
 // (judge, and free picks go to promotions that add or lengthen cover), see
 // (skip it when the next fight is won without it: a ceiling, no player knows this),
+// spend (judge, and Risky too while there are two Regroups left),
 // blind (judge, but any allowed card at random), litblind (lit, else at random).
 // key=value sets FO.marchAnswers.tune, for example foe=1.2 (look=11: replay hands from field 11 on,
 // thin=4: only every fourth hand, dice=8: each card on eight sets of dice)
@@ -23,7 +24,7 @@ function march(index,policy,on,to=25,tune={},replay=true){
   const spec={tradeoffs:true,answers:on,specialize:true,enabled:true,offers:true,label:on?'answers':'before',
     drafter(F,k){
       game=F;
-      const S=F.marchStrategy,known=['answer','weigh','dare','judge','see','train','blind','litblind'].includes(k);
+      const S=F.marchStrategy,known=['answer','weigh','dare','judge','spend','see','train','blind','litblind'].includes(k);
       const base=study(F,known?'collect':k),dice=(s,pool)=>pool[Math.floor(F.battleStream(s.seed^Math.imul(s.field,0x2f7a11d3))()*pool.length)];
       const collect=k==='blind'||k==='litblind'?dice:base.custom||null;
       const land=s=>F.marchFields.route(s.field,s.seed,s.discovery);
@@ -72,8 +73,10 @@ function march(index,policy,on,to=25,tune={},replay=true){
         const deep=lead.filter(o=>o.steps===2),lit=()=>collect(s,deep.length?deep:lead,row);
         if(!rest.length||k==='weigh'||k==='litblind')return lit();
         if(k==='dare')return collect(s,rest,row);
-        if(k==='judge'||k==='train'||k==='blind'){
-          const fair=rest.filter(o=>judge(F.marchAnswers.risk(s,o,land(s))));
+        if(k==='judge'||k==='train'||k==='blind'||k==='spend'){
+          // spend: with a Regroup to spare, a Risky card is worth a try too.
+          const spare=k==='spend'&&s.regroup>=2;
+          const fair=rest.filter(o=>{const v=F.marchAnswers.risk(s,o,land(s));return judge(v)||spare&&v===1;});
           return fair.length?collect(s,fair,row):lit();
         }
         // see: knows how the next fight ends with each card.
@@ -111,7 +114,8 @@ function march(index,policy,on,to=25,tune={},replay=true){
     },
     setup(F){
       F.marchTradeoffs.exchange=false;
-      if(on)Object.assign(F.marchAnswers.tune,tune);
+      for(const k of ['look','thin','dice'])assert(!(k in (F.marchCloser?.tune||{}))&&!(k in (F.marchAnswers?.tune||{})),k+' is both a rule and a lab option');
+      if(on)for(const k in tune)(F.marchCloser&&k in F.marchCloser.tune?F.marchCloser:F.marchAnswers).tune[k]=tune[k];
     }};
   const row=plan(index,policy,'auto','live',null,to<100?{stop:to}:null,spec);
   // The replayed copy of the chosen card has to match the March itself.

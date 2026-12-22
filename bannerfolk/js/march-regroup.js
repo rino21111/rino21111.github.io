@@ -4,13 +4,15 @@
 (function (FO) {
 'use strict';
 if (!FO.flags.marchRegroup) return;
+const closer = FO.marchCloser;       // three a chapter, and the enemy comes back thinner
 const $ = id=>document.getElementById(id);
 const sec = t=>t.toFixed(1)+'s';
 const name = id=>FO.units[id]?.name || 'Fighter';
 function restore(s) {
   // Saves from before Regroup have no pre-draft snapshot. Allow a new
   // formation for the same battle without manufacturing a second reward.
-  s.regroup=s.regroup!==false;
+  s.regroup=closer?closer.left(s.regroup):s.regroup!==false&&s.regroup!==0;
+  if (!closer || !Number.isInteger(s.tried) || s.tried<1 || s.tried>closer.tune.tries) delete s.tried;
   const p=s.lastPick;
   if (p && (!s.regroup || p.field!==s.field || !Array.isArray(p.history) ||
       !Array.isArray(p.crew) || p.crew.length<5 || p.crew.length>s.crew.length ||
@@ -43,8 +45,10 @@ function spend(s,repick) {
     Object.assign(s,{crew,history,captain,leader,pick,spent,draft:true,report:null});
   }
   delete s.rout;
-  delete s.lastPick;
-  s.regroup=false;
+  // Keep the pick open for the next loss, while there is another try.
+  if (closer) closer.lost(s);
+  else s.regroup=false;
+  if (repick || !s.regroup) delete s.lastPick;
   s.locked=false;
 }
 // Keep one observation the player can act on. A charge is recorded at
@@ -158,6 +162,13 @@ function final(node,r) {
 }
 function present(box,s,field,act) {
   const r=s.rout;
+  // What the next try is like. The same words whichever way they go back in.
+  let terms='Restores after a boss';
+  if (closer) {
+    const next=closer.muster({...s,tried:(s.tried||0)+1},FO.marchFields.route(s.field,s.seed,s.discovery));
+    const fewer=field.foes.length-next.foes.length,more=closer.left(s.regroup)-1;
+    terms=(fewer>0?fewer+' fewer '+(fewer===1?'enemy':'enemies')+' · ':'')+(more?more+(more===1?' Regroup':' Regroups')+' left after this':'Your last Regroup'+(field.boss?'':' until the boss'));
+  }
   box.innerHTML=`<section class="mg-panel" aria-labelledby="mg-title">
     <header>
       <div>${FO.marchBanners.icon(s.banner,70,true)}</div>
@@ -167,7 +178,7 @@ function present(box,s,field,act) {
     <div id="mg-facts"></div>
     <label id="mg-change" hidden><input type="checkbox" id="marchRepick">Change last pick <span></span></label>
     <button id="marchRegroup" aria-describedby="mg-again">Regroup</button>
-    <div id="mg-again">Try this field again · Restores after a boss</div>
+    <div id="mg-again">${closer?terms:'Try this field again · '+terms}</div>
     <button id="marchEndRun">Give up</button>
   </section>`;
   if(r.objective)$('mg-title').textContent=r.objective;
@@ -193,7 +204,7 @@ function present(box,s,field,act) {
     change.hidden=false;
     change.querySelector('span').textContent=name(s.crew[s.pick-1].id);
     $('marchRepick').onchange=()=>{
-      $('mg-again').textContent=$('marchRepick').checked?'Same field · Same offers · Choose again':'Try this field again · Restores after a boss';
+      $('mg-again').textContent=closer?terms:$('marchRepick').checked?'Same field · Same offers · Choose again':'Try this field again · '+terms;
     };
   }
   $('marchRegroup').onclick=()=>act($('marchRepick').checked?'repick':'keep');
@@ -227,11 +238,11 @@ function update(s,phase,land) {
   }
   const badge=document.createElement('span');
   badge.className='mg-stock';
-  badge.dataset.full=String(s.regroup);
-  const info=s.regroup?'One Regroup available. Retry this field after a loss.':'Regroup spent. Defeat the boss to restore it.';
+  badge.dataset.full=String(!!s.regroup);
+  const info=closer?s.regroup+(s.regroup===1?' Regroup':' Regroups')+' left. Each is another try after a loss. Beat the boss to refill them.':s.regroup?'One Regroup available. Retry this field after a loss.':'Regroup spent. Defeat the boss to restore it.';
   badge.title=info;
   badge.setAttribute('aria-label',info);
-  badge.innerHTML='<span>Regroup </span><i aria-hidden="true">↻</i>'+(s.regroup?'1':'0');
+  badge.innerHTML='<span>Regroup </span><i aria-hidden="true">↻</i>'+Number(s.regroup);
   $('marchField').append(badge);
 }
 FO.marchRegroup={restore,checkpoint,spend,summary,restoreBoard,mark,present,final,update,plan};

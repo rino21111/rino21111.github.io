@@ -65,7 +65,7 @@ const cases={
   lag:[[{pauses:5}],[{pauses:4}]],
   serial:[Array.from({length:5},(_,i)=>({field:1,s:{seed:i}})),Array.from({length:4},(_,i)=>({field:1,s:{seed:i}}))],
   gator:[[{crew:['lizard_caiman','knight']}],[{crew:['knight','boar']}]],
-  sweep:[times(15,{}),[...times(6,{}),{win:false,left:4},...times(14,{})]],
+  sweep:[times(10,{}),[...times(6,{}),{win:false,left:4},...times(9,{})]],
   colours:[['oak','horn','wolf'].map(banner=>({boss:true,field:5,banner})),['oak','horn','oak'].map(banner=>({boss:true,field:5,banner}))],
   heads:[[{kos:row(3,0,.1)}],[{kos:[[0,1],[0,1.1],[1,1.1],[0,1.4]]}]],
   graves:[[{foes:many(50,'skeleton'),kos:row(50)}],[{foes:many(49,'skeleton').concat('goblin'),kos:row(50)}]],

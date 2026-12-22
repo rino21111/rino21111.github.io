@@ -221,6 +221,8 @@ FO.flags.marchAnswers = FO.flags.discovery && FO.flags.marchOpenings && (/[?&]an
   !/[?&](?:answers=off|(?:tradeoffs|specialize|marchBuilds)=on)(?:&|$)/.test(location.search));
 // secrets: feats that unlock the sandbox's own fighters (js/discovery-feats.js), and the cheat in Settings that opens them all.
 FO.flags.secrets = FO.flags.marchAnswers && !/[?&]secrets=off(?:&|$)/.test(location.search);
+// closer: bigger armies, three Regroups a chapter, and an enemy that comes back thinner (js/march-closer.js).
+FO.flags.closer = FO.flags.marchAnswers && FO.flags.marchRegroup && !/[?&]closer=off(?:&|$)/.test(location.search);
 // home: the main menu the page opens on (js/home.js). Off, the page opens in the sandbox.
 FO.flags.home = FO.flags.march && !/[?&]home=off(?:&|$)/.test(location.search);
 FO.flags.marchTradeoffs = FO.flags.marchAnswers || FO.flags.discovery && FO.flags.marchOpenings && /[?&]tradeoffs=on(?:&|$)/.test(location.search);

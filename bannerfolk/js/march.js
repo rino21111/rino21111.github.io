@@ -9,6 +9,7 @@ const root = $('march'), blue = 1, red = 0;
 const lead = FO.marchLeader, impact = FO.marchImpact, banners = FO.marchBanners;
 const regroup = FO.marchRegroup, assists=FO.marchAssists, cues=FO.openingCues;
 const roads = FO.flags.marchRoads, company = FO.marchCompany, strategy = FO.marchStrategy;
+const closer = FO.marchCloser;
 const battlefield = roads ? FO.marchFields.route : FO.marchFields.make;
 const {min,max,round,hypot} = Math;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -85,7 +86,7 @@ function save(plan) {
 }
 function fresh(seed = Math.floor(Math.random()*0x100000000)) {
   s = {seed,field:1,crew:[],draft:false,locked:false};
-  if (regroup) s.regroup=true;
+  if (regroup) s.regroup=closer?closer.full():true;
   if (guide) s.discovery=guide.snapshot(guide.read());
   if (roads) {
     s.history=[]; s.picking=true;
@@ -216,13 +217,16 @@ function prepare(crew=s.crew) {
     field.objective==='ambush' && p.x<100 ? 1 : -1;
   w.mode = 'paused'; w.rebuildGrid();
 }
+// The field as it stands: a second try meets fewer of them.
+const muster = land=>closer?closer.muster(s,land):land;
 function deploy() {
-  field = battlefield(s.field,s.seed,s.discovery);
+  const whole = battlefield(s.field,s.seed,s.discovery);
+  field = muster(whole);
   manual = false; acc = 0; passage = changed = outcome = null;
   starters=s.picking?company.starts(s.seed,s.discovery):[];
   selected=0;
-  pool=roads && s.draft ? company.options(s,field) : [];
-  offers = s.draft ? (roads ? company.featured(s,field,pool) : drawOffers()) : [];
+  pool=roads && s.draft ? company.options(s,whole) : [];      // the hand they were dealt
+  offers = s.draft ? (roads ? company.featured(s,whole,pool) : drawOffers()) : [];
   // If a very long march fills every slot and finishes every branch, the
   // company can still keep fighting without an empty reward screen.
   if (s.draft && !offers.length) {
@@ -439,8 +443,9 @@ FO.on('end',r=>{
   if (regroup) {
     delete s.lastPick;
     delete s.retryPlan;
-    outcome.restored=field.boss && !s.regroup;
-    if (field.boss) s.regroup=true;
+    delete s.tried;
+    outcome.restored=field.boss && (closer?s.regroup<closer.full():!s.regroup);
+    if (field.boss) s.regroup=closer?closer.full():true;
   }
   // Won without the answer: that fighter wears a medal from here on.
   const hero=answers?.won(s,field);
@@ -569,7 +574,7 @@ root.classList.toggle('march-strategy',!!strategy);
 const simpleOffers=!!(guide||FO.flags.marchEncounters||FO.flags.marchObjectives);
 root.classList.toggle('march-encounters',simpleOffers);
 function useBanner() {
-  if (phase==='ready' && s.field===1 && !s.locked && (!regroup || s.regroup)) {
+  if (phase==='ready' && s.field===1 && !s.locked && (!regroup || (closer?!s.tried:s.regroup))) {
     mode('banner'); fit();
   } else banners.use(phase);
 }
@@ -787,7 +792,7 @@ function scout(n) {
   for (const b of $('marchRoute').querySelectorAll('button'))
     b.setAttribute('aria-expanded',String(+b.dataset.field===n));
   if (!n) return;
-  const land=battlefield(n,s.seed,s.discovery), counts=new Map();
+  const whole=battlefield(n,s.seed,s.discovery), land=n===s.field?muster(whole):whole, counts=new Map();
   for (const p of land.foes) counts.set(p.id,(counts.get(p.id)||0)+1);
   const title=document.createElement('small');
   title.textContent=(land.boss?'Boss':'Field '+n)+' · '+land.name;
@@ -1585,7 +1590,7 @@ function interfaceForPhase() {
   if (leaving && outcome.objective) $('marchVictory').textContent=outcome.objective;
   if (banners && leaving && s.field===6 && !outcome.medal) $('marchVictory').textContent+='  ·  Veteran '+FO.banners.get(s.banner).name;
   if (leaving && outcome.medal) $('marchVictory').textContent+='  ·  ★ '+name(s.crew[outcome.medal-1].id);
-  if (leaving && outcome.restored) $('marchVictory').textContent+=outcome.medal?'  ·  ↻1':'  ·  Regroup restored';
+  if (leaving && outcome.restored) $('marchVictory').textContent+=outcome.medal?'  ·  ↻'+Number(s.regroup):closer?'  ·  Regroups refilled':'  ·  Regroup restored';
   $('marchVictory').hidden = !leaving;
   $('marchUnlock').hidden = true;
   $('marchBest').textContent = 'Best  '+best;

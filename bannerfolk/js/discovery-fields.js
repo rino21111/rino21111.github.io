@@ -131,7 +131,7 @@ function commandCost(id,field){
 // Rotate shapes within each chapter. One body can cost more than an entire
 // rank, so build the escort after accounting for the guest's full cost.
 function company(scene,shape,profile,field,chiefId,rand) {
-  const boss=!!chiefId,total=Math.round(budget(field)*(FO.marchAnswers?.foe(field,boss)??1));
+  const boss=!!chiefId,total=Math.round(budget(field)*(FO.marchAnswers?.foe(field,boss)??1)*(FO.marchCloser?.size(field,boss)??1));
   const known=boss?(profile.chapterKnown||profile.known):profile.known;
   const seen=boss?[]:profile.recent||[];
   const guest=chiefId||stranger(profile,scene,field,total,rand);

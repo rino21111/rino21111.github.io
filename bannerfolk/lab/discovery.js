@@ -13,9 +13,11 @@ function engine(builds=false){
   F.flags.marchTradeoffs=F.flags.marchAnswers||builds==='tradeoffs';
   F.flags.marchSpecialize=F.flags.marchTradeoffs||builds==='specialize';
   F.flags.secrets=F.flags.marchAnswers;
+  // CLOSER=off plays the answers without the closer fights (?closer=off).
+  F.flags.closer=F.flags.marchAnswers&&process.env.CLOSER!=='off';
   const store={},window={FO:F,addEventListener(){},localStorage:{getItem:k=>store[k],setItem:(k,v)=>store[k]=v}};
   const context=vm.createContext({window,Math});
-  for(const name of [...(F.flags.secrets?['discovery-feats']:[]),'discovery','discovery-fields','discovery-company','march-leader',...(F.flags.marchSpecialize?['march-specialize']:[]),...(builds?['march-builds']:[]),...(F.flags.marchAnswers?['march-answers']:[])]){
+  for(const name of [...(F.flags.secrets?['discovery-feats']:[]),'discovery','discovery-fields','discovery-company','march-leader',...(F.flags.marchSpecialize?['march-specialize']:[]),...(builds?['march-builds']:[]),...(F.flags.marchAnswers?['march-answers']:[]),...(F.flags.closer?['march-closer']:[])]){
     const f=path.resolve(__dirname,'../js/'+name+'.js');
     vm.runInContext(fs.readFileSync(f,'utf8'),context,{filename:f});
   }

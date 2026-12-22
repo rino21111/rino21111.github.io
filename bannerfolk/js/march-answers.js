@@ -217,7 +217,7 @@ function odds(s,card,land) {
 }
 // Read off replayed fights: cards without the answer win about 81% on Even, 68%
 // on Risky and 59% on a Long shot. The answer wins 97, 93 and 82%. Bosses hit
-// above their price.
+// above their price. js/march-closer.js moves both cut-offs for its bigger armies.
 const risks=['Even fight','Risky fight','Long shot'];
 function risk(s,card,land) {
   const v=odds(s,card,land)+(land.boss?.1:0);

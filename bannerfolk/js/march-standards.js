@@ -107,7 +107,7 @@ function hud(s,phase,u) {
   if (panel.hidden) {carrier=null; return;}
   const d=B.get(s.banner), upgrade=d.upgrades[s.bannerUpgrade], veteran=s.field>5;
   carrier=u;
-  const torn=FO.flags.marchRegroup && s.regroup===false;
+  const torn=FO.flags.marchRegroup && (s.regroup===false || s.regroup===0);
   const key=d.id+(torn?'-torn':'');
   if (portrait!==key) {
     portrait=key;

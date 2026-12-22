@@ -5,6 +5,8 @@ const {engine,battle}=require('../lab/discovery');
 let n=0;const ok=(v,t)=>{assert(v,t);n++;};
 const copy=a=>JSON.parse(JSON.stringify(a));
 const plain=engine('tradeoffs').F,{F}=engine('answers');
+// This rule's own sizes: tests/march-closer.js covers what is added on top.
+process.env.CLOSER='off';const alone=engine('answers').F;delete process.env.CLOSER;
 const {marchAnswers:A,marchStrategy:S,marchCompany:C,marchFields:M,discovery:D,world:w}=F;
 ok(!plain.marchAnswers,'off without the flag');
 ok(F.marchTradeoffs,'includes the partnerships');
@@ -15,7 +17,7 @@ const p0=D.clean({known:F.unitList.map(u=>u.id),battles:40});
   let a=0,b=0;
   for(let i=0;i<40;i++){
     const f=2+i%4,cost=(G)=>G.marchFields.route(f,900+i,G.discovery.snapshot(p0)).foes.reduce((t,q)=>t+G.units[q.id].cost,0);
-    a+=cost(plain);b+=cost(F);
+    a+=cost(plain);b+=cost(alone);
   }
   ok(b>a*1.1&&b<a*1.3,'ordinary fields are about a fifth bigger, '+(b/a).toFixed(2));
 }

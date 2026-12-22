@@ -87,13 +87,16 @@ function plan(index,policy,control='auto',rules='live',record,override,experimen
   F.on('march-assist',()=>e.assists++);
   F.on('march-follow',()=>e.follow++);
   let preview;
+  const K=F.marchCloser;
+  if(K)s.regroup=K.full();
   for(;;){
     const n=s.field;
     // The enemy budget eventually plateaus. Censor a surviving company
     // after twenty chapters and mark it as still alive.
     if(n>(override?.stop||100)){row.cleared=n-1;row.censored=true;return row;}
     const map=fixed?anchor:s.discovery;
-    const land=M.route(n,seed,map);
+    const full=M.route(n,seed,map);
+    let land=full;
     if(n%5===1)preview=M.route(n+4,seed,map);
     if(land.boss)assert.deepEqual(land,preview);
     if(n===4)s.bannerUpgrade=upgrade;
@@ -151,7 +154,8 @@ function plan(index,policy,control='auto',rules='live',record,override,experimen
           D.enter(neutral,{seed,field:n,crew:[]},land);
           anchor=D.snapshot(neutral,anchor,n+1);
         }
-        if(land.boss)s.regroup=true;
+        if(land.boss)s.regroup=K?K.full():true;
+        delete s.tried;
         F.marchAnswers?.won?.(s,land);
         delete s.retryPlan;delete s.hand;
         s.field++;s.discovery=D.snapshot(p,s.discovery,s.field);
@@ -161,10 +165,11 @@ function plan(index,policy,control='auto',rules='live',record,override,experimen
       // Regroup can also change the last pick, from the same hand.
       const again=before&&experiment.repick(s,pool,card,row);
       if(again&&again!==card){
-        Object.assign(s,before);if(before.spent===undefined)delete s.spent;
+        Object.assign(s,copy(before));if(before.spent===undefined)delete s.spent;
         card=again;C.apply(s,card,pool);
       }
-      s.regroup=false;retry=true;s.retryPlan='mirror';
+      if(K){K.lost(s);land=K.muster(s,full);}else s.regroup=false;
+      retry=true;s.retryPlan='mirror';
       for(const u of s.crew)u.y=880-u.y;
     }
   }
