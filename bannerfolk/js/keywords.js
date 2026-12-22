@@ -23,8 +23,8 @@ const KW = FO.KW = {
     stun: ['down'], frozen: ['down', 'cold'], spiral: ['down', 'hexed'], crash: [],
     rooted: ['held'], song: ['held'], muffin: ['held'], evostuck: ['held'], pinned: ['held', 'bleed'], glued: [],
     fear: ['afraid'], burn: ['fire'], wet: ['wet', 'water'], chill: ['cold'], poison: ['poison'], oiled: ['oil'], bleed: ['bleed'],
-    rallied: ['rallied'], rallied2: ['rallied'], hyped: ['rallied'], pumped: ['rallied'], caffeinated: ['rallied'], vibing: ['rallied'],
-    hexed: ['hexed'], cursed: ['hexed'], blurry: ['hexed'], jitters: ['hexed'],
+    rallied: ['rallied'], rallied2: ['rallied'], hyped: ['rallied'], pumped: ['rallied'], vibing: ['rallied'],
+    hexed: ['hexed'], cursed: ['hexed'], blurry: ['hexed'],
     exposed: ['exposed'], shielded: ['shield'], warded: ['shield'],
   },
   tile: {
@@ -113,7 +113,7 @@ FO.defineStatus('shielded', { name: 'Shielded', color: 'rgba(200,210,255,.12)',
   onDamaged(u, amount, src, o) { return (o.shot || o.blast) && !o.pure ? amount * 0.5 : amount; } });
 FO.defineStatus('warded', { name: 'Warded', color: 'rgba(255,240,180,.12)',
   onDamaged(u, amount, src, o) { return o.el === 'fire' || o.el === 'poison' || o.kind === 'burn' ? amount * 0.5 : amount; } });
-const WARD = new Set(['burn', 'poison', 'hexed', 'cursed', 'spiral', 'blurry', 'jitters']);
+const WARD = new Set(['burn', 'poison', 'hexed', 'cursed', 'spiral', 'blurry']);
 const apply0 = FO.applyStatus;
 FO.applyStatus = function (u, id, dur, src) {
   if (u && WARD.has(id) && u.st && u.st.some(s => s.id === 'warded')) return;

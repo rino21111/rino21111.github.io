@@ -397,6 +397,22 @@ animal('vacuum',23,({S,B,O,L,t,w,hit,recover,strike,wind,cue,jolt},_,s)=>{
   return {seat:{x,y:y-16}};
 });
 
+// Ryan's trading bots. A screen on wheels, the day's chart under its eyes and
+// a light on a sprung aerial. A rogue one runs the same chart downhill in red.
+animal('tradebot tradebot_bad',17,({S,B,O,L,t,w,hit,strike,wind,phase,flinch},id)=>{
+  const bad=id==='tradebot_bad',ink=bad?'6':'l',x=Q(3*strike-2*wind-2*hit),y=Q(-abs(sin(phase*2))*w-hit);
+  for(const j of [-5,4]){
+    O(x+j,-3,2,2,'k');B(x+j+Q(cos(phase*2+j)),-3+Q(sin(phase*2+j)),1,1,'s');
+  }
+  // The aerial whips back and forth as the wheels jolt it.
+  const tip=x-Q(2*strike-2*wind-hit)+Q(2.4*w*sin(phase))+(bad?Q(sin(t*30)):0);
+  L(x,y-14,tip,y-17,'d');B(tip-1,y-19,3,2,ink);
+  S(x-7,y-14,'.sssssssssssss/WsssssssssssssK/W8kkkkkkkkkkk8d/s8kkkkkkkkkkk8d/s8kkkkkkkkkkk8d/s8kkkkkkkkkkk8d/s8kkkkkkkkkkk8d/s8kkkkkkkkkkk8d/888888888888ddd/.ddddddddddddd');
+  if(bad){S(x-3,y-12,'6....6/.W..W');S(x-4,y-9,'66....../..66.6../....6.66')}
+  else{S(x-2,y-12,t>0&&t%3.1<.12?'......':'W..W');S(x-4,y-10,'......ll/...ll.l./lll..l..')}
+  if(strike>.4)S(x+9,y-9,bad?'6/.6/6':'l/.l/l');
+});
+
 // Beetle carapace, with the forelegs lifted high between steps.
 animal('scarab',11,({S,L,t,step,lift,strike,wind,hit,snap})=>{
   const x=Q(2*strike-hit-wind),y=Q(-abs(step)-hit);

@@ -628,12 +628,23 @@ U({ id: 'zach', name: 'Zach', plural: 'Zachs', category: 'friends', icon: '👓'
   attack: { type: 'shoot', dmg: 17.5, cd: 2.2, range: 160, look: 'orb', color: '#eef8ff', speed: 380, rad: 5, inflict: ['blurry', 3.5] },
   quips: ['Better like this, or like this?', 'Read the bottom line', 'Don’t blink', 'One, or two?', 'You’re overdue a check-up'] });
 
-U({ id: 'ryan', name: 'Ryan', plural: 'Ryans', category: 'friends', icon: '☕', cost: 90,
-  desc: 'pour-over purist with a gooseneck kettle, single origin only, keeps suggesting board games',
+U({ id: 'ryan', name: 'Ryan', plural: 'Ryans', category: 'friends', icon: '📈', cost: 90,
+  desc: 'quant developer who ships trading bots straight to production, and keeps suggesting board games',
   r: 13, hp: 255, armor: 1, speed: 62,
   attack: { type: 'melee', dmg: 21, cd: 0.85, reach: 5 },
-  traits: [['pourOver', { spray: 8, smack: 25 }], ['boardGames', { every: 14, radius: 130 }]],
-  quips: ['It’s a light roast', 'Notes of stone fruit', 'I grind right before I brew', 'You can really taste the terroir', 'Sixteen to one', 'I don’t really do espresso', 'It’s a natural process'] });
+  traits: [['shipsBots', { every: 5, n: 2, max: 4, bad: 0.2, crashBots: 12, crashRyans: 3 }], ['boardGames', { every: 14, radius: 130 }]],
+  quips: ['It’s mean reverting', 'Past performance, etc.', 'That’s priced in', 'Buy the dip', 'I have a model for this', 'It’s a feature flag', 'Three sigma. Again.'] });
+
+// Ryan's bots (js/mechanics.js, shipsBots). The second is the same machine on a bad day.
+U({ id: 'tradebot', name: 'Trading Bot', category: 'beasts', icon: '🤖', hidden: true, cost: 8, immune: ['fear', 'poison', 'blurry'],
+  desc: 'buys low, hits lower',
+  r: 8, hp: 40, speed: 118, mass: 0.7, metal: true, role: 'skirmisher', noFeet: true, attack: { type: 'melee', dmg: 8, cd: 0.5, reach: 3 },
+  traits: [['tradingBot', {}]], quips: ['BUY', 'FILLED', '+0.01%'] });
+
+U({ id: 'tradebot_bad', name: 'Rogue Trading Bot', category: 'beasts', icon: '🤖', hidden: true, cost: 8, immune: ['fear', 'poison', 'blurry'],
+  desc: 'sells everything to everyone',
+  r: 8, hp: 40, speed: 138, mass: 0.7, metal: true, role: 'skirmisher', noFeet: true, attack: { type: 'melee', dmg: 9, cd: 0.4, reach: 3 },
+  traits: [['tradingBot', {}]], quips: ['SELL', 'SELL SELL SELL', 'NaN'] });
 
 U({ id: 'sierra', name: 'Sierra', plural: 'Sierras', category: 'friends', icon: '🧁', cost: 95,
   desc: 'bakes muffins to throw at the enemy, until someone needs a doctor',
@@ -682,6 +693,6 @@ U({ id: 'christian', name: 'Christian', plural: 'Christians', category: 'friends
    it started as (Matt's knockouts as Grungus are Matt's). Helpers a fighter calls in, like investors and the manager,
    are not forms: they are counted as themselves. */
 FO.setRework(FO.flags.rework);      // (descriptions follow the rework flag)
-const FORMS = { justinx: 'justin', nemorex: 'nemo', grungus: 'matt', darkgrungus: 'matt', darkestgrungus: 'matt', sierradoc: 'sierra', baldy2: 'baldy', cat: 'catbox', slime_m: 'slime', slime_s: 'slime', javelin_knife: 'javelin', werewolf_beast: 'werewolf', gargoyle_awake: 'gargoyle' };
+const FORMS = { justinx: 'justin', nemorex: 'nemo', grungus: 'matt', darkgrungus: 'matt', darkestgrungus: 'matt', sierradoc: 'sierra', tradebot_bad: 'tradebot', baldy2: 'baldy', cat: 'catbox', slime_m: 'slime', slime_s: 'slime', javelin_knife: 'javelin', werewolf_beast: 'werewolf', gargoyle_awake: 'gargoyle' };
 for (const id in FORMS) FO.units[id].formOf = FORMS[id];
 })();

@@ -1216,7 +1216,7 @@ function arrow(c,p,x,y,age,px){
 }
 function missile(c,p,x,y,r,P,age){
   const d=hypot(p.vx,p.vy)||1,dx=p.vx/d,dy=p.vy/d;
-  const jet=p.look==='jet'||p.look==='spray',water=p.el==='water'||jet;
+  const jet=p.look==='jet',water=p.el==='water'||jet;
   const air=FO.flags.coherence?p.effect==='wind':p.color==='#e9f7ff',dense=spare(),q=floor(age*24)*.39;
   const L=min(d*max(0,age),jet?13:r*5);
   if(!jet)light(c,x,y,r*3.5,P[1],.43);
@@ -1292,10 +1292,10 @@ function shot(c,p,px=1){
     c.fillStyle=p.color||I.z;rect(c,-4,0,8,5);rect(c,-3,4,6,2);
     c.fillStyle=I.a;rect(c,-2,-8,4,3);dot(c,-2,1,2,I.w)
   }else{
-    const v=1-p.life/p.max,jet=p.look==='jet'||p.look==='spray';
+    const v=1-p.life/p.max,jet=p.look==='jet';
     const gr=FO.spec?.on()&&p.src?.def.growShot;
     const r=jet?2+4*v:(p.rad||3)*(gr?1+1.1*min(gr,hypot(x-p.ox,y-p.oy)/200):1);
-    const P=jet?p.look==='jet'?frost:earth:style(p)||steel;
+    const P=jet?frost:style(p)||steel;
     c.globalAlpha=jet?1-v*.58:1;
     missile(c,p,x,y,r,P,age)
   }
