@@ -32,6 +32,15 @@ The banner was worth using and easy to miss: a small button that said Ready. `js
 
 Ryan's decision: on by default, and **Settings is the only place to turn them off**, so there is no button or key for them in a fight. `fine.gameBars` in `js/fine/motion.js` holds the choice, kept under `bannerfolk.healthBars`. Bars sit only over fighters who are hurt. The sandbox keeps its Health button and H key (`fine.bars`), which starts off. Small damage numbers in big fights follow `fine.bars` alone, so the game's bars do not bring them back. `node tests/health-bars.cjs`.
 
+## Three banners to choose from (22 December)
+
+Ryan's decision: a new game deals three of the banners you have unlocked, not all of them, with one redraw a game. `dealt` in `js/march-standards.js`; `?bannerDeal=off` shows them all, as do the older rules.
+
+- Every deal has a steady banner (Oak, Phoenix, Lantern) and a fierce one (Horn, Wolf, Raven, Storm). The game's seed decides it, so a reload changes nothing.
+- The redraw brings in every banner it can that was not in the first three. With all seven unlocked, none repeat. It is saved as `redrawn` and drops the banner already chosen, so the first three cannot be gone back to.
+- With three banners or fewer unlocked there is nothing to redraw, and a new player still starts with Oak and Horn. The Field Guide has the full set.
+- `node tests/banner-deal.cjs`.
+
 ## A lost stylesheet is asked for again (22 December)
 
 Ryan opened the banner screen just after a publish and found it in pieces: `css/march-standards.css` had not reached the browser. The file and its stamp were right, and blocking that one sheet gives the same picture. Why it was lost is not known. A small script at the top of `index.html` now asks again for any stylesheet that fails, up to six times over about 12 seconds. `node tests/lost-styles.cjs` loses sheets on purpose. Scripts are not retried.
