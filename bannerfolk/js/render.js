@@ -561,7 +561,7 @@ FO.render = function (view) {
   if (world.mode === 'edit') drawNatures(ctx, units);
   const top = labelCtx(ctx.canvas);
   drawExtras(top, sorted, z, now, win);
-  if (!fine || fine.bars) drawBars(top, sorted, z, now, win);            // while laggy fighters are still where they are drawn
+  if (!fine || (FO.march?.active ? fine.gameBars : fine.bars)) drawBars(top, sorted, z, now, win);            // while laggy fighters are still where they are drawn
 
   if (lagged) for (let i = 0; i < lagged.length; i += 5) {
     const u = lagged[i], L = u.lag;
