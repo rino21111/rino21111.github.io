@@ -46,7 +46,7 @@ function look(u) {
   if (sense && sense.u===u && sense.uses===u.banner.uses && w.time>=sense.at && w.time-sense.at<.1) return sense;
   const ready=B.ready(u), group=ready?B.targets(u):[];
   sense={u,uses:u.banner.uses,at:w.time,ready,n:group.length-(ready && u.banner.id==='wolf'?1:0),
-    hot:ready && u.banner.manual && !!timely(u,group)};
+    hot:ready && u.banner.manual && !!timely(u,group),saw:sense?.u===u?sense.saw:0};
   if (sense.hot && called!==u.banner.uses) {
     called=u.banner.uses;
     sense.fresh=true;
@@ -64,7 +64,15 @@ function status(u,why) {
   if (reward && u.alive) return {text:reward.text,state:'won'};
   const auto=b.manual || !u.alive?'':'Auto · ';
   if (why) return {text:auto+why,state:'wait'};
-  const s=look(u), fresh=s.fresh;
+  const s=look(u);
+  // One raise a fight: say how many it would save and leave the moment to the
+  // player. Lighting the button up would only turn the choice into a reflex.
+  if (B.single(u)) {
+    const n=B.hurt(u).length, more=n>s.saw;
+    s.saw=n;
+    return {text:auto+(n?n+' to save':s.n+' '+aim[b.id]),state:n?'save':'ready',fresh:more};
+  }
+  const fresh=s.fresh;
   s.fresh=false;
   return {text:auto+s.n+' '+aim[b.id],state:s.hot?'hot':'ready',fresh};
 }
@@ -88,7 +96,8 @@ FO.on('banner',(u,id,group)=>{
   if (!ours(u)) return;
   const d=B.get(id), n=group.length-(id==='wolf'?1:0);
   const done={oak:'braced',horn:'charging',phoenix:'raised',wolf:'hunting',raven:'scared',lantern:'healed',storm:'struck'}[id];
-  tally={u,id,group:new Set(id==='wolf'?group.slice(1):group),mark:group[0],n:0,felled:0,label:n+' '+done,until:w.time+lasts[id]};
+  tally={u,id,group:new Set(id==='wolf'?group.slice(1):group),mark:group[0],n:0,felled:0,label:n+' '+done,until:w.time+(B.single(u) && B.call(u).time || lasts[id])};
+  if (u.banner.saved) tally.label=u.banner.saved+' saved';
   if (id==='storm' && hurt?.at===w.time) {tally.n=hurt.n;tally.felled=hurt.felled;}
   if (id==='lantern' && health?.at===w.time) {
     let given=0;

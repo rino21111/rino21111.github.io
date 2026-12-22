@@ -37,7 +37,7 @@ const feats=[
   {id:'heads',unit:'cerberus',name:'Three heads',desc:'Knock out three enemies at once with one fighter.',won:b=>b.triple},
   {id:'graves',unit:'crypt',name:'Rest in peace',desc:'Knock out 50 undead enemies.',tally:'undead',need:50},
   {id:'hunger',unit:'grub',name:'Big appetite',desc:'Knock out 1,000 enemies.',tally:'kos',need:1000},
-  {id:'chorus',unit:'siren',name:'Everyone listens',desc:'Raise your banner 100 times.',tally:'calls',need:100}
+  {id:'chorus',unit:'siren',name:'Everyone listens',desc:'Raise your banner 40 times.',tally:'calls',need:40}
 ];
 for (const f of feats) f.secret=true;
 const family=id=>{

@@ -57,6 +57,31 @@ const list = [
 ];
 const byId = new Map(list.map(d => [d.id, d]));
 const get = id => byId.get(id);
+// One raise a fight (?oneRaise=off). A company's own banner no longer comes back
+// every ten seconds: it has one bigger call, and it also saves everyone nearby
+// at half health or less. Early it helps a healthy line. Late it saves more of
+// them, if the bearer and the wounded last that long. So the question is when.
+// time: how long the call lasts, hit: Horn's first blow, up: how many the
+// Phoenix raises, heal: the Lantern, blast: the Storm. The Sandbox's standard
+// bearers keep the small calls.
+const once = {
+  oak:{time:3,say:'Hold fast for 3s. Half damage, no knockback.'},
+  horn:{time:3,hit:1.6,say:'Charge for 3s. Double speed, +60% on the first hit.'},
+  phoenix:{time:6,up:3,say:'Raise up to 3 fallen fighters at half health for 6s.'},
+  wolf:{time:3,say:'Sprint after one foe for 3s. Ready the next attack.'},
+  raven:{time:2,say:'Send nearby enemies fleeing for 2s.'},
+  lantern:{time:3,heal:.3,say:'Restore 30% health and dispel fear nearby.'},
+  storm:{blast:1,say:'Blast nearby foes back with lightning.'}
+};
+const says = d => FO.flags.oneRaise ? once[d.id].say : d.active;
+// at: hurt enough to be saved, back: health given, guard: seconds of cover.
+const save = {at:.5,back:.6,guard:4,take:.3};
+const small = {
+  oak:{time:3}, horn:{time:3,hit:1.6}, phoenix:{time:6,up:3}, wolf:{time:3},
+  raven:{time:2}, lantern:{time:3,heal:.3}, storm:{blast:1}
+};
+const single = u => !!(FO.flags.oneRaise && u?.tag && u.banner && u.team===1 && u.side===1);
+const call = u => (single(u)?once:small)[u.banner.id];
 
 const carriers = new Set();
 let deployed = new WeakSet();
@@ -110,7 +135,7 @@ status('hornRush','Charge','rgba(255,159,60,.14)',{
     if (s.spent || !strike(u,t,o)) return n;
     s.spent=true;
     if (s.src.banner?.upgrade===0 && o.direct && !o.shot) FO.applyStatus(t,'stun',1.2,u);
-    return 1.6*n;
+    return call(s.src).hit*n;
   }
 },'rallied');
 status('phoenixFury','From the ashes','rgba(255,115,35,.12)',{rateMul:1.35},'rallied');
@@ -134,6 +159,7 @@ status('ravenRout','Routed','rgba(183,130,235,.13)',{
 status('lanternGuard','Sanctuary','rgba(255,228,130,.14)',{
   onDamaged(t,n){return n*.6;}
 },'shield');
+status('saved','Saved','rgba(255,226,140,.16)',{onDamaged(t,n,src){return src===t?n:n*save.take;}},'shield');
 status('stormPace','Static','rgba(102,173,232,.08)',{rateMul:1.2},'rallied');
 
 function near(u,radius,allies) {
@@ -145,7 +171,7 @@ function near(u,radius,allies) {
 }
 function quarry(u) {
   const b=u.banner;
-  if (w.time-b.last<3 && foe(u,b.mark)) return b.mark;
+  if (w.time-b.last<(b.id==='wolf'?call(u).time:3) && foe(u,b.mark)) return b.mark;
   const marked = FO.marchLeader?.actor===u && FO.marchLeader.target;
   if (marked && foe(u,marked)) return marked;
   const preferred=u.target || u.friend?.target;
@@ -195,6 +221,8 @@ function passive(u,d) {
 }
 
 FO.on('death',t=>{
+  // A leader who falls with the raise unspent spends it going down.
+  if (carriers.has(t) && single(t) && !t.banner.uses && w.mode==='running') lastCall(t);
   carriers.delete(t);
   if (t.huntedBy?.until>w.time) {
     for (const hunter of t.huntedBy.pack) if (hunter.alive && hunter.side!==t.side)
@@ -218,7 +246,7 @@ FO.on('death',t=>{
 function fallen(u,r) {
   if (w.units.length>=FO.MAX_UNITS) return [];
   const bodies=[];
-  for (let i=w.fallen.length-1;i>=0 && bodies.length<3;i--) {
+  for (let i=w.fallen.length-1;i>=0 && bodies.length<call(u).up;i--) {
     const t=w.fallen[i];
     if (t.side!==u.side || t.risen || !deployed.has(t) || t.def.hidden || !fighter(t) ||
         t.def.grid || distance(u,t)>r || w.solidAt(t.x,t.y) || FO.hallowed?.(t.x,t.y,u.side)) continue;
@@ -240,13 +268,13 @@ function rise(u,bodies) {
     if (!a) break;
     t.risen=a.risen=true;
     a.hp=a.maxHp*(u.banner.upgrade===0?1:.5);
-    a.phoenixUntil=w.time+6;
+    a.phoenixUntil=w.time+call(u).time;
     a.cd=Math.min(a.cd,.18);
     raised.push(a);
     if (u.banner.upgrade===1) {
       for (const e of near(a,90,false)) FO.applyStatus(e,'burn',4,u);
     }
-    FO.later(6,()=>{
+    FO.later(call(u).time,()=>{
       if (!a.alive) return;
       FO.kill(a,null,{quiet:true});
     });
@@ -291,6 +319,7 @@ const missing={
 };
 function remaining(u) {
   const b=u?.banner;
+  if (b && single(u)) return b.uses ? Infinity : 0;
   return b ? Math.max(0,b.last+get(b.id).cooldown-w.time) : 0;
 }
 function blocked(u,preview=false) {
@@ -299,13 +328,14 @@ function blocked(u,preview=false) {
   if (w.mode!=='running' && !(preview && FO.flags.marchCommander && w.mode==='paused')) return 'Not fighting';
   if (!carriers.has(u)) return 'No banner';
   if (!enabled(u)) return 'Disabled';
-  return remaining(u)>0 ? 'Cooling down' : '';
+  return remaining(u)>0 ? single(u)?'Raised':'Cooling down' : '';
 }
 function reason(u,preview=false) {
   const why=blocked(u,preview);
   if (why) return why;
   if (FO.encounters?.canCover(u)) return '';
   const b=u.banner, d=get(b.id);
+  if (hurt(u).length) return '';
   if (b.id==='raven') {
     const foes=near(u,d.radius,false);
     if (foes.some(t=>ravenTarget(t,b))) return '';
@@ -329,7 +359,7 @@ function wave(u,group) {
     const sign=pull?-1:1, nx=(t.x-u.x)*sign/len, ny=(t.y-u.y)*sign/len;
     t.nextStorm=w.time+1.5;
     if (b.upgrade===0) FO.applyStatus(t,'stun',1,u);
-    FO.damage(t,(20+32*b.charge)*(pull?1.5:1)/(u.def.marchPower||1),u,{nx,ny,el:'shock',blast:true});
+    FO.damage(t,(20+32*b.charge)*call(u).blast*(pull?1.5:1)/(u.def.marchPower||1),u,{nx,ny,el:'shock',blast:true});
     if (!t.alive) continue;
     let speed=(260+230*b.charge)/Math.sqrt(Math.max(1,FO.bodyOf(t.def).mass*.48));
     if (pull) speed=Math.min(speed,Math.max(0,len-u.def.r-t.def.r)*4);
@@ -391,7 +421,16 @@ function rally(u) {
   }
   FO.emit('march-rally',u,saved);
 }
+// Everyone a single raise would save now.
+const hurt=u=>single(u) && u.alive ? near(u,get(u.banner.id).radius,true).filter(t=>t.tag && t.hp<=t.maxHp*save.at) : [];
 function play(u,group) {
+  const saved=hurt(u);
+  if (single(u)) u.banner.saved=saved.length;
+  for (const t of saved) {
+    t.secondWind=w.time+save.guard; // the chevrons over its head
+    FO.heal(t,t.maxHp*save.back);
+    FO.applyStatus(t,'saved',save.guard,u);
+  }
   if (rallyCarrier(u)) {
     u.banner.held=rallySteady(u);
     u.banner.rallyUntil=w.time+rallyDuration;
@@ -399,18 +438,18 @@ function play(u,group) {
   rally(u);
   if (!group.length) { FO.emit('banner',u,u.banner.id,group); return; }
 
-  const b=u.banner;
+  const b=u.banner, {time,heal}=call(u);
   switch (b.id) {
     case 'oak':
       for (const a of group) {
-        a.oakUntil=w.time+3; a.oakSlip=0; a.buckle=null; a.kx=a.ky=0;
-        FO.applyStatus(a,'oakBrace',3,u);
+        a.oakUntil=w.time+time; a.oakSlip=0; a.buckle=null; a.kx=a.ky=0;
+        FO.applyStatus(a,'oakBrace',time,u);
       }
       break;
     case 'horn':
       for (const a of group) {
         FO.clearStatus(a,'hornPace');
-        FO.applyStatus(a,'hornRush',3,u);
+        FO.applyStatus(a,'hornRush',time,u);
         if (b.upgrade===1) {
           const rush=a.st.find(s=>s.id==='hornRush');
           if (rush) rush.rm=1.5;
@@ -423,24 +462,24 @@ function play(u,group) {
     case 'wolf': {
       const [target,...pack]=group;
       b.mark=target;
-      if (b.upgrade===0) FO.applyStatus(target,'wolfLimp',3,u);
-      if (b.upgrade===1) target.huntedBy={until:w.time+3,pack};
+      if (b.upgrade===0) FO.applyStatus(target,'wolfLimp',time,u);
+      if (b.upgrade===1) target.huntedBy={until:w.time+time,pack};
       for (const a of pack) {
-        a.bannerHunt={target,until:w.time+3};
+        a.bannerHunt={target,until:w.time+time};
         a.cd=0;
-        FO.applyStatus(a,'wolfPack',3,u);
+        FO.applyStatus(a,'wolfPack',time,u);
       }
       break;
     }
     case 'raven':
       for (const t of group) {
         t.nextRaven=w.time+6;
-        FO.applyStatus(t,b.upgrade===0?'terror':'fear',2,u);
+        FO.applyStatus(t,b.upgrade===0?'terror':'fear',time,u);
         // Ordinary panic speeds up the runner. The Raven breaks their
         // stride so the pursuing line has a chance to close the gap.
         const fleeing=t.st.find(s=>s.id==='fear' && s.src===u);
         if (fleeing) fleeing.sm=.85;
-        if (b.upgrade===1) FO.applyStatus(t,'ravenRout',2,u);
+        if (b.upgrade===1) FO.applyStatus(t,'ravenRout',time,u);
       }
       break;
     case 'lantern': {
@@ -448,8 +487,8 @@ function play(u,group) {
       for (const a of group) {
         a.nextRally=w.time+2;
         a.st=a.st.filter(s=>!clean.includes(s.id));
-        if (b.upgrade===1) FO.applyStatus(a,'lanternGuard',3,u);
-        FO.heal(a,a.maxHp*.3);
+        if (b.upgrade===1) FO.applyStatus(a,'lanternGuard',time,u);
+        FO.heal(a,a.maxHp*heal);
       }
       break;
     }
@@ -462,7 +501,7 @@ function play(u,group) {
 function activate(u) {
   if (blocked(u)) return false;
   const b=u.banner, group=targets(u,get(b.id));
-  if (!group.length && !FO.encounters?.canCover(u)) return false;
+  if (!group.length && !hurt(u).length && !FO.encounters?.canCover(u)) return false;
   b.last=w.time;
   b.uses++;
   // Manual casts can occur between game steps. Spawning an echo or dealing
@@ -471,11 +510,27 @@ function activate(u) {
   return true;
 }
 
+function lastCall(u) {
+  const b=u.banner;
+  u.alive=true; // for the look around only: it has no health, so it saves others, not itself
+  const group=targets(u,get(b.id)), any=group.length || hurt(u).length;
+  if (any) {
+    b.last=w.time;b.uses++;b.fell=true;
+    FO.withSeed((u.id*65537+Math.round(w.time/FO.DT))>>>0,()=>play(u,group));
+  }
+  u.alive=false;
+}
 // Let the front rank take the initiative. A standard bearer follows one
 // step behind and often cannot reach the target personally.
 function auto(u,d) {
   if (remaining(u)) return;
   const b=u.banner;
+  // Left to itself the company calls as soon as anyone is hurt. That is a fair
+  // moment, and a player who watches can find a better one.
+  if (single(u)) {
+    if (hurt(u).length) activate(u);
+    return;
+  }
   switch (d.id) {
     case 'oak':
     case 'horn': {
@@ -525,5 +580,5 @@ function tick(dt) {
     if (!b.manual) auto(u,d);
   }
 }
-FO.banners={list,get,attach,wounded,rallyDuration,rallyRemaining,rallyRadius,rallySteady,rallyProgress,activate,remaining,ready,reason,targets,tick,hunt};
+FO.banners={once,save,says,hurt,single,call,list,get,attach,wounded,rallyDuration,rallyRemaining,rallyRadius,rallySteady,rallyProgress,activate,remaining,ready,reason,targets,tick,hunt};
 })(window.FO);

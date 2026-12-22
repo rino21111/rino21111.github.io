@@ -63,7 +63,7 @@ function draft(s,phase,choose) {
     <div id="mbFlags" role="group" aria-label="Banner for this game">${available.map((a,i)=>`
       <button data-banner="${a.id}" style="--cloth:${a.color}">${art(a)}<b>${a.name}</b><kbd>${i+1}</kbd></button>`).join('')}</div>
     <div id="mbDecision"><div aria-live="polite" id="mbTraits">${available.map(a=>`
-      <div class="mb-effect" aria-hidden="true"><div><b>Passive</b>${a.passive}</div><div><b>${verbs[a.id]}</b>${a.active}</div></div>`).join('')}</div><button id="mbRaise"></button></div>`;
+      <div class="mb-effect" aria-hidden="true"><div><b>Passive</b>${a.passive}</div><div><b>${verbs[a.id]}</b>${B.says(a)}</div></div>`).join('')}</div><button id="mbRaise"></button></div>`;
   const group=$('mbFlags');
   if(s.discovery){
     group.style.setProperty('--available',available.length);
@@ -119,8 +119,9 @@ function hud(s,phase,u) {
     panel.style.setProperty('--cloth',d.color);
     $('mbPortrait').innerHTML=icon(d.id,46,torn);
   }
-  $('mbDetail').innerHTML=`<strong>${d.name} <small>${d.cooldown}s</small></strong>
-    <div>${veteran?'<b>Veteran</b> · '+d.veteran:d.passive}</div><div><b>${verbs[d.id]}</b> · ${d.active}</div>
+  $('mbDetail').innerHTML=`<strong>${d.name} <small>${FO.flags.oneRaise?'Once a fight':d.cooldown+'s'}</small></strong>
+    <div>${veteran?'<b>Veteran</b> · '+d.veteran:d.passive}</div><div><b>${verbs[d.id]}</b> · ${B.says(d)}</div>
+    ${FO.flags.oneRaise?'<div><b>Save</b> · Allies nearby at half health or less heal 60% and take 70% less damage for 4s. If the leader falls first, the banner raises itself.</div>':''}
     ${upgrade?`<div><b>${upgrade.name}</b> · ${upgrade.desc}</div>`:''}
     ${FO.flags.marchRally?`<div><b>Rally · ${B.rallyDuration}s</b> · At half health or less in the gold ring, gain double attack speed and take 75% less damage for 3s. Once per fighter.</div>
     <div><b>Steady</b> · Hold ground for 1.2s before calling. Each wave of rallies heals the ring by 25% and readies attacks.</div>`:
@@ -157,7 +158,7 @@ function update() {
     const coverOnly=FO.encounters.canCover(u) && !B.targets(u).length;
     set($('mbVerb'),coverOnly?'Cover only':verbs[b.id]);
   }
-  const reason=!u.alive?'Leader down':wait>0?Math.ceil(wait)+'s':B.reason(u,planning);
+  const reason=!u.alive?'Leader down':wait>0?B.single(u)?'Raised':Math.ceil(wait)+'s':B.reason(u,planning);
   const wounded=FO.flags.marchCommander && !reason && B.wounded(u).length;
   const left=FO.flags.marchRally && B.rallyRemaining(u);
   const steady=FO.flags.marchRally && (!reason || left>0) && B.rallySteady(u);
@@ -202,10 +203,13 @@ function update() {
       void panel.offsetWidth; // play it again
       panel.classList.add('bm-fresh');
     }
-    const hint=$('marchHint'), ask=teach && state==='hot' && !b.uses;
+    const hint=$('marchHint'), single=B.single(u), ask=teach && (single?!reason:state==='hot') && !b.uses;
     if (ask) {
       // The leader's own hint is refreshed every frame, before this one.
-      taught ||= (matchMedia('(pointer: coarse)').matches?'Tap the banner':'Press Space')+' to raise it now';
+      const n=single && B.hurt(u).length;
+      if (single) taught=n?(matchMedia('(pointer: coarse)').matches?'Tap the banner':'Press Space')+' to save '+n+' hurt '+(n>1?'fighters':'fighter'):
+        'One raise a fight  ·  It saves the hurt nearby';
+      else taught ||= (matchMedia('(pointer: coarse)').matches?'Tap the banner':'Press Space')+' to raise it now';
       set(hint,taught);
     }
     else if (taught) {

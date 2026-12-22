@@ -15,6 +15,8 @@ function engine(builds=false){
   F.flags.secrets=F.flags.marchAnswers;
   // CLOSER=off plays the answers without the closer fights (?closer=off).
   F.flags.closer=F.flags.marchAnswers&&process.env.CLOSER!=='off';
+  // ONERAISE=off keeps the ten-second banner (?oneRaise=off).
+  F.flags.oneRaise=F.flags.marchAnswers&&process.env.ONERAISE!=='off';
   const store={},window={FO:F,addEventListener(){},localStorage:{getItem:k=>store[k],setItem:(k,v)=>store[k]=v}};
   const context=vm.createContext({window,Math});
   for(const name of [...(F.flags.secrets?['discovery-feats']:[]),'discovery','discovery-fields','discovery-company','march-leader',...(F.flags.marchSpecialize?['march-specialize']:[]),...(builds?['march-builds']:[]),...(F.flags.marchAnswers?['march-answers']:[]),...(F.flags.closer?['march-closer']:[])]){
