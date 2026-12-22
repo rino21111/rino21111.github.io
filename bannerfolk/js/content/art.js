@@ -593,7 +593,8 @@ const build = () => ({
       ${person(SKIN, '#2f6f9f')}
       ${dome(20)}
       <path d="M42 74 C46 81 56 81 60 74 Z" fill="${SKIN}" stroke-width="3"/>
-      <path d="M23 80 L31 83 M79 80 L71 83" fill="none" stroke-width="2.5"/>
+      <path d="M31 73 C36 76 40 78 44 79 L51 90 L58 79 C62 78 67 76 72 73 L72 88 C62 91 40 91 31 88 Z" fill="#3a4256" stroke-width="3"/>
+      <path d="M51 84 V91" fill="none" stroke="#c9ced8" stroke-width="2"/>
       <path d="M21 54 C16 28 33 12 52 12 C71 12 86 28 81 52 C80 44 76 37 69 34 C62 31 54 31 47 35 C41 39 35 42 28 42 C24 45 22 50 21 54 Z" fill="#2b2622"/>
       <path d="M52 19 C44 23 38 29 34 37 M64 19 C58 22 52 26 49 31" fill="none" stroke="#4a433d" stroke-width="2.5"/>
       <path d="M41 47.5 Q45 45.5 49 47.5 M59 47.5 Q63 45.5 67 47.5" fill="none" stroke-width="2.4"/>
@@ -601,14 +602,31 @@ const build = () => ({
       <path d="M42 61 Q54 75 66 61 Z" fill="#ffffff" stroke-width="2.6"/>
       <g stroke="none" fill="#2b2622" opacity=".4"><circle cx="36" cy="64" r="1.3"/><circle cx="40" cy="69" r="1.3"/><circle cx="47" cy="72" r="1.3"/><circle cx="61" cy="72" r="1.3"/><circle cx="68" cy="68" r="1.3"/><circle cx="71" cy="63" r="1.3"/></g>`),
     weapon: svg(`
-      <path d="M34 62 L36 40 C37 34 41 32 50 32 C59 32 63 34 64 40 L66 62 Z" fill="#2a2c33"/>
-      <path d="M40 32 C40 26 60 26 60 32 Z" fill="#2a2c33"/><circle cx="50" cy="25" r="3" fill="#c8a46a"/>
-      <path d="M64 40 C70 44 74 48 72 56 L66 58" fill="none" stroke-width="4"/>
-      <path d="M36 56 C26 54 22 44 20 30 C19 22 22 16 27 14" fill="none" stroke-width="7"/>
-      <path d="M36 56 C26 54 22 44 20 30 C19 22 22 16 27 14" fill="none" stroke="#2a2c33" stroke-width="3"/>
-      <path d="M28 14 C30 13 31 14 30 16" fill="none" stroke="#6b4226" stroke-width="2.5"/>
-      <path d="M38 50 H62" fill="none" stroke="#c8a46a" stroke-width="2.5"/>
-      <path d="M40 38 C41 36 43 35 45 35" fill="none" stroke="#5a5d68" stroke-width="2.5"/>`),
+      <path d="M20 18 H80 V60 H20 Z" fill="#c9ced8"/>
+      <path d="M26 24 H74 V54 H26 Z" fill="#1c2430" stroke="none"/>
+      <path d="M30 48 L40 40 L47 44 L57 32 L62 36 L70 27" fill="none" stroke="#3ddc84" stroke-width="4"/>
+      <path d="M20 60 H80 L88 72 H12 Z" fill="#aeb6c4"/>
+      <path d="M26 65 H74" fill="none" stroke="#6d7688" stroke-width="2.5"/>`),
+  },
+
+  tradebot: {
+    body: svg(`
+      <circle cx="32" cy="82" r="9" fill="#2a2c36"/><circle cx="68" cy="82" r="9" fill="#2a2c36"/>
+      <path d="M50 34 V20" fill="none"/><circle cx="50" cy="16" r="6" fill="#3ddc84"/>
+      <path d="M22 36 C22 32 25 30 29 30 H71 C75 30 78 32 78 36 V74 C78 78 75 80 71 80 H29 C25 80 22 78 22 74 Z" fill="#c9ced8"/>
+      <path d="M29 38 H71 V70 H29 Z" fill="#1c2430" stroke-width="3"/>
+      <path d="M34 65 L44 58 L52 61 L66 52" fill="none" stroke="#3ddc84" stroke-width="5"/>
+      <g stroke="none" fill="#ffffff"><circle cx="42" cy="46" r="3.4"/><circle cx="58" cy="46" r="3.4"/></g>`),
+  },
+
+  tradebot_bad: {
+    body: svg(`
+      <circle cx="32" cy="82" r="9" fill="#2a2c36"/><circle cx="68" cy="82" r="9" fill="#2a2c36"/>
+      <path d="M50 34 V20" fill="none"/><circle cx="50" cy="16" r="6" fill="#ff3b3b"/>
+      <path d="M22 36 C22 32 25 30 29 30 H71 C75 30 78 32 78 36 V74 C78 78 75 80 71 80 H29 C25 80 22 78 22 74 Z" fill="#c9ced8"/>
+      <path d="M29 38 H71 V70 H29 Z" fill="#1c2430" stroke-width="3"/>
+      <path d="M34 55 L46 58 L54 56 L66 66" fill="none" stroke="#ff3b3b" stroke-width="5"/>
+      <g stroke="none" fill="#ffffff"><circle cx="42" cy="46" r="3.4"/><circle cx="58" cy="46" r="3.4"/></g><path d="M36 39 L45 43 M64 39 L55 43" fill="none" stroke="#ff3b3b" stroke-width="3"/>`),
   },
 
   sierra: {

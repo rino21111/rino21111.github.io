@@ -851,12 +851,6 @@ function drawShots(ctx) {
       ctx.fillStyle = '#d9c9a3'; ctx.fillRect(-1.5, -7.4, 3, 3.6);
       ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(-1.4, 0, 1.3, 0, 6.29); ctx.fill();
       ctx.restore();
-    } else if (p.look === 'spray') {                               // Ryan's coffee: a light crema going dark
-      const k = 1 - p.life / p.max;
-      ctx.globalAlpha = 0.85 * (1 - k * 0.6);
-      ctx.fillStyle = k < 0.35 ? '#d9b48a' : k < 0.7 ? '#a0703f' : '#6b4226';
-      ctx.beginPath(); ctx.arc(p.x, p.y, 3 + k * 6, 0, 6.29); ctx.fill();
-      ctx.globalAlpha = 1;
     } else if (p.look === 'glyph') {
       const size = p.size || 16, g = FO.glyphSprite(p.glyph || '🪨', size), gs = g.px, zz = p.z || 0;
       if (p.lob) { ctx.fillStyle = 'rgba(28,29,34,.16)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 5 + size * 0.2, 2.5 + size * 0.08, 0, 0, 6.29); ctx.fill(); }

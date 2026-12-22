@@ -13,7 +13,7 @@ const feats=[
   {id:'plain',unit:'matt',name:'Nothing fancy',desc:'Win a battle with eight fighters who were never upgraded.',won:b=>b.crew.filter(p=>!p.steps).length>=8},
   {id:'quick',unit:'justin',name:'In and out',desc:'Win a battle in under 10 seconds.',won:b=>b.time<10},
   {id:'twenty',unit:'zach',name:'20/20',desc:'Win field 20.',won:b=>b.field===20},
-  {id:'slow',unit:'ryan',name:'Slow pour',desc:'Win a battle that lasts 45 seconds.',won:b=>b.time>=45},
+  {id:'slow',unit:'ryan',name:'Long position',desc:'Win a battle that lasts 45 seconds.',won:b=>b.time>=45},
   {id:'doctor',unit:'sierra',name:'House call',desc:'Beat a boss with a healer still standing.',won:b=>b.boss && b.left.some(p=>p.unit.tree.base==='medic')},
   {id:'vibes',unit:'brandon',name:'Good vibes',desc:'Win three battles in a row without losing anyone.',won:b=>b.deeds.calm>=3},
   {id:'jewels',unit:'tessa',name:'Only the good stuff',desc:'Win a battle with five medals in your company.',won:b=>b.crew.reduce((n,p)=>n+(p.medals||0),0)>=5},

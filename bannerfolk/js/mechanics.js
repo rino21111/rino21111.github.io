@@ -460,79 +460,93 @@ FO.defineTrait('bestBoy', {
     return amount;
   },
 });
-// Ryan, pour-over purist, fights up close with his gooseneck kettle. Three moves, each now and then announced with
-// tasting notes nobody asked for:
-//   Coffee spray   his one ranged move: a scalding cone of coffee at whatever is in front of him
-//   Single origin  everyone close on his side gets caffeinated, then the jitters
-//   Judgement      a kettle to the head of whoever he is fighting, and a question about their coffee; they slump, deflated
-// Like Christian's tea, every Ryan has his own taste and his own timing, so a table of them doesn't move as one.
-const COFFEE = {
-  spray: ['Washed Kenyan: blackcurrant, tomato leaf, PAIN', 'Ninety-three degrees. Exactly.', 'Yirgacheffe! Jasmine! Bergamot! Scalding!', 'Let it bloom!'],
-  origin: ['Natural Geisha. Peach, honeysuckle, ambition.', 'Anaerobic Colombian. A strawberry with a philosophy degree.', 'Single estate, single varietal. Drink.', 'Carbonic maceration. You wouldn’t get it. Drink it.'],
-  judge: ['Is that… dark roast?', 'Oat milk? In a Geisha?', 'Oh. You use pods.', 'That’s just burnt, man', 'Sugar? Respectfully, no.', 'Did you use pre-ground?'],
+// Ryan, quant developer. He hits people with his laptop, but the work is done by the trading bots he ships:
+//   Deploy        a pair of bots every few seconds, a handful running at once, and they shut down when he falls
+//   Bad deploy    now and then a release goes wrong: his bots turn red and hit both armies until he rolls it back
+//   Flash crash   enough bots from enough Ryans set each other off: every bot on the field goes rogue, then trading halts
+// A bot changes form with its mood (tradebot, tradebot_bad), and a rogue one fights on a side of its own, ROGUE.
+const QUANT = {
+  deploy: ['Shipping it', 'Works in backtest', 'LGTM', 'Deploying on a Friday', 'It’s only a config change', 'Sharpe of nine. In sample.'],
+  bad: ['That’s not what it did in backtest', 'Who approved this PR?', 'Wrong sign. WRONG SIGN', 'Uh oh', 'Is that prod?'],
+  back: ['Rolled back', 'git revert', 'Hotfix is in', 'We don’t talk about that'],
 };
-// Tasting notes now and then, never twice within a few seconds, so the board games still get a word in.
+const ROGUE = 'rogue';
+const crash = { until: 0, next: 0 };
+FO.on('start', () => { crash.until = crash.next = 0; });
+// Lines now and then, never twice within a few seconds, so the board games still get a word in. (Christian's too.)
 function brag(u, lines, chance) {
   if (world.time < (u.ts.bragT || 0) || !FO.chance(chance)) return;
   u.ts.bragT = world.time + FO.rand(5, 8);
   fx.say(u, FO.pick(lines));
 }
-FO.defineTrait('pourOver', {
-  label: 'Pour-over', desc: () => 'Coffee spray: a scalding cone of coffee at enemies a little way in front of him. Single origin: friends close by (not other Ryans, already on their fourth cup) get caffeinated, faster with quicker hands, for 4s, then the jitters. Judgement: a kettle to the head of whoever he is fighting, who slumps, deflated, for 3s',
-  onSpawn(u) {
-    const s = u.ts, r = FO.rand;
-    s.sprayCd = r(0.5, 4); s.originCd = r(2, 8); s.judgeCd = r(1, 5);
-    s.taste = { spray: r(0.6, 1.6), origin: r(0.6, 1.6), judge: r(0.6, 1.6) };
-    s.mind = r(0.2, 0.9);
-  },
+function botForm(b, id, side) {
+  const next = FO.units[id];
+  FO.prepUnit(next);
+  b.def = next; b.side = side; b.target = null; b.retT = 0; b.path = null; b.wp = null; b.pop = 0.25;
+}
+function goRogue(b, until) {
+  if (!b.alive) return;
+  if (b.side !== ROGUE) { b.ts.home = b.side; botForm(b, 'tradebot_bad', ROGUE); }
+  b.ts.until = until;
+}
+function shutDown(b) {
+  fx.dots(b.x, b.y, '#8094b2', 6, 80, 2);
+  FO.kill(b, null, { quiet: true });
+}
+const isBot = u => u.alive && (u.def.id === 'tradebot' || u.def.id === 'tradebot_bad');
+function flashCrash(u, p) {
+  if (world.time < crash.next) return;
+  const bots = world.units.filter(isBot), owners = new Set(bots.map(b => b.ts.owner));
+  if (bots.length < p.crashBots || owners.size < p.crashRyans) return;
+  crash.until = world.time + 4; crash.next = world.time + 20;
+  bots.forEach((b, i) => { goRogue(b, crash.until); if (i % 3 === 0) fx.say(b, 'SELL'); });
+  for (const r of owners) if (r.alive) fx.text(r.x, r.y - r.def.r - 22, 'FLASH CRASH', '#d63742', 20); fx.ring(u.x, u.y, 170, '#d63742', 5);
+  FO.shake(8);
+}
+FO.defineTrait('shipsBots', {
+  label: 'Ships trading bots', desc: p => `Deploys trading bots, up to ${p.max} at a time, that swarm the enemy and shut down when he falls. One release in ${Math.round(1 / p.bad)} is a bad one: his bots go rogue and hit both sides until he rolls it back. ${p.crashBots} bots from ${p.crashRyans} or more Ryans can set off a flash crash`,
+  onSpawn(u) { u.ts.shipT = FO.rand(0.8, 2.5); u.ts.bots = []; },
   onUpdate(u, dt, p) {
     const s = u.ts;
-    s.sprayCd -= dt; s.originCd -= dt; s.judgeCd -= dt; s.mind -= dt;
-    if (u.stunned || s.mind > 0) return;
-    s.mind = FO.rand(0.2, 0.7);
-    let pals = 0, foes = 0, close = null, cd = Infinity;
-    world.forNear(u.x, u.y, 140 + FO.maxR, o => {
-      if (!o.alive || o.under || o === u) return;
-      const d = Math.hypot(o.x - u.x, o.y - u.y);
-      if (o.side === u.side) { if (d < 110 && !o.def.grid && o.def.id !== u.def.id) pals++; return; }
-      if (d < 140) foes++;
-      if (d < u.def.r + o.def.r + 10 && d < cd && !o.def.flying) { cd = d; close = o; }
-    });
-    const t = u.target, td = t && t.alive ? Math.hypot(t.x - u.x, t.y - u.y) : Infinity;
-    const opts = [];
-    if (s.sprayCd <= 0 && td > 30 && td < 130 && !world.solidBetween(u.x, u.y, t.x, t.y)) opts.push(['spray', s.taste.spray]);
-    if (s.originCd <= 0 && pals >= 2 && foes >= 1) opts.push(['origin', s.taste.origin * (pals >= 5 ? 1.8 : 1)]);
-    if (s.judgeCd <= 0 && close && !FO.hasStatus(close, 'crash')) opts.push(['judge', s.taste.judge]);
-    if (!opts.length || !FO.chance(0.6)) return;
-    let w = 0; for (const o of opts) w += o[1];
-    let r = Math.random() * w, move = opts[0][0];
-    for (const o of opts) { if ((r -= o[1]) <= 0) { move = o[0]; break; } }
-    const jit = () => FO.rand(0.75, 1.35);
-    if (move === 'spray') {
-      s.sprayCd = 4 * jit();
-      const a0 = Math.atan2(t.y - u.y, t.x - u.x), r0 = u.def.r;
-      u.face = Math.cos(a0) >= 0 ? 1 : -1;
-      for (let k = 0; k < 8; k++) {
-        const ang = a0 + (Math.random() - 0.5) * 0.7, spd = 200 + Math.random() * 80;
-        FO.shoot({ look: 'spray', x: u.x + Math.cos(ang) * r0, y: u.y + Math.sin(ang) * r0, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-          life: 150 / spd, dmg: p.spray || 5, side: u.side, src: u, rad: 5, air: true, inflict: ['burn', 1] });
-      }
-      u.swing = 0.22;
-      brag(u, COFFEE.spray, 0.3);
-    } else if (move === 'origin') {
-      s.originCd = 11 * jit();
-      world.forNear(u.x, u.y, 110 + FO.maxR, f => { if (f.alive && f.side === u.side && !f.def.grid && f.def.id !== u.def.id && Math.hypot(f.x - u.x, f.y - u.y) < 110) FO.applyStatus(f, 'caffeinated', 4, u); });   // other Ryans are already on their fourth cup
-      fx.ring(u.x, u.y, 110, '#6b4226', 3); fx.dots(u.x, u.y - u.def.r, '#d9b48a', 10, 90, 2.2);
-      brag(u, COFFEE.origin, 0.35);
-    } else {
-      s.judgeCd = 5 * jit();
-      const dx = close.x - u.x, dy = close.y - u.y, d = Math.hypot(dx, dy) || 1;
-      FO.damage(close, p.smack || 16, u, { direct: true, nx: dx / d, ny: dy / d, knock: 260 });
-      if (close.alive) FO.applyStatus(close, 'crash', 3, u);
-      u.swing = 0.22; fx.ring(close.x, close.y, close.def.r + 6, '#6b4226', 3);
-      fx.text(close.x, close.y - close.def.r - 6, FO.pick(['burnt', 'pods?', 'dark roast', 'pre-ground']), '#6b4226', 12);
-      brag(u, COFFEE.judge, 0.35);
+    if (u.stunned) return;
+    if (s.rollback && world.time >= s.rollback) { s.rollback = 0; s.bragT = 0; brag(u, QUANT.back, 0.8); fx.ring(u.x, u.y, 40, '#adcf46', 3); }
+    s.shipT -= dt;
+    if (s.shipT > 0 || s.rollback || world.time < crash.until) return;
+    s.shipT = 0.5;
+    if (!u.target || !u.target.alive) return;
+    s.bots = s.bots.filter(b => b.alive);
+    if (s.bots.length >= p.max) return;
+    s.shipT = p.every * FO.rand(0.8, 1.25);
+    for (let i = Math.min(p.n, p.max - s.bots.length); i > 0; i--) {
+      const a = Math.random() * 6.28, b = FO.spawn('tradebot', FO.clamp(u.x + Math.cos(a) * 24, 16, FO.W - 16), FO.clamp(u.y + Math.sin(a) * 24, 16, FO.H - 16), u.team, { side: u.side });
+      if (!b) break;
+      b.ts.owner = u; s.bots.push(b);
+      fx.dots(b.x, b.y, '#adcf46', 6, 80, 2);
     }
+    if (!s.bots.length) return;
+    FO.emit('raise', u);
+    // The first release always works. That is what makes him confident.
+    if (s.shipped && FO.chance(p.bad)) {
+      s.rollback = world.time + FO.rand(2.5, 4);
+      for (const b of s.bots) goRogue(b, s.rollback);
+      fx.text(u.x, u.y - u.def.r - 10, 'BAD DEPLOY', '#d63742', 15); s.bragT = 0; brag(u, QUANT.bad, 0.9);
+    } else { fx.text(u.x, u.y - u.def.r - 10, 'v' + (1 + (s.shipped || 0)) + '.0', '#637958', 12); brag(u, QUANT.deploy, 0.4); }
+    s.shipped = (s.shipped || 0) + 1;
+    flashCrash(u, p);
+  },
+  onDeath(u) { for (const b of u.ts.bots) if (b.alive && b.side !== ROGUE) shutDown(b); },
+});
+// Bots end their own bad spell, so one whose Ryan has fallen cannot run on for ever.
+FO.defineTrait('tradingBot', {
+  label: 'Trading bot', desc: () => 'Belongs to a Ryan. Red means it has gone rogue and is hitting both sides',
+  onUpdate(b, dt) {
+    const s = b.ts;
+    if (b.side !== ROGUE) return;
+    if (FO.chance(dt * 7)) fx.dots(b.x, b.y - b.def.r, '#ff3b6b', 2, 60, 2.4);      // easy to pick out in a crowd
+    if (world.time < s.until) return;
+    if (!s.owner || !s.owner.alive) return shutDown(b);
+    botForm(b, 'tradebot', s.home);
+    fx.dots(b.x, b.y, '#adcf46', 5, 70, 2);
   },
 });
 // ...and nobody wants to play. Everyone near him who isn't another Ryan, on either side, backs off in a hurry.
@@ -1254,15 +1268,6 @@ FO.defineStatus('bleed', {
 FO.defineStatus('vibing', {
   name: 'Good vibes', color: 'rgba(255,150,210,.13)', speedMul: 1.1, rateMul: 1.25,
   tick(u, s, dt) { if (u.hp < u.maxHp) FO.heal(u, 5 * dt); if (FO.hasStatus(u, 'fear')) FO.clearStatus(u, 'fear'); },
-});
-// Ryan's coffee: a good cup, and then the comedown.
-FO.defineStatus('caffeinated', {
-  name: 'Caffeinated', color: 'rgba(160,110,60,.18)', speedMul: 1.25, rateMul: 1.4,
-  onEnd(u) { if (u.alive) FO.applyStatus(u, 'jitters', 1.5, null); },
-});
-FO.defineStatus('jitters', {
-  name: 'Jitters', color: 'rgba(160,110,60,.1)', speedMul: 0.85, rateMul: 0.8,
-  tick(u, s, dt) { if (FO.chance(dt * 4)) { u.kx += FO.rand(-60, 60); u.ky += FO.rand(-60, 60); } },
 });
 // A muffin has landed nearby: wanders over to it and eats instead of fighting (FO.ai.lured), until the muffin is
 // finished or somebody hits it. Nobody falls for it twice in a row: it is full for a few seconds afterwards.
