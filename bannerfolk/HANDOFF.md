@@ -1,8 +1,8 @@
 # Bannerfolk
 
-**Paused on `codex/bannerfolk-march-handoff`.** This is a prototype in the existing shared website repository. The game lives in `bannerfolk/`. Leave the homepage and production branch alone. No deployment is part of this checkpoint.
+**Live since 22 December**, at Ryan's request. The game is the `bannerfolk/` folder of a shared website repository, and GitHub Pages serves its `main` branch, so **a push to `main` publishes**. Ask Ryan before pushing there, and leave the homepage alone. Games saved on the site before that day are kept in the browser under `bannerfolk.march.banners.1`; Continue does not show them, but `?discovery=off` still reads that key.
 
-## The page opens on a main menu (22 December, on this branch, not published)
+## The page opens on a main menu (22 December)
 
 Ryan's decision: the game is just **Bannerfolk**. "The March" is not a name anyone sees any more, and the old front page is the **Sandbox**, one of the menu's doors. The code, flags, files and saves still say `march`; do not rename the save keys.
 
@@ -12,9 +12,9 @@ Ryan's decision: the game is just **Bannerfolk**. "The March" is not a name anyo
 - A sandbox battle pauses while you are in the menu. Starting or continuing a game puts it back to how it was set up.
 - `node tests/home.js` checks what each address opens and that the old name stays off the screen. The Playwright tests (`tests/*.cjs`) had `home=off` (and `answers=off` where they test the older rules) added to their addresses, but **have not been run**: Playwright is not installed here.
 
-## Since the checkpoint: answers (21 and 22 December, on this branch, not published)
+## Since the checkpoint: answers (21 and 22 December)
 
-`?march=1&answers=on` ([launcher](lab/pages/answers.html)) builds on the prototype below. Each field marks its biggest group, and a card that answers it leads a manoeuvre: a recruit for that fight, a promotion for longer: one covers the mark to field 10, two to field 30, a final form for good. Skip the answer and win anyway, and the fighter you took earns a medal (+10% for good, three at most); the card says whether that is Even, Risky or a Long shot. A bot that judges by that word goes 3.6 fields farther than one that always takes the answer and 2.3 farther than one that always skips (256 fresh starts, first 35 fields). The tougher marks are for the late fields: on 11 to 25, hands with a real choice went from 28 to 71%. **Next, from [the review](lab/reports/review.md):** most fights are won whichever card you take (71% of cards win on eight dice out of eight), so make fights closer before adding any card rule, then cut the card to one line. No report records a person playing any of this. Rules, numbers and limits are in [the report](lab/reports/answers.md). Not committed or pushed.
+`?march=1&answers=on` ([launcher](lab/pages/answers.html)) builds on the prototype below. Each field marks its biggest group, and a card that answers it leads a manoeuvre: a recruit for that fight, a promotion for longer: one covers the mark to field 10, two to field 30, a final form for good. Skip the answer and win anyway, and the fighter you took earns a medal (+10% for good, three at most); the card says whether that is Even, Risky or a Long shot. A bot that judges by that word goes 3.6 fields farther than one that always takes the answer and 2.3 farther than one that always skips (256 fresh starts, first 35 fields). The tougher marks are for the late fields: on 11 to 25, hands with a real choice went from 28 to 71%. **Next, from [the review](lab/reports/review.md):** most fights are won whichever card you take (71% of cards win on eight dice out of eight), so make fights closer before adding any card rule, then cut the card to one line. No report records a person playing any of this. Rules, numbers and limits are in [the report](lab/reports/answers.md).
 
 ## Play the saved prototype
 
