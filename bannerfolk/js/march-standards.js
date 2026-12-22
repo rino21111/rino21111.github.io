@@ -18,6 +18,8 @@ const set=(node,text)=>{if(node.textContent!==text) node.textContent=text;};
 let preview, portrait, carrier;
 // A paused order belongs to one live carrier and one pause. Never save it.
 let queued=false, affected=[];
+// In the first fields the hint line says how, until the first raise of a fight.
+let teach=false, taught='';
 const impact={oak:'braced',horn:'charging',phoenix:'raised',wolf:'hunting',raven:'scared',lantern:'healed',storm:'struck'};
 FO.on('banner',(u,id,targets)=>{
   if (u!==carrier || !FO.march?.active) return;
@@ -41,6 +43,7 @@ function init(root,onUse) {
   $('mbCall').onpointerleave=()=>{ if(FO.bannerFx)FO.bannerFx.aiming=false; };
   root.classList.add('march-banners');
   if(FO.flags.marchRally) root.classList.add('march-rally');
+  if(FO.bannerMoment) root.classList.add('banner-moment');
 }
 function draft(s,phase,choose) {
   const box=$('mbDraft');
@@ -100,13 +103,15 @@ function hud(s,phase,u) {
   const planning=FO.flags.marchCommander && phase==='paused';
   queued=false;
   affected=[];
-  panel.classList.remove('mb-wind');
+  panel.classList.remove('mb-wind','bm-fresh');
+  delete panel.dataset.state;
   call.removeAttribute('aria-pressed');
   if(FO.bannerFx)FO.bannerFx.aiming=false;
   panel.hidden=!s.banner || !['ready','fight','paused'].includes(phase);
   if (panel.hidden) {carrier=null; return;}
   const d=B.get(s.banner), upgrade=d.upgrades[s.bannerUpgrade], veteran=s.field>5;
   carrier=u;
+  teach=!!FO.bannerMoment && phase==='fight' && s.field<4;taught='';
   const torn=FO.flags.marchRegroup && (s.regroup===false || s.regroup===0);
   const key=d.id+(torn?'-torn':'');
   if (portrait!==key) {
@@ -189,6 +194,29 @@ function update() {
     call.setAttribute('aria-label',verbs[b.id]+' · '+status);
     return;
   }
+  if (FO.bannerMoment) {
+    const {text,state,fresh}=FO.bannerMoment.status(u,reason);
+    set($('mbStatus'),text);
+    if (fresh) {
+      panel.classList.remove('bm-fresh');
+      void panel.offsetWidth; // play it again
+      panel.classList.add('bm-fresh');
+    }
+    const hint=$('marchHint'), ask=teach && state==='hot' && !b.uses;
+    if (ask) {
+      // The leader's own hint is refreshed every frame, before this one.
+      taught ||= (matchMedia('(pointer: coarse)').matches?'Tap the banner':'Press Space')+' to raise it now';
+      set(hint,taught);
+    }
+    else if (taught) {
+      if (hint.textContent===taught) hint.textContent=hint.dataset.prompt||'';
+      taught='';
+    }
+    if (panel.dataset.state!==state) panel.dataset.state=state;
+    panel.dataset.ready=String(!reason);
+    call.setAttribute('aria-label',d.name+' · '+verbs[b.id]+' · '+text);
+    return;
+  }
   const missed=FO.flags.marchRally && u.alive && !wait && b.missedUntil>FO.world.time;
   const state=pending?'Queued · Cancel':missed?'Order expired':reason || (FO.encounters?.canCover(u)?'Cover now':'') || rally ||
     (steady?'Steady':'Ready')+(b.id==='storm'?' · '+Math.round(b.charge*100)+'%':'');
@@ -250,6 +278,7 @@ function use(phase) {
   }
   if (!carrier?.alive) return;
   FO.audio.unlock();
+  FO.bannerMoment?.before(carrier);
   if (!B.activate(carrier)) {
     const reason=B.reason(carrier);
     $('marchLive').textContent=reason;
@@ -258,5 +287,5 @@ function use(phase) {
   }
   update();
 }
-FO.marchBanners={icon,init,draft,key,hud,update,use,drawPlan,get queued(){return queued;}};
+FO.marchBanners={verbs,icon,init,draft,key,hud,update,use,drawPlan,get queued(){return queued;}};
 })(window.FO);

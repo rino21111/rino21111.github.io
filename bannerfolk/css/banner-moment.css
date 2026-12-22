@@ -1,0 +1,28 @@
+/* The banner button: the flag climbs as it recharges, the cloth's colour fills
+   it while the moment is right. */
+#march.banner-moment #mbCall {overflow:visible;transition:background-color .2s,border-color .2s}
+#march.banner-moment #mbCall i {border-radius:0 0 3px 3px}
+#march.banner-moment #mbPortrait {transition:transform .25s ease-out,filter .25s;transform-origin:60% 90%}
+#march.banner-moment #mbOrder[data-state=wait] #mbPortrait {filter:grayscale(.85) brightness(.7);transform:translateY(calc(var(--remaining)*.2))}
+#march.banner-moment #mbOrder[data-state=wait] #mbCall {color:#c3c9cc}
+#march.banner-moment #mbOrder:is([data-state=ready],[data-state=hot]) #mbPortrait {transform:scale(1.1)}
+#march.banner-moment #mbOrder:is([data-state=ready],[data-state=hot]) #mbCall {padding-left:12px;gap:14px;border-color:var(--cloth)}
+#march.banner-moment #mbOrder[data-state=hot] #mbCall {
+  color:#1f1a18;background:var(--cloth);border-color:var(--cloth)}
+#march.banner-moment #mbOrder[data-state=hot] :is(#mbStatus,kbd) {color:#1f1a18}
+#march.banner-moment #mbOrder[data-state=hot] #mbStatus {font-weight:800}
+#march.banner-moment #mbOrder[data-state=hot] kbd {background:#1f1a1826}
+#march.banner-moment #mbOrder[data-state=hot] i {display:none}
+#march.banner-moment #mbOrder:is([data-state=live],[data-state=won]) #mbCall {
+  border-color:var(--cloth);background:color-mix(in srgb,var(--cloth) 26%,#141e2b)}
+#march.banner-moment #mbOrder[data-state=won] #mbStatus {color:#fff3c9;font-weight:800}
+#march.banner-moment #mbOrder.bm-fresh #mbCall {animation:bmFresh .42s cubic-bezier(.2,1.5,.4,1)}
+@keyframes bmFresh {0%{transform:none}35%{transform:scale(1.05)}100%{transform:none}}
+@media(max-width:920px),(max-height:540px) {
+  #march.banner-moment #mbOrder:is([data-state=ready],[data-state=hot]) #mbPortrait {transform:scale(1.08)}
+  #march.banner-moment #mbOrder:is([data-state=ready],[data-state=hot]) #mbCall {padding-left:7px;gap:8px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #march.banner-moment :is(#mbPortrait,#mbCall) {transition:none}
+  #march.banner-moment #mbOrder #mbCall {animation:none!important}
+}

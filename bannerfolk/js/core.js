@@ -223,6 +223,8 @@ FO.flags.marchAnswers = FO.flags.discovery && FO.flags.marchOpenings && (/[?&]an
 FO.flags.secrets = FO.flags.marchAnswers && !/[?&]secrets=off(?:&|$)/.test(location.search);
 // closer: bigger armies, three Regroups a chapter, and an enemy that comes back thinner (js/march-closer.js).
 FO.flags.closer = FO.flags.marchAnswers && FO.flags.marchRegroup && !/[?&]closer=off(?:&|$)/.test(location.search);
+// bannerMoment: raising the banner slows, lights and names the moment (js/fine/banner-moment.js). Looks only.
+FO.flags.bannerMoment = FO.flags.marchBanners && !FO.flags.marchCommander && !/[?&]bannerMoment=off(?:&|$)/.test(location.search);
 // home: the main menu the page opens on (js/home.js). Off, the page opens in the sandbox.
 FO.flags.home = FO.flags.march && !/[?&]home=off(?:&|$)/.test(location.search);
 FO.flags.marchTradeoffs = FO.flags.marchAnswers || FO.flags.discovery && FO.flags.marchOpenings && /[?&]tradeoffs=on(?:&|$)/.test(location.search);

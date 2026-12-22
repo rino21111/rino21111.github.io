@@ -517,7 +517,7 @@ function draw(c,u,s,clock,footX,footY,px) {
   const mover=u.riding||u;
   const speed=mover.moving?(abs(mover.vx||0)>105||s.drive?2:1):0;
   const t=reduced?.matches?0:clock+u.id*.137;
-  const r=u.def.r*(u.size||1),scale=min(1.45,max(1,r/24,px>0?.72/px:1));
+  const r=u.def.r*(u.size||1),scale=min(1.45,max(1,r/24,px>0?.72/px:1))*(FO.bannerMoment?.swell(u)??1);
   const h=lift(u),[tilt,rise]=h<0?[0,0]:hoist[h];
   const stride=reduced?.matches?0:sin(s.stride)*s.walk, sway=sin(t*2.8);
   const shift=q((tilt-2*speed+stride+sway)*.8);

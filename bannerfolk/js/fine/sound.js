@@ -977,6 +977,11 @@ FO.on('banner',(u,id)=>{
   note('flag-'+id,vol,pan,1,.038,-pan*.38,true);
   gaps.set('flag',ctx.currentTime+.26);
 });
+// A call by hand lands with one low drum under the banner's own voice.
+FO.on('banner-raise',u=>{
+  if (!ready() || world.mode!=='running') return;
+  note('drum',.44,position(u).pan,.68,0,0,true);
+});
 FO.on('thunder', (x, y) => {
   if (!ready() || world.mode !== 'running' || ctx.currentTime < gaps.get('thunder')) return;
   const { pan, level }=position({ x, y });
