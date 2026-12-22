@@ -1082,8 +1082,7 @@ function offerGain(o,prior) {
   }
   return parts.join('   ·   ');
 }
-// Both cards in a fork use the same basis. A promotion can improve
-// both raw numbers over the recruit even after trading one away.
+// All cards show the final stats of the offered form.
 function showTrade(btn,gain,card,prior){
   const mode=FO.marchTradeoffs?.stance(card);
   if(!mode){
@@ -1098,12 +1097,7 @@ function showTrade(btn,gain,card,prior){
   heading.className='march-specialty';
   heading.textContent=guard?'Defense':'Offense';
   btn.dataset.trade=mode;
-  // Touch players cannot hover the paths panel. Details swaps the
-  // short role name for the exchange on the card itself.
-  const exchange=document.createElement('b');
-  exchange.className='march-exchange';
-  exchange.textContent=FO.marchTradeoffs.exchangeText(p);
-  btn.querySelector('small').append(' · ',heading,exchange);
+  btn.querySelector('small').append(' · ',heading);
   const life=document.createElement('b'),hit=document.createElement('b');
   life.textContent=hp+' HP';
   hit.textContent=amount+' '+type;

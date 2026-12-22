@@ -61,7 +61,8 @@ function march(index,policy,control='auto',rules='tradeoffs',record,override){
       return d.custom;
     },
     setup(F){
-      if(rules==='noExchange')F.marchTradeoffs.exchange=false;
+      // Only archived treatments include the old HP/power modifiers.
+      if(F.marchTradeoffs)F.marchTradeoffs.exchange=rules!=='noExchange';
       if(rules==='oldHands')F.marchTradeoffs.choices=false;
       if(rules==='oldRecovery')F.marchTradeoffs.fast=false;
       if(rules==='oldRanks')F.marchTradeoffs.shared=false;

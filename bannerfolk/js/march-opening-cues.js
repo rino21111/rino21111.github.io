@@ -54,8 +54,7 @@ function move(crew,p){
   const S=FO.marchSpecialize,r=S?.role(p.id);
   if(r){
     const k=r.k,m=B.moves[k],T=FO.marchTradeoffs;
-    const cost=T?T.exchangeText(p)+' for this form. ':'';
-    const effect=cost+m.effect+(T?' Train both twice for faster reactions. ':' Train both twice. ')+S.upgrades[k];
+    const effect=m.effect+(T?' Train both twice for faster reactions. ':' Train both twice. ')+S.upgrades[k];
     if(links.length){
       const {ally,level}=links[0];
       const plus={wall:'pin',down:'stun',bleed:'heal',heal:'shield'};

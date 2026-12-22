@@ -5,6 +5,7 @@ const {F}=engine('tradeoffs'),{world:w,marchTradeoffs:T,marchSpecialize:S,marchC
 const stock=engine('specialize').F;
 for(const mode of [false,true])assert(!engine(mode).F.marchTradeoffs);
 assert(!stock.marchTradeoffs);
+assert.equal(T.exchange,false);
 const path=new Set();
 let forms=0;
 for(const id of F.discoveryCompany.recruits){
@@ -15,14 +16,13 @@ for(const id of F.discoveryCompany.recruits){
     for(const [i,id] of line.entries()){
       const p={id,steps:i+1,joined:1};
       const base=stock.marchCompany.stats(p),out=C.stats(p);
+      assert.equal(out.hp,base.hp);assert.equal(out.power,base.power);
       const stance=T.stance(p);
       if(!role){
         assert(!stance);assert.equal(base.hp,out.hp);assert.equal(base.power,out.power);continue;
       }
       const guard=['wall','heal'].includes(role.k);
       assert.equal(stance,guard?'guard':'attack');
-      assert.equal(out.hp,Math.round(base.hp*(guard?1.35:.70)));
-      assert.equal(out.power,Math.round(base.power*(guard?.70:1.35)*100)/100);
       forms++;
     }
   }

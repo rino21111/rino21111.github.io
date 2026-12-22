@@ -10,7 +10,7 @@ function example(index,n){
   let last,row;
   const stop={};
   try{
-    march(index,'plan','auto','tradeoffs',e=>{
+    march(index,'plan','auto','noExchange',e=>{
       if(e.n===n){
         const s={...last.s,discovery:e.s.discovery,field:n,regroup:e.s.regroup,draft:true,bannerUpgrade:e.s.bannerUpgrade};
         delete s.hand;delete s.retryPlan;
@@ -32,7 +32,7 @@ function example(index,n){
  assert(await starter.evaluate(()=>!FO.marchBuilds&&!FO.buildCues&&FO.march.phase==='company'));
  await starter.goto(url('lab/pages/tradeoffs.html'));
  await starter.waitForURL('**/*tradeoffs=on');
- assert(await starter.evaluate(()=>!!FO.marchBuilds&&!!FO.buildCues&&FO.march.phase==='company'));
+ assert(await starter.evaluate(()=>FO.marchTradeoffs?.exchange===false&&!!FO.marchBuilds&&!!FO.buildCues&&FO.march.phase==='company'));
  console.log('stock off + launcher ok');await starter.close();
  const cases=[[81001,2],[81000,7],[81004,9]];
  for(const [index,n] of cases){
@@ -81,16 +81,14 @@ function example(index,n){
     assert(dims.every(([h,sh,y,x])=>sh<=h+1 && y<=size[1]+1 && x<=size[0]+1),JSON.stringify({size,dims}));
   }
   await p.setViewportSize({width:390,height:844});
-  const exchange=pick.locator('.march-exchange');
-  assert(!await exchange.isVisible());
   await p.locator('.march-details').click();
-  assert(await exchange.isVisible());
-  assert.match(await exchange.innerText(),/35%/);
+  assert.equal(await p.locator('.march-exchange').count(),0);
+  assert.doesNotMatch(await pick.innerText(),/35%|30%/);
   await p.locator('.march-details').click();
   await p.setViewportSize({width:1440,height:900});
   await p.locator('.march-details').click();
   await pick.hover();
-  assert.match(await p.locator('#marchNext').innerText(),/35%/);
+  assert.doesNotMatch(await p.locator('#marchNext').innerText(),/35%|30%/);
   await pick.click();
   await p.evaluate(()=>{window.events={};FO.on('march-build',(u,v,t,k)=>events[k]=(events[k]||0)+1);});
   await p.locator('#marchFight').click();

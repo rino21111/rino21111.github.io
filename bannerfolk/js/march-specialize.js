@@ -79,14 +79,11 @@ FO.on('march-build',(u,v,t,k)=>{
 });
 FO.marchSpecialize={role,profile,level,fit,roles,upgrades};
 if(!FO.flags.marchTradeoffs)return;
-// One exchange per path, applied to the ordinary stats of THIS form.
+// Roles describe a promotion. The historical stat exchange is only enabled by the lab.
 // Recruits that happen to enter on a branch have paid no promotion.
 function stance(p){
   const k=p.steps && role(p.id)?.k;
   if(k)return k==='wall'||k==='heal'?'guard':'attack';
-}
-function exchangeText(p){
-  return stance(p)==='guard'?'+35% HP, −30% power':'+35% power, −30% HP';
 }
 function adjust(p,base){
   const mode=stance(p);
@@ -125,5 +122,5 @@ function readyAt(u,move){
   const saved=FO.marchTradeoffs.fast && move?.level>=4 ? FO.marchAssists.recovery/2 : 0;
   return u.assist.next-saved;
 }
-FO.marchTradeoffs={stance,exchangeText,adjust,fork,readyAt,exchange:true,shared:true,choices:true,fast:true};
+FO.marchTradeoffs={stance,adjust,fork,readyAt,exchange:false,shared:true,choices:true,fast:true};
 })(window.FO);
