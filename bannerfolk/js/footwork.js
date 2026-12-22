@@ -49,7 +49,7 @@ group('ooze','engulf','slime slime_s slime_m');
 group('glide','pitch','snowman');
 group('stamp','crush','ogre troll golem');
 group('stamp','grow','dryad');
-group('wheel','rush','vacuum brandon');
+group('wheel','rush','vacuum brandon tradebot tradebot_bad');
 
 const cycles = new WeakMap();
 function walkCycle(d) {

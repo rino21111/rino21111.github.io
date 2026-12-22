@@ -23,8 +23,8 @@ const KW = FO.KW = {
     stun: ['down'], frozen: ['down', 'cold'], spiral: ['down', 'hexed'], crash: [],
     rooted: ['held'], song: ['held'], muffin: ['held'], evostuck: ['held'], pinned: ['held', 'bleed'], glued: [],
     fear: ['afraid'], burn: ['fire'], wet: ['wet', 'water'], chill: ['cold'], poison: ['poison'], oiled: ['oil'], bleed: ['bleed'],
-    rallied: ['rallied'], rallied2: ['rallied'], hyped: ['rallied'], pumped: ['rallied'], caffeinated: ['rallied'], vibing: ['rallied'],
-    hexed: ['hexed'], cursed: ['hexed'], blurry: ['hexed'], jitters: ['hexed'],
+    rallied: ['rallied'], rallied2: ['rallied'], hyped: ['rallied'], pumped: ['rallied'], vibing: ['rallied'],
+    hexed: ['hexed'], cursed: ['hexed'], blurry: ['hexed'],
     exposed: ['exposed'], shielded: ['shield'], warded: ['shield'],
   },
   tile: {

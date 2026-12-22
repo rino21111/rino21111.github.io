@@ -54,19 +54,19 @@ F.add('ryan christian zach',32+legRoom,(p,id,s)=>{
   feet(3,2.4,tea?'K':'d','ddd/KKKK/kkkkk')
   // Counter-swing the free arm. Christian leads with his shoulder.
   const hand=-8-3*swing-4*strike+5*wind+flinch,level=-7-3*hit-4*hold-2*abs(swing)-2*tea
-  L(-6,-11,hand-1,level-1,specs?'K':'x',3)
+  L(-6,-11,hand-1,level-1,specs?'K':tea?'x':'b',3)
   A(hand-1,level-1,'qqq/qqqh/hhx')
   if(tea){
     A(-10,-13,'....dddddddddddd/..ddKKKKKKKKKKKKK/.ddKKKKKKKKKKKKKKK/ddKKKKKKKKKKKKKKKKK/KdKKKKKKKKKKKKKKKKK/KKKkKKKKKKKKKKKkKKK/kkk.kKKKKKKKKKk.kkk/....kKKKKKKKKKk/.....kkkkkkkkk')
   }else if(specs){
     A(-9,-13,'....KKKKKKKKKKK/..ddKKKKKKKKKKKK/.ddKKKKWWWWWWKKK/.dKKKdKWWWWWKddKK/dKKKKdKWWWWWKdKKK/dKKKKKdKWWWKdKKKK/KKKkKKdKWWWKdKKkK/.kkkKKKKWWWKKKK/...kkkkkkkkkkkk')
   }else{
-    A(-9,-13,'....bbbbbbbbbb/..iiibbhhhhbbbb/.iibbbbhqqhbbbbb/iiibbbddhhddbbbbb/bibbbbbddddbbbbbb/bbbbdbbbbbbbbdbbb/dddddbbbbbbbbdddd/....dbbbbbbbbd/....ddddddddd')
+    A(-9,-13,'....bbbbbbbbbb/..iiffbhhhhbffbb/.iifffbWqqWbfffbb/iiffffdWhhWdffffbb/bifffffdWWdfffffbb/bbbfffffsdfffffbbb/dddffffdsdffffdddd/....dfffsdfffd/....ddddddddd')
   }
   if(craft){
     if(tea)A(-8,-12,'..dfdddKKKKKKK/.fdKKKddddKKKK/fdKKKKKKKKKKKKK/ddKKKKKKKKKKKKK/.KKKKKKKKddKKKK/...ddKKKddKKKK')
     else if(specs)A(-7,-12,'..fdKKWWWWWKKd/.fdKKdWWWWWdKKd/fdKKKdKWWWKdKKKK/dKKKKKdWWWdKKKKK/......dKWKd/.......dWd/........d')
-    else A(-8,-12,'..iiibbddhhddbb/.iWWibbdddddbbb/ibbibbbbdidbbb/ibbbbbbbdgbbb/.bbbbb.bbd/.........g')
+    else A(-8,-12,'..ii8ff.....ff/.i.8ff......ff/i..8ffffd.dfff/...ffffd..dfff/...dffff..fffd')
   }
   const {head,eyes,grin}=portrait(r,tea?1:0)
   if(tea){
@@ -99,15 +99,15 @@ F.add('ryan christian zach',32+legRoom,(p,id,s)=>{
     return {x:x+u+1,y:y+v-11}
   }
   const u=Q(11+7*strike-2*wind-3*flinch-swing),v=Q(-9-2*hit+2*swing+idle-5*wind+(handed*3-1)*strike+2*recover)
-  sleeve(r,u,v,'K','h')
+  sleeve(r,u,v,tea?'K':'b','h')
   if(tea){
     A(u,v-8,'....M/...NNN/..MMMMM.......O/.NOPPONM.....NN/NOPOOOONM...ON/NOOOOONNMMMON/NOOOOONNMMMM/.NOOONNM/..MMMMM')
     if(craft)A(u+1,v-7,'...P/..NNN/.RRPP/PRPOOOO/RPPOONN/PPONNN')
     if(strike>.26)A(u+14,v-5-2*whip,'..P/PP...P/...R...O')
   }else{
-    // Lid knob, brass band, arched handle and narrow gooseneck.
-    A(u-1,v-9,'....g........KK/...KKK......K/..KKKKK.....K/.KfsKKKK....K/KKfKKKKKK...K/K.KKKKKKK..KK/K.aaaaaaa.KK/.KKKKKKKKKK/.KKKKKKKK/.kkkkkkkk')
-    if(strike>.35)A(u+14,v-9+2*recover,'..c/...W/......c/......b')
+    // His laptop, open on a chart that only goes up. It is also what he hits people with.
+    A(u-1,v-10,'.88888888888/.8KKKKKKKKK8/.8KKKKKKKlK8/.8KKKKlKlKK8/.8KKKlKlKKK8/.8KlKlKKKKK8/.8lKlKKKKKK8/.88888888888/WsssssssssssW/.kkkkkkkkkkk')
+    if(strike>.35)A(u+14,v-9+2*recover,'..l/...W/......l/......1')
   }
 })
 

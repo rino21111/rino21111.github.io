@@ -2842,8 +2842,7 @@ F.add('matt justin justinx zach ryan sierra sierradoc brandon tessa christian',2
     A(-5,-17,'..kkk..kkk/kkwwskkwssk/.kssckkssck/..kkk..kkk')
     A(-5,-11,'jj....jj/.jjjjjj/.jwwwwj/jjwwwwjj/jjwjwwjj/jjjjjjjj')
     arm(wrist,reach,'b')
-    A(wrist-3,reach-6,'...jjj/..jjjjj...ff/..ddddd...f/.ssssssf.f/.dsfffffff/dddffffff/ddddfffff/.dddddff')
-    A(wrist+5+sin(t*5)-5*strike+3*flinch,reach-11-2*strike,'.s/s/.s')
+    A(wrist-2,reach-7,'.sssssssss/.skkkkkkks/.skkkkklks/.skklklkks/.sklklkkks/.sssssssss/wwwwwwwwwww')
   }
 })
 
