@@ -1817,7 +1817,7 @@ function frame(dt) {
   const previous = elapsed;
   elapsed += dt;
   if (phase==='fight') {
-    const step = dt*speed;
+    const step = dt*speed*(FO.bannerMoment?.pace(dt,speed) ?? 1);
     acc+=step;
     while (acc>=FO.DT && phase==='fight') {
       lead?.steer(); FO.step(FO.DT); acc-=FO.DT;
@@ -1855,8 +1855,13 @@ function frame(dt) {
   }
   if (FO.encounters && (live() || phase==='ready')) encounterHud();
   if (FO.objectives && live()) objectiveHud();
+  // The banner's push of the camera is only for the picture.
+  const cam=v.cam;
+  if (phase==='fight' && FO.bannerMoment) v.cam=FO.bannerMoment.lens(cam);
   FO.render(v); FO.glfx?.frame(v);
   highlight();
+  FO.bannerMoment?.draw(pen,v,phase);
+  v.cam=cam;
 }
 function highlight() {
   const cam=v.cam,px=cam.z*v.dpr;

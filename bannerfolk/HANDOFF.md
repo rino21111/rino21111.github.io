@@ -18,6 +18,15 @@ Ryan's decision: the game is just **Bannerfolk**. "The March" is not a name anyo
 - A sandbox battle pauses while you are in the menu. Starting or continuing a game puts it back to how it was set up.
 - `node tests/home.js` checks what each address opens and that the old name stays off the screen. The Playwright tests (`tests/*.cjs`) had `home=off` (and `answers=off` where they test the older rules) added to their addresses, but **have not been run**: Playwright is not installed here.
 
+## Raising the banner is the big moment (22 December)
+
+The banner was worth using and easy to miss: a small button that said Ready. `js/fine/banner-moment.js` and `css/banner-moment.css` change how it looks, sounds and invites you, and **nothing about the battle** (`js/standards.js` is untouched). `?bannerMoment=off` is the quiet version.
+
+- **The button says what the call would reach** ("4 to charge") and burns with "Now" when the time is right, by much the same signs the company uses on Auto (the Storm also waits for some charge). The flag climbs as it recharges. On fields 1 to 3 the hint line says how, until the first raise of a fight.
+- **The raise**: the page slows for about half a second, the field goes dark around the company, the colours fly overhead with the order, drums and horns. On Auto it is smaller and nothing slows. Reduced motion keeps the words and skips the slowing, rays and camera push.
+- **Afterwards** the button and the field say what it won: damage blocked, foes felled, health given back.
+- `node tests/banner-moment.cjs` raises all seven at the same step in both versions and checks every fighter ends in the same place with the same health. The older experiments (`marchCommander`, `marchRally`) keep their own button.
+
 ## Since the checkpoint: answers (21 and 22 December)
 
 `?march=1&answers=on` ([launcher](lab/pages/answers.html)) builds on the prototype below. Each field marks its biggest group, and a card that answers it leads a manoeuvre: a recruit for that fight, a promotion for longer: one covers the mark to field 10, two to field 30, a final form for good. Skip the answer and win anyway, and the fighter you took earns a medal (+10% for good, three at most); the card says whether that is Even, Risky or a Long shot. A bot that judges by that word goes 3.6 fields farther than one that always takes the answer and 2.3 farther than one that always skips (256 fresh starts, first 35 fields). The tougher marks are for the late fields: on 11 to 25, hands with a real choice went from 28 to 71%. **Closer fights** (22 December, `js/march-closer.js`, `?closer=off`, [report](lab/reports/closer.md)) answered [the review](lab/reports/review.md): armies are 15 to 25% bigger, a chapter gives three Regroups instead of one, and a retried enemy comes back about 15% thinner. Hands where the card changes nothing went from 55 to 29%, and games are as long as before. Saves hold `regroup` as a count and `tried` for the losses on this field. **Next:** cut the card to one line, then an ending. No report records a person playing any of this. Rules, numbers and limits are in [the report](lab/reports/answers.md).

@@ -81,6 +81,7 @@ function rallyRing(c,z,u,left=0) {
   c.restore();
 }
 function ground(c,z) {
+  FO.bannerMoment?.ground(c,z);
   const m=FO.march;
   const preview=m?.active && (m.phase==='ready' && (!FO.objectives?.active || FO.bannerFx.aiming) || m.phase==='fight' && FO.bannerFx.aiming);
   const rally=FO.flags.marchRally && m?.active && (m.phase==='fight' || m.phase==='paused');
