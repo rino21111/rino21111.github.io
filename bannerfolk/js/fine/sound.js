@@ -977,18 +977,10 @@ FO.on('banner',(u,id)=>{
   note('flag-'+id,vol,pan,1,.038,-pan*.38,true);
   gaps.set('flag',ctx.currentTime+.26);
 });
-// A call by hand lands on drums with the horns behind it. The invitation is
-// two small bells, once for each time the banner is ready.
+// A call by hand lands with one low drum under the banner's own voice.
 FO.on('banner-raise',u=>{
   if (!ready() || world.mode!=='running') return;
-  const {pan}=position(u);
-  note('drum',.42,pan,.72,0,0,true);note('drum',.24,pan,1.05,.13,0,true);
-  note('horn',.17,pan-.2,1,.06,0,true);note('horn',.14,pan+.2,1.5,.1,0,true);
-});
-FO.on('banner-call',u=>{
-  if (!ready() || world.mode!=='running') return;
-  const {pan}=position(u);
-  note('chime',.085,pan,1,0,0,true);note('chime',.075,pan,1.5,.09,0,true);
+  note('drum',.44,position(u).pan,.68,0,0,true);
 });
 FO.on('thunder', (x, y) => {
   if (!ready() || world.mode !== 'running' || ctx.currentTime < gaps.get('thunder')) return;

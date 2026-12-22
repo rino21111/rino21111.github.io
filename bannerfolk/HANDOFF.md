@@ -18,13 +18,14 @@ Ryan's decision: the game is just **Bannerfolk**. "The March" is not a name anyo
 - A sandbox battle pauses while you are in the menu. Starting or continuing a game puts it back to how it was set up.
 - `node tests/home.js` checks what each address opens and that the old name stays off the screen. The Playwright tests (`tests/*.cjs`) had `home=off` (and `answers=off` where they test the older rules) added to their addresses, but **have not been run**: Playwright is not installed here.
 
-## Raising the banner is the big moment (22 December)
+## Raising the banner lands like a blow (22 December)
 
-The banner was worth using and easy to miss: a small button that said Ready. `js/fine/banner-moment.js` and `css/banner-moment.css` change how it looks, sounds and invites you, and **nothing about the battle** (`js/standards.js` is untouched). `?bannerMoment=off` is the quiet version.
+The banner was worth using and easy to miss: a small button that said Ready. `js/fine/banner-moment.js` and `css/banner-moment.css` change how it looks and sounds, and **nothing about the battle** (`js/standards.js` is untouched). `?bannerMoment=off` is the old version.
 
-- **The button says what the call would reach** ("4 to charge") and burns with "Now" when the time is right, by much the same signs the company uses on Auto (the Storm also waits for some charge). The flag climbs as it recharges. On fields 1 to 3 the hint line says how, until the first raise of a fight.
-- **The raise**: the page slows for about half a second, the field goes dark around the company, the colours fly overhead with the order, drums and horns. On Auto it is smaller and nothing slows. Reduced motion keeps the words and skips the slowing, rays and camera push.
-- **Afterwards** the button and the field say what it won: damage blocked, foes felled, health given back.
+- **Ryan called the first try "too corny"**: a giant flag overhead, the order shouted in big letters, light rays, a fanfare. Do not bring those back. The moment comes from the fighters and the ground.
+- **The button** says what the call would reach ("4 to charge") and fills with the cloth's colour when the time is right, by much the same signs the company uses on Auto (the Storm also waits for some charge). On fields 1 to 3 the hint line says how, until the first raise of a fight.
+- **The raise**: the page stops for a beat (about a third of a second in all), the bearer's own flag swings up larger, and a wave crosses the ground and lights each fighter it reaches. One low drum. On Auto it is fainter and nothing slows. Reduced motion skips the slowing, wave and camera push.
+- **Afterwards** the button says what it won: damage blocked, foes felled, health given back.
 - `node tests/banner-moment.cjs` raises all seven at the same step in both versions and checks every fighter ends in the same place with the same health. The older experiments (`marchCommander`, `marchRally`) keep their own button.
 
 ## Since the checkpoint: answers (21 and 22 December)

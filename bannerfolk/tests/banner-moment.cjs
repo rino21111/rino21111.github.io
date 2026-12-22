@@ -62,7 +62,7 @@ const state=page=>page.evaluate(()=>JSON.stringify([FO.world.time.toFixed(4),FO.
     for(let i=0;i<200;i++){await page.evaluate(()=>FO.march.frame(1/30));b=await button();if(b.state==='hot')break;}
     // It has to stay up, not flash by.
     await page.evaluate(()=>{for(let i=0;i<3;i++)FO.march.frame(1/60);});b=await button();
-    assert.equal(b.state,'hot');assert.match(b.text,/^Now · \d+ to brace$/);
+    assert.equal(b.state,'hot');assert.match(b.text,/^\d+ to brace$/);
     assert.match(b.hint,/^Tap the banner/);assert.ok(b.in && b.clear,JSON.stringify(b));
     await page.locator('#mbCall').tap();
     const cam=await page.evaluate(()=>{const c=JSON.stringify(FO.view.cam);FO.march.frame(1/30);return FO.view.cam.z===JSON.parse(c).z;});

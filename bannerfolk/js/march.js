@@ -1860,7 +1860,6 @@ function frame(dt) {
   if (phase==='fight' && FO.bannerMoment) v.cam=FO.bannerMoment.lens(cam);
   FO.render(v); FO.glfx?.frame(v);
   highlight();
-  FO.bannerMoment?.draw(pen,v,phase);
   v.cam=cam;
 }
 function highlight() {

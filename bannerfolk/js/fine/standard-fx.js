@@ -106,7 +106,8 @@ function ground(c,z) {
     if(a>e.dur || a<0) {live.splice(j,1);continue;}
     const {d,x,y}=e;
     c.save();
-    if(!reduced.matches && a<.48) {
+    // The company's own call has its wave in js/fine/banner-moment.js.
+    if(!reduced.matches && a<.48 && !(FO.bannerMoment && e.u.tag && FO.march?.active)) {
       const k=a/.48, storm=d.id==='storm', r=d.radius*(storm && e.pull?(1-k)**2:1-(1-k)**3);
       c.globalAlpha=(1-k)**1.7*(storm?.8:.45);
       const g=c.createRadialGradient(x,y,r*.68,x,y,max(r,1));

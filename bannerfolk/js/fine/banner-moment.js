@@ -1,20 +1,20 @@
-// Raising the banner is the company's big moment (?bannerMoment=off for the
-// quiet version). The button says how many the call would reach and burns when
-// the time is right. The call slows the battle for a third of a second, dims
-// the field around the company, flies the colours overhead, and afterwards
-// says what it won.
+// Raising the banner should land like a blow (?bannerMoment=off for the old
+// version). The button says how many the call would reach and fills with colour
+// when the time is right. The call stops the battle for a beat, the bearer's own
+// flag swings up, and a wave crosses the ground and lights each fighter it
+// reaches. Afterwards the button says what it won. No titles, no fanfare: an
+// earlier version had both and Ryan found it corny.
 // Nothing here touches the battle: its steps, dice and timings are the same,
 // the page only plays a few of them slower. js/standards.js has the rules.
 (function (FO) {
 'use strict';
 if (!FO.flags.bannerMoment || !FO.banners) return;
-const w=FO.world, B=FO.banners, {min,max,round,sin,cos,hypot,PI,floor}=Math, tau=PI*2;
+const w=FO.world, B=FO.banners, {min,max,round,sin,cos,hypot,PI}=Math, tau=PI*2;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 const sat=n=>max(0,min(1,n));
-const tune={freeze:.1,slow:.5,crawl:.06,dim:.5,show:1.15,reward:2.4};
+const tune={freeze:.09,slow:.36,crawl:.04,dim:.3,show:.9,reward:2.4,wave:.3};
 const lasts={oak:3,horn:3,phoenix:6,wolf:3,raven:2,lantern:1.2,storm:.8};
 const aim={oak:'to brace',horn:'to charge',phoenix:'to raise',wolf:'to hunt',raven:'to scare',lantern:'to heal',storm:'to strike'};
-const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 const ink=(hex,a)=>hex+round(sat(a)*255).toString(16).padStart(2,'0');
 
 // show: the call on screen now, on the page's clock. tally: what it is winning,
@@ -50,7 +50,6 @@ function look(u) {
   if (sense.hot && called!==u.banner.uses) {
     called=u.banner.uses;
     sense.fresh=true;
-    FO.emit('banner-call',u);
   }
   return sense;
 }
@@ -67,7 +66,7 @@ function status(u,why) {
   if (why) return {text:auto+why,state:'wait'};
   const s=look(u), fresh=s.fresh;
   s.fresh=false;
-  return {text:(s.hot?'Now · ':auto)+s.n+' '+aim[b.id],state:s.hot?'hot':'ready',fresh};
+  return {text:auto+s.n+' '+aim[b.id],state:s.hot?'hot':'ready',fresh};
 }
 
 /* ---------------- what a call wins ---------------- */
@@ -97,20 +96,15 @@ FO.on('banner',(u,id,group)=>{
     if (round(given)) tally.label='+'+round(given)+' health';
   }
   reward=null;
-  show={u,d,t:0,label:tally.label,verb:FO.marchBanners.verbs[id],x:u.x,y:u.y,by:u.banner.manual,veteran:u.banner.veteran};
-  const g=!reduced.matches && FO.glfx, c=rgb(d.color), k=show.by?1:.6;
-  if (g) {
-    g.shock(u.x,u.y,d.radius*1.5,.8*k);
-    g.light(u.x,u.y-20,d.radius*1.7,c,.75*k,.7);
-    g.flash(c,.16*k,.3);
-  }
+  show={u,d,t:0,by:u.banner.manual,x:u.x,y:u.y,group:group.map(t=>({t,at:hypot(t.x-u.x,t.y-u.y)/d.radius*tune.wave}))};
+  if (show.by && !reduced.matches) FO.glfx?.shock(u.x,u.y,d.radius*1.3,.7);
   if (show.by) FO.emit('banner-raise',u,id);
 });
 function settle() {
   const {id,n,felled,quarry,u}=tally, damage=round(n);
   const text=quarry?'Quarry down':id==='oak' && damage?damage+' blocked':
     felled?felled+' felled':id==='storm' && damage?damage+' damage':'';
-  if (text && u.alive) reward={text,t:0,u,color:B.get(id).color};
+  if (text && u.alive) reward={text,t:0};
   tally=null;
 }
 
@@ -133,97 +127,46 @@ function pace(dt,speed=1) {
 // the caller puts the camera back, so taps and framing never see it.
 function lens(cam) {
   if (!show?.by || reduced.matches) return cam;
-  const t=show.t, a=sat(t/.09)*(1-sat((t-.3)/.45))**2;
+  const t=show.t, a=sat(t/.05)*(1-sat((t-.12)/.3))**2;
   if (a<=0) return cam;
-  const z=cam.z*(1+.09*a), jolt=t<.28?(1-t/.28)*7/cam.z:0;
+  const z=cam.z*(1+.035*a), jolt=t<.28?(1-t/.28)*7/cam.z:0;
   return {...cam,z,x:show.u.x-(show.u.x-cam.x)*cam.z/z+sin(t*71)*jolt*.5,y:show.u.y-(show.u.y-cam.y)*cam.z/z+cos(t*83)*jolt};
 }
 
 /* ---------------- on the field ---------------- */
-// Beneath the fighters: the field falls dark and the company stands in the light.
+// How far the bearer's own flag swells as it swings up (js/fine/standards.js).
+function swell(u) {
+  if (show?.u!==u || reduced.matches) return 1;
+  const t=show.t;
+  return 1+(show.by?.75:.35)*sat(t/.07)*(1-sat((t-.3)/.45))**2;
+}
+// Beneath the fighters: the ground dips dark and the wave runs out across it.
 function ground(c,z) {
-  if (!FO.march?.active || FO.march.phase==='ready') return;
-  if (show) {
-    const {u,d,t,by}=show, r=d.radius;
-    const a=(by?1:.45)*sat(t/.07)*(1-sat((t-.42)/.55));
-    if (a>0) {
-      c.save();
-      c.fillStyle=ink('#070b1c',a*tune.dim*(reduced.matches?.6:1));
-      c.fillRect(-3000,-3000,FO.W+6000,FO.H+6000);
-      const g=c.createRadialGradient(u.x,u.y,0,u.x,u.y,r);
-      g.addColorStop(0,ink(d.color,.62*a));g.addColorStop(.55,ink(d.color,.3*a));g.addColorStop(1,ink(d.color,0));
-      c.fillStyle=g;c.beginPath();c.arc(u.x,u.y,r,0,tau);c.fill();
-      if (!reduced.matches) {
-        c.translate(u.x,u.y);c.scale(1,.72);
-        for (let i=0;i<14;i++) {
-          const s=i*tau/14+t*.5, len=r*(i%2?1.25:.95)*sat(t/.16), half=i%2?.045:.085;
-          const ray=c.createRadialGradient(0,0,12,0,0,max(13,len));
-          ray.addColorStop(0,ink('#fff6d0',.55*a));ray.addColorStop(1,ink(d.color,0));
-          c.fillStyle=ray;c.beginPath();c.moveTo(0,0);
-          c.lineTo(cos(s-half)*len,sin(s-half)*len);c.lineTo(cos(s+half)*len,sin(s+half)*len);c.fill();
-        }
-      }
-      c.restore();
-    }
+  if (!show || !FO.march?.active) return;
+  const {x,y,d,t,by,group}=show, a=(by?1:.4)*sat(t/.04)*(1-sat((t-.2)/.5));
+  c.save();
+  if (a>0) {
+    c.fillStyle=ink('#070b1c',a*tune.dim);
+    c.fillRect(-3000,-3000,FO.W+6000,FO.H+6000);
   }
-  // A banner waiting for its moment glows where it is carried.
-  const s=sense;
-  if (!show && !tally && s?.hot && s.u.alive && s.uses===s.u.banner.uses) {
-    const u=s.u, col=B.get(u.banner.id).color, y=u.y+u.def.r*.7;
-    const k=reduced.matches?.5:w.time*1.1%1;
-    c.save();c.translate(u.x,y);c.scale(1,.55);
-    const g=c.createRadialGradient(0,0,2,0,0,u.def.r*2.6);
-    g.addColorStop(0,ink(col,.6));g.addColorStop(1,ink(col,0));
-    c.fillStyle=g;c.beginPath();c.arc(0,0,u.def.r*2.6,0,tau);c.fill();
-    c.beginPath();c.arc(0,0,u.def.r*(1.2+1.9*k),0,tau);
-    c.lineWidth=3/z;c.strokeStyle=ink(col,.95*(1-k));c.stroke();
-    c.restore();
+  if (!reduced.matches && t<tune.wave+.12) {
+    const k=sat(t/tune.wave), r=max(1,d.radius*k), fade=(by?1:.5)*(1-sat((t-tune.wave*.7)/(tune.wave*.3+.12)));
+    const g=c.createRadialGradient(x,y,r*.72,x,y,r);
+    g.addColorStop(0,ink(d.color,0));g.addColorStop(1,ink(d.color,.5*fade));
+    c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,tau);c.fill();
+    c.lineWidth=2/z;c.strokeStyle=ink('#fff6dc',.6*fade);c.stroke();
   }
-}
-let cloth;
-function word(p,text,x,y,size,fill) {
-  p.font='800 '+size+'px Georgia,serif';
-  p.lineWidth=max(4,size*.2);p.strokeStyle='#1a1524';p.strokeText(text,x,y);
-  p.fillStyle=fill;p.fillText(text,x,y);
-}
-// Over everything, in screen pixels: the colours, the order, and what it won.
-function draw(p,v,phase) {
-  if (phase!=='fight' && phase!=='paused' || !show && !reward) return;
-  const {cam,dpr}=v, small=v.vw<=680 || v.vh<=540, still=reduced.matches;
-  p.save();p.setTransform(dpr,0,0,dpr,0,0);
-  p.textAlign='center';p.lineJoin='round';
-  if (show) {
-    const {u,d,t,label,verb,by,veteran}=show;
-    const size=by?(small?32:46):(small?20:26);
-    const out=1-sat((t-.72)/.4), pop=still?1:1+.75*(1-sat(t/.13))**2;
-    const half=max(size*verb.length*.36,by?70:40);
-    // Keep the word on the screen and clear of the header.
-    const x=max(half,min(v.vw-half,(u.x-cam.x)*cam.z));
-    const y=max(by?(small?230:262):120,(u.y-u.def.r*2-(u.z||0)-cam.y)*cam.z-(small?28:40))-(still?0:14*sat(t/1.1));
-    if (by && FO.bannerArt) {
-      // The cloth unfurls from the staff, at a whole number of screen pixels.
-      cloth ||= Object.assign(document.createElement('canvas'),{width:72,height:64});
-      const c=cloth.getContext('2d'), k=small || y-size*.4-256<58?3:4, open=still?1:sat(t/.17), rise=1-(1-open)**3;
-      c.clearRect(0,0,72,64);
-      FO.bannerArt.standard(c,d.id,40,12,40,62,t*1.6+.3,1,u.team,t<.3 && !still?min(5,floor(t*18)+1):0,veteran);
-      p.globalAlpha=out*.96*sat(t/.05);
-      p.imageSmoothingEnabled=false;
-      const width=round(72*k*rise), height=64*k;
-      p.drawImage(cloth,round(x+8*k-40*k*rise),round(y-size*.4-height+(1-rise)*50),width,height);
-    }
-    p.globalAlpha=out*sat(t/.05);
-    p.translate(x,y);p.scale(pop,pop);
-    const g=p.createLinearGradient(0,-size*.8,0,0);
-    g.addColorStop(0,'#fffdf0');g.addColorStop(.45,'#fff3c9');g.addColorStop(1,d.color);
-    word(p,verb+'!',0,0,size,g);
-    if (by) word(p,label,0,size*.55,small?15:19,'#fff3d7');
-  } else if (reward.u.alive) {
-    const {u,text,t,color}=reward, k=sat(t/.12);
-    p.globalAlpha=1-sat((t-1.1)/.4);
-    word(p,text,max(60,min(v.vw-60,(u.x-cam.x)*cam.z)),
-      (u.y-u.def.r*2-cam.y)*cam.z-52-(still?0:10*sat(t)),round((small?18:23)*(still?1:1+.4*(1-k))),color);
+  // Each fighter's patch of ground flares as the wave gets there.
+  for (const {t:who,at} of group) {
+    const k=t-at;
+    if (k<0 || k>.45 || !who.alive) continue;
+    const r=who.def.r*2.1;
+    c.save();c.translate(who.x,who.y+who.def.r*.7);c.scale(1,.5);
+    const g=c.createRadialGradient(0,0,0,0,0,r);
+    g.addColorStop(0,ink('#fff6dc',(by?.95:.5)*(1-k/.45)));g.addColorStop(.45,ink(d.color,(by?.7:.35)*(1-k/.45)));g.addColorStop(1,ink(d.color,0));
+    c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,tau);c.fill();c.restore();
   }
-  p.restore();
+  c.restore();
 }
-FO.bannerMoment={tune,before,status,pace,lens,ground,draw,get showing(){return show;},get tally(){return tally;},get reward(){return reward;}};
+FO.bannerMoment={tune,before,status,pace,lens,ground,swell,get showing(){return show;},get tally(){return tally;},get reward(){return reward;}};
 })(window.FO);
