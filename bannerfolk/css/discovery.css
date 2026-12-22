@@ -74,6 +74,11 @@
 #fieldGuide #fgGrid .fgSolo button.unmet:hover {background:#1f2c40;border-color:#54678a}
 #fieldGuide #fgGrid .fgSolo button.unmet[aria-pressed=true] {background:#272c38;border-color:var(--amber)}
 #cards .findMore i {display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:2px dashed #62748d;font:700 24px/1 Georgia,serif;color:#b9c9da}
+/* In a sandbox drawer, the forms you have not met hold their places in the tree. */
+.fine .drawer .unitcard.unmet {background:#181e2a;border-color:#252d3b}
+.fine .drawer .unitcard.unmet:hover {background:#1f2c40;border-color:#54678a}
+.fine .drawer .unitcard.unmet .nm {color:#8493a8}
+.fine .drawer .unitcard.unmet img {filter:brightness(0) invert(.36) sepia(.4) hue-rotate(175deg)}
 /* The paths, drawn in the gaps between the tiles. */
 #fgGrid :is(.fgTree,.fgKin button)::before {content:"";position:absolute;background:#4a5d77}
 #fgGrid .fgKin button::before {right:100%;top:50%;width:calc(var(--gap) + 1px);height:1px}
