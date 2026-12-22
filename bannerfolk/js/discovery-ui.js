@@ -1,4 +1,4 @@
-// One guide shared by the Sandbox and The March. Every entry comes from
+// One guide shared by the sandbox and the game. Every entry comes from
 // the player's discoveries. Free play changes the palette only.
 (function (FO) {
 'use strict';
@@ -16,7 +16,7 @@ trigger.id='fieldGuideBtn';
 trigger.setAttribute('aria-haspopup','dialog');
 trigger.setAttribute('aria-controls','fieldGuide');
 trigger.addEventListener('keydown',e=>{if (e.code==='Space') e.stopPropagation();});
-trigger.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14c3-1 6-2 10 1 4-3 7-2 10-1V5c-3-1-6-2-10 1v14"/></svg><b>Field Guide</b><span>Fighters, banners and Sandbox roster</span>`;
+trigger.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 5v14c3-1 6-2 10 1 4-3 7-2 10-1V5c-3-1-6-2-10 1v14"/></svg><b>Field Guide</b><span>Fighters and banners you have met</span>`;
 $('marchBtn').after(trigger);
 
 const panel=el('dialog');
@@ -47,7 +47,7 @@ panel.innerHTML=`
   <footer>
     <label for="fgAll">Sandbox roster</label>
     <button id="fgAll" role="switch" aria-label="All fighters in Sandbox"><i></i>All fighters</button>
-    <span id="fgStatus">Only The March adds discoveries.</span>
+    <span id="fgStatus"></span>
   </footer>`;
 document.body.append(panel);
 const grid=$('fgGrid'), notes=$('fgNotes'), search=$('fgFind'), pick=$('fgPick');
@@ -126,8 +126,8 @@ function show(id) {
     notes.append(stats);
     if (!FO.march?.active && !FO.playing) {
       pick.hidden=false;
-      pick.textContent='Select in Sandbox';
-      pick.onclick=()=>{panel.close();FO.ui.takeFighter(id);};
+      pick.textContent='Use in the sandbox';
+      pick.onclick=()=>{panel.close();FO.home?.sandbox();FO.ui.takeFighter(id);};
     }
   }
   $('fgDetail').scrollTop=0;
@@ -176,8 +176,8 @@ function page(which,id) {
   }
   const left=book.nextBanner(profile);
   const hints={
-    fighters:'Meet fighters or train new forms in The March.',
-    banners:left?'Discover '+left+' more '+(left===1?'form':'forms')+' to unlock a banner for your next March.':'All banners discovered.',
+    fighters:'Meet fighters or train new forms to add them here.',
+    banners:left?'Discover '+left+' more '+(left===1?'form':'forms')+' to unlock a banner for your next game.':'All banners discovered.',
     feats:'Complete a feat to discover its fighter.'
   };
   $('fgHint').textContent=hints[chapter];
@@ -187,7 +187,7 @@ function page(which,id) {
 }
 function rosterSetting() {
   $('fgAll').setAttribute('aria-checked',String(book.full()));
-  $('fgStatus').textContent=book.persistent?'Only The March adds discoveries.':'Storage unavailable. Discoveries last for this tab.';
+  $('fgStatus').textContent=book.persistent?'Sandbox battles add nothing here.':'Storage unavailable. Discoveries last for this tab.';
 }
 function open(id) {
   if (!panel.open) panel.showModal();

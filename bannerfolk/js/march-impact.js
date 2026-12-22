@@ -14,9 +14,10 @@ function finish() {
   if (!p) return '';
   const {u,states} = p, has = id => u.def.traits.some(t=>t.id===id);
   const pieces = [];
-  if(p.build)return FO.marchBuilds.moves[p.build.k].name+(p.build.veteran?' + '+p.build.veteran:'')+' ×'+p.build.n+' with '+p.build.partner.def.name;
-  if (p.bite) return 'Pin → bite ×'+p.bite.total+' · '+Math.round(p.bite.damage)+' bite damage';
-  if (p.pair) {
+  if(u.answer?.n)pieces.push(u.answer.n+' '+u.answer.done);
+  if(p.build&&!pieces.length)return FO.marchBuilds.moves[p.build.k].name+(p.build.veteran?' + '+p.build.veteran:'')+' ×'+p.build.n+' with '+p.build.partner.def.name;
+  if (p.bite&&!pieces.length) return 'Pin → bite ×'+p.bite.total+' · '+Math.round(p.bite.damage)+' bite damage';
+  if (p.pair&&!pieces.length) {
     const {other,followed,total}=p.pair;
     return (followed?'Followed ':'Set up ')+other+' ×'+total+' · '+Math.round(u.real||0)+' damage';
   }
@@ -40,7 +41,7 @@ function finish() {
   } else if (p.shielded.size) pieces.push(p.shielded.size+' shielded');
   else {
     for (const [id,label] of Object.entries({pinned:'pin',named:'mark',fear:'panic',frozen:'freeze',stun:'stun',burn:'burn'})) {
-      if (id==='stun' && u.marchCount) continue;
+      if (id==='stun' && (u.marchCount || u.answer?.n)) continue;
       if (states[id]) { pieces.push(count(states[id],label)); break; }
     }
   }

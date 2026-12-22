@@ -58,6 +58,8 @@ if (FO.flags.marchTeamwork && FO.flags.marchOrders) FO.on('hit',(u,n,src,o)=>{
 });
 function lesson(s,seen,casualties) {
   if (!FO.flags.marchTeamwork || !FO.flags.marchOrders) return;
+  const miss=FO.marchAnswers?.missed(s,FO.marchFields.route(s.field,s.seed,s.discovery));
+  if(miss)return miss;
   const g=FO.objectives?.active;
   if(g)return {
     stand:'Held '+Math.floor(g.count)+' of '+g.goal+'s. Keep two in the ring and match the red count.',
@@ -105,7 +107,8 @@ function summary(s,r,seen,casualties) {
   const survivors=FO.world.units.filter(u=>u.alive).map(({def,x,y,team,face})=>({id:def.id,x,y,team,face}));
   const left=survivors.filter(u=>u.team===0).length;
   const graves=Array.from(casualties,([uid,{x,y}])=>({uid,x,y}));
-  return {field:s.field,time:r.time,objective:FO.objectives?.active?.reason,tip:lesson(s,seen,casualties),draw:r.kind!=='win',left,first,kills,foe,losses,survivors,graves,
+  const missed=!!FO.marchAnswers?.missed(s,FO.marchFields.route(s.field,s.seed,s.discovery));
+  return {missed,field:s.field,time:r.time,objective:FO.objectives?.active?.reason,tip:lesson(s,seen,casualties),draw:r.kind!=='win',left,first,kills,foe,losses,survivors,graves,
     captain:captain?.def.id || s.crew[0].id,down:fallen?.at,calls:captain?.banner?.uses||0};
 }
 // Reopen the board at the last hit even if the fight included manual
@@ -150,7 +153,7 @@ function captainFact(r) {
 function final(node,r) {
   node.hidden=false;
   node.textContent=r.foe?name(r.foe)+' · '+r.losses+(r.losses===1?' KO':' KOs'):'Battle lasted '+sec(r.time);
-  if (r.objective && r.tip) node.textContent=r.tip;
+  if ((r.objective || r.missed) && r.tip) node.textContent=r.tip;
   else if (!r.calls) node.append(document.createElement('br'),'No banner call');
 }
 function present(box,s,field,act) {
@@ -165,7 +168,7 @@ function present(box,s,field,act) {
     <label id="mg-change" hidden><input type="checkbox" id="marchRepick">Change last pick <span></span></label>
     <button id="marchRegroup" aria-describedby="mg-again">Regroup</button>
     <div id="mg-again">Try this field again · Restores after a boss</div>
-    <button id="marchEndRun">End march</button>
+    <button id="marchEndRun">Give up</button>
   </section>`;
   if(r.objective)$('mg-title').textContent=r.objective;
   $('mg-land').textContent='Field '+s.field+' · '+field.name;
@@ -196,8 +199,8 @@ function present(box,s,field,act) {
   $('marchRegroup').onclick=()=>act($('marchRepick').checked?'repick':'keep');
   const end=$('marchEndRun');
   end.onclick=()=>{
-    if (end.textContent==='Confirm end') act('finish');
-    else end.textContent='Confirm end';
+    if (end.textContent==='Confirm: give up') act('finish');
+    else end.textContent='Confirm: give up';
   };
 }
 function update(s,phase,land) {

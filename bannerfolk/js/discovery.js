@@ -3,7 +3,7 @@
 (function(FO){
 'use strict';
 if(!FO.flags.discovery)return;
-const key=FO.flags.marchTradeoffs?'bannerfolk.discovery.tradeoffs.1':
+const key=FO.flags.marchAnswers?'bannerfolk.discovery.answers.1':FO.flags.marchTradeoffs?'bannerfolk.discovery.tradeoffs.1':
   FO.flags.marchSpecialize?'bannerfolk.discovery.specialize.1':FO.flags.marchBuilds?'bannerfolk.discovery.builds.1':'bannerfolk.discovery.1';
 const base=['knight','shielder','archer','pikeman','viking','medic','crossbow','goblin','peasant'];
 const feats=[
@@ -66,7 +66,7 @@ function load(){
     if(raw)return clean(JSON.parse(raw)||{});
     // A returning Sandbox player retains the complete toy box. This switch
     // never awards a discovery and never changes the procedural pools.
-    const legacy=Object.keys(store).some(k=>k!=='bannerfolk.march.tradeoffs.1' && k!=='bannerfolk.march.specialize.1' && k!=='bannerfolk.march.builds.1' && /^(bannerfolk\.march\.|svgwars\.(levels|march\.|profile|sound|hints))/.test(k));
+    const legacy=Object.keys(store).some(k=>k!=='bannerfolk.march.answers.1' && k!=='bannerfolk.march.tradeoffs.1' && k!=='bannerfolk.march.specialize.1' && k!=='bannerfolk.march.builds.1' && /^(bannerfolk\.march\.|svgwars\.(levels|march\.|profile|sound|hints))/.test(k));
     return clean({full:legacy});
   }catch(_){return clean();}
 }

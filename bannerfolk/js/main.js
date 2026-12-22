@@ -17,7 +17,8 @@ if (FO.march && launch.searchParams.get('march') === '1') {
     history.replaceState(history.state,'',launch);
   }
   FO.march.enter(askRestart);
-}
+  if (!FO.march.active) FO.home?.open(false);
+} else if (!['sandbox','blank','scene'].some(k => launch.searchParams.has(k))) FO.home?.open(false);
 
 let last = performance.now(), acc = 0, hudT = 0;
 // The frame counter in the corner: frames drawn a second, averaged over the last half second, and how many fighters are on the field.

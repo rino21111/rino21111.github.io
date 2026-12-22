@@ -4,8 +4,9 @@
 (function (FO) {
 'use strict';
 if (!FO.fine || !window.document?.addEventListener) return;
-const world = FO.world, audio = FO.audio = { on: true, output: null };
+const world = FO.world, audio = FO.audio = { on: true, output: null, level: 1 };
 try { audio.on = (localStorage.getItem('svgwars.sound') || localStorage.getItem('faceoff.sound')) !== 'off'; } catch (_) {}
+try { const n = +localStorage.getItem('bannerfolk.volume'); if (n >= .05 && n <= 1) audio.level = n; } catch (_) {}
 let ctx, mix, backing, clock, running = false;
 const voices = new Set(), bank = new Map(), TAU = 2 * Math.PI, SR = 24000;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -552,6 +553,7 @@ function init() {
   mix.gain.value = .66;
   mix.connect(limit); mix.connect(delay); delay.connect(filter); filter.connect(send); send.connect(limit);
   const output = audio.output = ctx.createGain();
+  output.gain.value = audio.level;
   limit.connect(output); output.connect(ctx.destination);
   // Warm the longer samples across idle slices instead of blocking a fight.
   const warm = ['wind', 'river', 'drum', 'horn', 'boot', 'chime', 'hit', 'timber', 'clank',
@@ -924,8 +926,13 @@ audio.toggle = function () {
   audio.on = !audio.on;
   try { localStorage.setItem('svgwars.sound', audio.on ? 'on' : 'off'); } catch (_) {}
   if (audio.on) audio.unlock();
-  if (ctx) { if (!audio.on) hush(); fade(audio.output.gain, audio.on ? 1 : 0, .019); }
+  if (ctx) { if (!audio.on) hush(); fade(audio.output.gain, audio.on ? audio.level : 0, .019); }
   return audio.on;
+};
+audio.setLevel = function (n) {
+  audio.level = Math.max(.05, Math.min(1, n));
+  try { localStorage.setItem('bannerfolk.volume', String(audio.level)); } catch (_) {}
+  if (ctx && audio.on) fade(audio.output.gain, audio.level, .019);
 };
 const volume = { hit:.17, thump:.24, twang:.16, pew:.13, bang:.22, whoosh:.17, roar:.23, boom:.29,
   pop:.16, bigpop:.26, zap:.23, heal:.11, raise:.15, place:.118, click:.09, march:.12, timber:.18 };

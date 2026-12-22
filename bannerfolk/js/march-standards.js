@@ -57,7 +57,7 @@ function draft(s,phase,choose) {
     return;
   }
   box.innerHTML=`<div class="mb-head"><strong>Choose your banner</strong></div>
-    <div id="mbFlags" role="group" aria-label="Banner for this march">${available.map((a,i)=>`
+    <div id="mbFlags" role="group" aria-label="Banner for this game">${available.map((a,i)=>`
       <button data-banner="${a.id}" style="--cloth:${a.color}">${art(a)}<b>${a.name}</b><kbd>${i+1}</kbd></button>`).join('')}</div>
     <div id="mbDecision"><div aria-live="polite" id="mbTraits">${available.map(a=>`
       <div class="mb-effect" aria-hidden="true"><div><b>Passive</b>${a.passive}</div><div><b>${verbs[a.id]}</b>${a.active}</div></div>`).join('')}</div><button id="mbRaise"></button></div>`;

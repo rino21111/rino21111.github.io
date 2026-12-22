@@ -1,0 +1,74 @@
+/* The main menu, over the sandbox's own field. */
+.home-open #arena>:not(#stage,#home),.home-open #arena::before {display:none!important}
+#home[hidden],#home [hidden],.hm-box [hidden] {display:none!important}
+#home,.hm-box {--cream:#fff3d7;--gold:#ffce7e;--mist:#b9c9da;font:600 16px/1.3 var(--body);color:var(--cream)}
+#home {
+  position:absolute;inset:0;z-index:25;overflow:auto;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse 620px 560px at center,#0b1423e0,#0b142396 62%,#0b142352);
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.hm-title {display:flex;align-items:center;gap:16px;filter:drop-shadow(0 4px 2px #0a101a)}
+.hm-title img:first-child {width:86px;height:86px}
+.hm-title img:last-child {width:min(384px,62vw);height:auto}
+.hm-crew {display:flex;align-items:flex-end;justify-content:center;gap:2px;width:min(384px,96%);margin-bottom:-22px;position:relative;z-index:1;pointer-events:none}
+.hm-crew img {flex:0 1 66px;min-width:0;width:66px;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 4px 1px #0a101aa0)}
+#home nav {display:flex;flex-direction:column;gap:9px;width:min(400px,100%)}
+#home nav button {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:54px;padding:0 18px;
+  text-align:left;cursor:pointer;color:inherit;background:#161e29f2;border:1px solid #ffefc033;border-radius:5px;
+  box-shadow:none;letter-spacing:0;text-transform:none;font:inherit;touch-action:manipulation;
+}
+#home nav b {font:700 20px/1.2 Georgia,serif;white-space:nowrap}
+#home nav span {font-size:14px;color:var(--mist);text-align:right}
+#home nav button:hover {background:#303948;border-color:#eec883}
+#home nav button:focus-visible,.hm-box :is(button,input):focus-visible {outline:2px solid var(--gold);outline-offset:2px}
+#home nav button:active {transform:translateY(1px)}
+#home nav :is(#homeGo,.hm-main) {min-height:66px;background:#ffce7e;color:#261d18;border-color:#ffe3ae;box-shadow:0 4px #b98544}
+#home nav :is(#homeGo,.hm-main):hover {background:#ffdb9d}
+#home nav :is(#homeGo,.hm-main) b {font-size:24px}
+#home nav :is(#homeGo,.hm-main) span {color:#5b4327}
+
+.hm-box {box-sizing:border-box;width:min(400px,92vw);max-height:94dvh;margin:auto;padding:0;background:#161e29;border:1px solid #566170;border-radius:7px;box-shadow:0 14px 55px #0207118c}
+.hm-box::backdrop {background:#091321a6}
+.hm-box>div {padding:22px}
+.hm-box strong {font:700 24px/1.2 Georgia,serif}
+.hm-box p {margin:10px 0 20px;font-weight:500;line-height:1.45;color:#dde1e5}
+.hm-box header {display:flex;align-items:center;justify-content:space-between;margin:-6px -8px 10px 0}
+.hm-box button {cursor:pointer;color:inherit;font:inherit;background:none;border:0;box-shadow:none;border-radius:4px;letter-spacing:0;text-transform:none}
+#homeSetClose {width:40px;height:40px;padding:0;font:400 28px/1 system-ui;color:var(--mist)}
+.hm-pair {display:flex;gap:10px}
+.hm-pair button {flex:1;min-height:46px;background:#293346;border:1px solid #ffefc033}
+.hm-pair #homeReplace {background:#ffce7e;color:#261d18}
+.hm-box :is([role=switch],label) {display:flex;align-items:center;justify-content:space-between;gap:16px;box-sizing:border-box;width:100%;min-height:54px;padding:8px 0;text-align:left;border-top:1px solid #3a4757;border-radius:0}
+.hm-box small {display:block;font-size:13px;font-weight:500;color:var(--mist)}
+.hm-box [role=switch] i {flex:none;width:44px;height:24px;border-radius:12px;background:#3a4757;position:relative}
+.hm-box [role=switch] i::after {content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#dbe5ef;transition:transform .12s}
+.hm-box [aria-checked=true] i {background:var(--gold)}
+.hm-box [aria-checked=true] i::after {transform:translateX(20px);background:#261d18}
+.hm-box input[type=range] {width:min(190px,48vw);accent-color:var(--gold)}
+.hm-box label:has(:disabled) {opacity:.45}
+
+@media(max-width:600px) {
+  .hm-title {flex-direction:column;gap:8px}
+  .hm-title img:last-child {width:min(290px,78vw)}
+}
+/* A phone on its side: the name and company on the left, the menu on the right. */
+@media(max-height:560px) {
+  #home {display:grid;grid-template-columns:1fr minmax(260px,340px);grid-template-rows:1fr auto auto 1fr;gap:10px 24px;align-items:center;justify-items:center;padding-block:10px;background:linear-gradient(90deg,#0b142370,#0b1423d9 60%)}
+  .hm-title {grid-area:2/1;flex-direction:column;gap:6px}
+  .hm-title img:first-child {width:64px;height:64px}
+  .hm-title img:last-child {width:min(270px,36vw)}
+  .hm-crew {grid-area:3/1;margin:0}
+  .hm-crew img {flex-basis:44px}
+  #home nav {grid-area:1/2/-1/2;gap:6px}
+  #home nav button {min-height:46px}
+  #home nav :is(#homeGo,.hm-main) {min-height:54px}
+}
+/* The way back from the sandbox is one of its ordinary buttons. */
+.fine #menuPop #marchBtn.toHome {background:transparent;color:inherit;border-color:transparent}
+.fine #menuPop #marchBtn.toHome svg {color:inherit}
+.fine #menuPop #marchBtn.toHome:hover {background:#343949;color:var(--sun)}
+/* A battle hides the other starting points, but not the way out. */
+.fine #app.fighting #menuPop>#marchBtn.toHome {display:grid}

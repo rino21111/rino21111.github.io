@@ -108,7 +108,7 @@ function options(s,ups,field){
     const fit=FO.marchBuilds.offer(team,card);
     return {card,score:score*.65+fit-recency(prior,id)*15,fit};
   });
-  const hand=[];
+  let hand=[];
   const best=(pool,adjust=()=>0)=>{
     let winner,high=-Infinity;
     for(const {card,score} of pool){
@@ -187,6 +187,7 @@ function options(s,ups,field){
     if(hand.length===n)best(upgrades);
     if(hand.length===n)break;
   }
+  if(FO.marchAnswers)hand=FO.marchAnswers.deal(crew,hand,land,s.field,hires,upgrades.filter(o=>known.has(o.card.id)),o=>FO.marchBuilds.links(crew,o).length>0);
   for(let i=hand.length-1;i>0;i--){
     const j=Math.floor(rand()*(i+1));
     [hand[i],hand[j]]=[hand[j],hand[i]];

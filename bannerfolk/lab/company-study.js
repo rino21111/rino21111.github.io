@@ -49,7 +49,7 @@ function prior(index,D){
 function plan(index,policy,control='auto',rules='live',record,override,experiment){
   assert(['auto','manual','fixed'].includes(control));
   assert(['live','solo','ordinary'].includes(rules));
-  const {F}=engine(experiment?.tradeoffs?'tradeoffs':experiment?.specialize?'specialize':!!experiment),D=F.discovery,C=F.marchCompany,M=F.marchFields;
+  const {F}=engine(experiment?.answers?'answers':experiment?.tradeoffs?'tradeoffs':experiment?.specialize?'specialize':!!experiment),D=F.discovery,C=F.marchCompany,M=F.marchFields;
   const draft=createDrafter(F),p=D.read();
   const custom=experiment?.drafter(F,policy);
   if(experiment){
@@ -91,14 +91,14 @@ function plan(index,policy,control='auto',rules='live',record,override,experimen
     const n=s.field;
     // The enemy budget eventually plateaus. Censor a surviving company
     // after twenty chapters and mark it as still alive.
-    if(n>100){row.cleared=n-1;row.censored=true;return row;}
+    if(n>(override?.stop||100)){row.cleared=n-1;row.censored=true;return row;}
     const map=fixed?anchor:s.discovery;
     const land=M.route(n,seed,map);
     if(n%5===1)preview=M.route(n+4,seed,map);
     if(land.boss)assert.deepEqual(land,preview);
     if(n===4)s.bannerUpgrade=upgrade;
     const pool=n===1?[]:C.options(s,land);
-    let card;
+    let card,before;
     if(pool.length){
       assert(pool.length<=3&&pool.every(o=>o.uid||p.known.includes(o.id)));
       const take=cards=>cards[Math.floor(F.battleStream(seed^Math.imul(n,0x44752b75))()*cards.length)];
@@ -120,6 +120,7 @@ function plan(index,policy,control='auto',rules='live',record,override,experimen
       assert(pool.includes(card));
       experiment?.picked?.(s,pool,card,row);
       s.hand=pool.map(o=>o.id);
+      if(experiment?.repick)before=copy({crew:s.crew,history:s.history,pick:s.pick,spent:s.spent});
       C.apply(s,card,pool);
     }
     let retry=false;
@@ -151,11 +152,18 @@ function plan(index,policy,control='auto',rules='live',record,override,experimen
           anchor=D.snapshot(neutral,anchor,n+1);
         }
         if(land.boss)s.regroup=true;
+        F.marchAnswers?.won?.(s,land);
         delete s.retryPlan;delete s.hand;
         s.field++;s.discovery=D.snapshot(p,s.discovery,s.field);
         break;
       }
       if(!s.regroup){row.cleared=n-1;return row;}
+      // Regroup can also change the last pick, from the same hand.
+      const again=before&&experiment.repick(s,pool,card,row);
+      if(again&&again!==card){
+        Object.assign(s,before);if(before.spent===undefined)delete s.spent;
+        card=again;C.apply(s,card,pool);
+      }
       s.regroup=false;retry=true;s.retryPlan='mirror';
       for(const u of s.crew)u.y=880-u.y;
     }

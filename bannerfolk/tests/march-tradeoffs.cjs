@@ -28,7 +28,7 @@ function example(index,n){
  try{
  const starter=await b.newPage();await starter.route(/^https?:/,r=>r.abort());
  const errors=[];starter.on('pageerror',e=>errors.push(e.message));
- await starter.goto(url('index.html')+'?march=1&blank=1');
+ await starter.goto(url('index.html')+'?march=1&blank=1&home=off&answers=off');
  assert(await starter.evaluate(()=>!FO.marchBuilds&&!FO.buildCues&&FO.march.phase==='company'));
  await starter.goto(url('lab/pages/tradeoffs.html'));
  await starter.waitForURL('**/*tradeoffs=on');

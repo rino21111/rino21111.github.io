@@ -1,10 +1,24 @@
-# Bannerfolk · The March
+# Bannerfolk
 
 **Paused on `codex/bannerfolk-march-handoff`.** This is a prototype in the existing shared website repository. The game lives in `bannerfolk/`. Leave the homepage and production branch alone. No deployment is part of this checkpoint.
 
+## The page opens on a main menu (22 December, on this branch, not published)
+
+Ryan's decision: the game is just **Bannerfolk**. "The March" is not a name anyone sees any more, and the old front page is the **Sandbox**, one of the menu's doors. The code, flags, files and saves still say `march`; do not rename the save keys.
+
+- `js/home.js`, `css/home.css`: Continue (field and company), New game, Sandbox, Field Guide, Settings (sound, volume, all fighters in the sandbox, keyboard hints). `?home=off` opens the sandbox, as before.
+- **The plain address now plays the current rules** (`answers`, below) and their save, `bannerfolk.march.answers.1`. `?answers=off` is the game without them, with its own older save. `?tradeoffs=on`, `?specialize=on` and `?marchBuilds=on` keep theirs.
+- The address follows you (`?march=1`, `?sandbox=1`), so a reload lands where you were. Both work as links, and `?blank=1` and `?scene=` go straight to the sandbox.
+- A sandbox battle pauses while you are in the menu. Starting or continuing a game puts it back to how it was set up.
+- `node tests/home.js` checks what each address opens and that the old name stays off the screen. The Playwright tests (`tests/*.cjs`) had `home=off` (and `answers=off` where they test the older rules) added to their addresses, but **have not been run**: Playwright is not installed here.
+
+## Since the checkpoint: answers (21 and 22 December, on this branch, not published)
+
+`?march=1&answers=on` ([launcher](lab/pages/answers.html)) builds on the prototype below. Each field marks its biggest group, and a card that answers it leads a manoeuvre: a recruit for that fight, a promotion for longer: one covers the mark to field 10, two to field 30, a final form for good. Skip the answer and win anyway, and the fighter you took earns a medal (+10% for good, three at most); the card says whether that is Even, Risky or a Long shot. A bot that judges by that word goes 3.6 fields farther than one that always takes the answer and 2.3 farther than one that always skips (256 fresh starts, first 35 fields). The tougher marks are for the late fields: on 11 to 25, hands with a real choice went from 28 to 71%. **Next, from [the review](lab/reports/review.md):** most fights are won whichever card you take (71% of cards win on eight dice out of eight), so make fights closer before adding any card rule, then cut the card to one line. No report records a person playing any of this. Rules, numbers and limits are in [the report](lab/reports/answers.md). Not committed or pushed.
+
 ## Play the saved prototype
 
-Open [the local launcher](lab/pages/tradeoffs.html) from a checkout, or serve this folder with `python3 -m http.server 8000` and visit [The March](http://localhost:8000/index.html?march=1&tradeoffs=on). The game has no build step. The plain URL keeps the experiment off. The prototype uses separate March and discovery saves.
+Open [the local launcher](lab/pages/tradeoffs.html) from a checkout, or serve this folder with `python3 -m http.server 8000` and visit [that version](http://localhost:8000/index.html?march=1&tradeoffs=on). The game has no build step. The plain URL now plays the later rules above. The prototype uses separate March and discovery saves.
 
 - Keep the existing recruit and promotion slots. Where possible, let a second promotion compete with starting a different partnership. Cards show the resulting stats and name the partner or next training step.
 - The 42 specialized branches use their ordinary promoted stats. The extra HP and power exchange and its card text are gone from play.

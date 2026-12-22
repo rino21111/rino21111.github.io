@@ -1,4 +1,5 @@
-// The March lives beside the editor. Only deployment and company history
+// The game itself, called The March until 22 December. It lives beside the
+// sandbox editor. Only deployment and company history
 // persist. Each fight uses the normal combat engine, including its seeded reset.
 (function (FO) {
 'use strict';
@@ -21,7 +22,8 @@ const commander = FO.flags.marchCommander;
 // fights, retries and subsequent fields never touch an expedition save.
 const trial = commander && FO.commanderTrial;
 const guide = FO.flags.discovery && FO.discoveryFields && FO.discoveryCompany && FO.discovery;
-const key = FO.flags.marchTradeoffs ? 'bannerfolk.march.tradeoffs.1' :
+const answers = guide && FO.marchAnswers;
+const key = answers ? 'bannerfolk.march.answers.1' : FO.flags.marchTradeoffs ? 'bannerfolk.march.tradeoffs.1' :
   FO.flags.marchSpecialize ? 'bannerfolk.march.specialize.1' : FO.flags.marchBuilds ? 'bannerfolk.march.builds.1' : guide ? 'bannerfolk.march.discovery.1' : FO.flags.marchBonus ? 'bannerfolk.march.bonus.1' :
   FO.flags.marchObjectives ? 'bannerfolk.march.objectives.1' :
   FO.flags.marchEncounters ? 'bannerfolk.march.encounters.1' :
@@ -63,6 +65,7 @@ function load() {
         if (a.bannerUpgrade!=null && ![0,1].includes(a.bannerUpgrade)) return;
         regroup?.restore(a);
       }
+      for (const p of a.crew) if (!answers?.validMedals(p.medals)) delete p.medals;
       if (guide && !guide.validSnapshot(a.discovery)) return;
       if (guide) {
         // Keep a dealt hand and a promised boss intact across a game update.
@@ -101,14 +104,14 @@ function loadNotice(missingGuide=false) {
   box.id = 'marchLoad';
   box.setAttribute('aria-labelledby','marchLoadTitle');
   box.innerHTML = `<strong id="marchLoadTitle">Banners couldn’t load</strong>
-    <p>Your March is safe. You can retry or play without banners using a separate save.</p>
+    <p>Your game is safe. You can retry or play without banners using a separate save.</p>
     <button autofocus>Retry</button>
     <button>Play without banners</button>
-    <button>Back to sandbox</button>`;
+    <button>${FO.home?'Main menu':'Back to sandbox'}</button>`;
   const [retry, alternate, back] = box.querySelectorAll('button');
   if (missingGuide) {
     box.querySelector('strong').textContent='The Field Guide couldn’t load';
-    box.querySelector('p').textContent='Your March is safe. Retry or open the previous version with its own save.';
+    box.querySelector('p').textContent='Your game is safe. Retry or open the previous version with its own save.';
     alternate.textContent='Play previous version';
   }
   const page = new URL(location.href);
@@ -132,6 +135,7 @@ function enter(askRestart = false) {
   w.resize(1400,880); FO.setMode('teams');
   document.body.classList.add('march-open');
   root.hidden = false;
+  FO.home?.place('march');
   v.hover = v.cursor = v.hoverUnit = null;
   FO.audio.unlock();
   speed = 1;
@@ -163,6 +167,23 @@ function exit() {
   else FO.fitView();
   if (e.focus?.isConnected && e.focus!==document.body) e.focus.focus({preventScroll:true});
   else $('marchBtn').focus({preventScroll:true});
+  FO.home?.open();
+}
+// What the main menu says about the saved game. Nothing to carry on with until
+// a company has been chosen.
+const blocked = () => missingStandards || FO.flags.discovery && (!guide || !FO.guide);
+function summary() {
+  if (blocked()) return {best:0};
+  if (!saved || saved.field===1 && saved.picking) return {best};
+  return {best,field:saved.field,name:battlefield(saved.field,saved.seed,saved.discovery).name,crew:saved.crew.map(p=>p.id)};
+}
+// A new game from the menu. The old one goes only once this one has opened.
+function begin() {
+  if (editor) return;
+  const old=saved;
+  saved=null;
+  enter();
+  if (!editor) saved=old;
 }
 function mode(next) {
   phase = next; elapsed = 0; pointer = focus = hover = preview = null;
@@ -418,6 +439,9 @@ FO.on('end',r=>{
     outcome.restored=field.boss && !s.regroup;
     if (field.boss) s.regroup=true;
   }
+  // Won without the answer: that fighter wears a medal from here on.
+  const hero=answers?.won(s,field);
+  outcome.medal=hero?.uid;
   s.field++; s.locked = false; s.draft = true;
   if (guide) {
     delete s.hand;
@@ -463,14 +487,14 @@ root.tabIndex = -1;
 root.innerHTML = `
   <canvas id="marchInk" aria-hidden="true"></canvas>
   <header class="march-head">
-    <button id="marchExit" aria-label="Return to sandbox" title="Return to sandbox · Progress saved"><svg viewBox="0 0 24 24"><path d="M10 5l-7 7 7 7M3 12h17"/></svg></button>
+    <button id="marchExit" aria-label="Main menu"><svg viewBox="0 0 24 24"><path d="M10 5l-7 7 7 7M3 12h17"/></svg></button>
     <div class="march-title"><small id="marchField"></small><strong id="marchName"></strong></div>
     <div id="marchRoute"></div>
     <div id="marchThreat" hidden></div>
     <div id="marchObjective" hidden></div>
     <div class="march-controls">
       <span id="marchBest"></span>
-      <button id="marchNew" aria-haspopup="dialog">New march</button>
+      <button id="marchNew" aria-haspopup="dialog">New game</button>
       <button id="marchSound" aria-label="Sound" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="march-wave" d="M16 8c2 2 2 6 0 8m3-11c4 4 4 10 0 14"/><path class="march-mute" d="m16 10 5 5m0-5-5 5"/></svg></button>
       <button id="marchFit" aria-label="Fit fighters" title="Fit fighters (F)"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
       <button id="marchSpeed" title="Battle speed">1×</button>
@@ -486,6 +510,7 @@ root.innerHTML = `
   </button>
   <div id="marchFoot">
     <strong id="marchVictory" hidden></strong>
+    <div id="marchUnlock" hidden></div>
     <div id="marchActions">
       <div id="marchHint"></div>
       <div class="march-command">
@@ -493,7 +518,7 @@ root.innerHTML = `
         <button id="marchFight"></button>
         <div class="march-count march-red"><b id="marchRed"></b><span></span></div>
       </div>
-      <button id="marchYield" hidden>End march</button>
+      <button id="marchYield" hidden>Give up</button>
     </div>
     <div id="marchReport" hidden></div>
     <div id="marchSelect" hidden></div>
@@ -502,11 +527,11 @@ root.innerHTML = `
   </div>
   <aside id="marchResult" hidden></aside>
   <dialog id="marchRestart" aria-labelledby="marchRestartTitle" aria-describedby="marchRestartInfo">
-    <strong id="marchRestartTitle">Start a new march?</strong>
+    <strong id="marchRestartTitle">Start a new game?</strong>
     <p id="marchRestartInfo"></p>
     <div>
       <button id="marchCancel" autofocus>Cancel</button>
-      <button id="marchConfirm">Start new march</button>
+      <button id="marchConfirm">New game</button>
     </div>
   </dialog>
   <div id="marchLive" aria-live="polite"></div>`;
@@ -514,10 +539,12 @@ const restart = $('marchRestart');
 function requestRestart() {
   if (restart.open || !(planning() || live() || phase==='routed')) return;
   if (phase==='fight') pause();
-  $('marchRestartInfo').textContent = 'This replaces your run at field '+s.field+(guide?'. You keep your Field Guide and best score.':'. You keep your best score.');
+  $('marchRestartInfo').textContent = 'This replaces your game at field '+s.field+(guide?'. You keep your Field Guide and best score.':'. You keep your best score.');
   restart.showModal();
 }
 $('marchNew').onclick = requestRestart;
+// The main menu has it, and a phone needs the room.
+if (FO.flags.home && !trial) $('marchNew').style.display='none';
 if (trial) {
   $('marchNew').textContent='Retry';
   $('marchNew').title='Replay the original battle';
@@ -550,24 +577,43 @@ const name = id => FO.units[id].name;
 if(guide){
   root.classList.add('march-discovery');
   if(FO.marchTradeoffs)root.classList.add('march-tradeoffs');
+  if(answers)root.classList.add('march-answers');
   const open=document.createElement('button');
   open.id='marchGuide';
   open.setAttribute('aria-label','Field Guide');
-  open.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 6C8 3 5 4 2 5v14c3-1 6-1 10 1 4-2 7-2 10-1V5c-3-1-6-1-10 1v14"/></svg><span></span>';
-  open.onclick=()=>FO.guide?.open();
+  open.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 6C8 3 5 4 2 5v14c3-1 6-1 10 1 4-2 7-2 10-1V5c-3-1-6-1-10 1v14"/></svg><span></span>'+(answers?'<i id="marchFresh" hidden></i>':'');
+  open.onclick=()=>{
+    const fresh=answers && $('marchFresh').hidden===false && unlocks()[0];
+    FO.guide?.open(fresh?.id);
+    if (fresh) { told=s.foundAt;$('marchFresh').hidden=true; }
+  };
   open.onkeydown=e=>e.stopPropagation();
   $('marchNew').before(open);
 }
+// Fighters the last battle added to the Field Guide. told: the ones looked at.
+let told;
+const unlocks=()=>(Array.isArray(s.found)?s.found:[]).filter(a=>guide.read().known.includes(a?.id));
+// News about them comes while the company marches on, when there is nothing to
+// choose. After that a count waits on the Field Guide button.
+function unlockNews() {
+  const row=$('marchUnlock'),gifts=unlocks(),feat=guide.feats.find(f=>gifts.some(a=>a.feat===f.id));
+  const label=document.createElement('b');
+  label.textContent=feat?'Feat · '+feat.name:'Unlocked';
+  row.replaceChildren(label);
+  for (const a of gifts.slice(0,3)) row.append(FO.tokenImg(FO.units[a.id],1),name(a.id));
+  if (gifts.length>3) row.append('+'+(gifts.length-3));
+  row.hidden=!gifts.length;
+}
 // Discoveries wait for the next quiet moment. No notifications during a hit.
 function discoveries(row,before=null){
-  const gifts=(Array.isArray(s.found)?s.found:[]).filter(a=>guide.read().known.includes(a?.id));
+  const gifts=unlocks();
   if(!gifts.length)return;
   const btn=document.createElement('button');
   btn.className='march-found';
   const gift=gifts.find(a=>a.feat)||gifts[0];
   const feat=guide.feats.find(f=>f.id===gift.feat);
   btn.title=(feat?feat.name+' · ':'')+gifts.map(o=>name(o.id)).join(', ')+' · Field Guide';
-  const label=feat?'Feat · '+feat.name:'New · '+name(gift.id);
+  const label=feat?'Feat · '+feat.name:(answers?'Unlocked · ':'New · ')+name(gift.id);
   btn.append(FO.tokenImg(FO.units[gift.id],1),label+(gifts.length>1?' +'+(gifts.length-1):''));
   btn.onclick=()=>FO.guide?.open(gift.id);
   btn.onkeydown=e=>e.stopPropagation();
@@ -653,7 +699,7 @@ function syncAudio() {
   $('marchSpeed').textContent = speed+'×';
 }
 function threatLine(land) {
-  if (FO.marchIntel) return FO.marchIntel.summary(land);
+  if (FO.marchIntel && !answers) return FO.marchIntel.summary(land);
   return strategy.threats(land).slice(0,2).map(t=>t.label+' ×'+t.count).join('   ·   ');
 }
 // A field shows its own recruits. The boss shows every unspent stop
@@ -760,6 +806,77 @@ function scout(n) {
     panel.scrollTop=0;
   }
 }
+// The marked group, and who in the company meets it.
+function answerLine(row,land) {
+  const t=answers.mark(land),p=phase==='ready' && s.crew[s.pick-1];
+  const by=p && answers.answer(p.id,land)?p:answers.holder(s.crew,land,s.field);
+  row.className='march-mark';
+  row.style.setProperty('--mark',answers.calls[t.id].color);
+  const who=document.createElement('b');
+  who.textContent=t.label+' ×'+t.count;
+  row.append(who);
+  if (by) {
+    const img=FO.tokenImg(FO.units[by.id],blue);
+    img.alt=name(by.id);
+    row.append(img,'✓ Countered');
+  } else if (phase==='ready') {
+    const bet=answers.pending(s,land);
+    row.classList.add(bet?'dare':'open');
+    row.append(bet?'★ '+bet.risk:'Not countered');
+  } else {
+    // The mark has outgrown a veteran: say who to train.
+    const old=answers.lapsed(s.crew,land,s.field);
+    if (!old) return;
+    const img=FO.tokenImg(FO.units[old.id],blue);
+    img.alt=name(old.id);
+    row.append(img,'Train again');
+    row.title=name(old.id)+' needs another promotion to counter '+t.label+' from here on.';
+  }
+}
+// How long an answer lasts, for a chip.
+const lasts=n=>n===Infinity?'For good':n>=s.field?'Through field '+n:'This fight';
+// What this card answers. Lit when it meets the marked group.
+function answerBadge(o) {
+  const a=answers.badge(s.crew,o,field,s.field);
+  if (!a) return;
+  const note=document.createElement('div'),call=document.createElement('b');
+  note.className='march-answer'+(a.now?' now':'');
+  note.style.setProperty('--mark',a.color);
+  call.textContent='Counters';
+  note.append(call,a.now?a.target+' ×'+a.count:calls[a.id]);
+  const span=document.createElement('em'),gate=s.field+4-(s.field-1)%5;
+  // A promotion that will meet the boss at the end of the road says so.
+  const boss=!a.now && answers.mark(battlefield(gate,s.seed,s.discovery)).id===a.id;
+  if (boss) note.classList.add('boss');
+  span.textContent=boss?'For the boss':lasts(a.until);
+  note.append(span);
+  note.title=a.label+': '+a.rule.toLowerCase()+(a.until===Infinity?', every fight from now on.':a.until>=s.field?', through field '+a.until+'. Promote again to keep it longer.':', this fight only. Promote to keep it.');
+  return note;
+}
+function medals(n) {
+  const b=document.createElement('i');
+  b.className='march-stars';
+  b.textContent='★'.repeat(n);
+  b.setAttribute('aria-label',n+(n===1?' medal':' medals'));
+  return b;
+}
+// Another card than the answer: what winning without it earns, and how the
+// company measures up to this enemy with the card in it.
+function medalBadge(o) {
+  const bet=answers.dare(s,pool,o,field);
+  if (!bet) return;
+  const note=document.createElement('div'),star=document.createElement('b'),odds=document.createElement('em');
+  note.className='march-answer medal risk-'+bet.level;
+  star.textContent='★ Win: +'+bet.gain+'%';
+  odds.textContent=bet.risk;
+  const gains='HP & '+(/healing/.test(numbers(o))?'healing':'damage');
+  const what=document.createElement('span');
+  what.textContent=gains;
+  note.append(star,what,odds);
+  note.title='Win this fight and '+name(o.id)+' keeps +'+bet.gain+'% '+gains+'. '+bet.risk+': how your company compares with this enemy.';
+  return note;
+}
+const calls=answers && Object.fromEntries(Object.values(answers.calls).map(a=>[a.id,a.target]));
 function route(n) {
   const first = n-(n-1)%5, road = $('marchRoute');
   road.setAttribute('aria-label','Field '+n+' · Boss at '+(first+4));
@@ -897,7 +1014,7 @@ function promotionBar() {
   }
   if (guide) {
     row.append('Choose one');
-    discoveries(row);
+    if (!answers) discoveries(row);
   } else if (strategy) {
     const label=document.createElement('small');
     label.textContent=simpleOffers?'Choose one':'Pick 1';
@@ -1064,7 +1181,7 @@ const fieldRules={
   mino_axe:'Cleave the front line. Double vs knocked-down foes.'
 };
 function offerGain(o,prior) {
-  const current={...o,joined:prior?.joined??s.field};
+  const current={...o,joined:prior?.joined??s.field,medals:prior?.medals};
   const stats=company.stats(current), attack=company.attack(current);
   const signed=n=>n>0?'+'+n:String(n);
   const parts=[];
@@ -1086,10 +1203,10 @@ function offerGain(o,prior) {
 function showTrade(btn,gain,card,prior){
   const mode=FO.marchTradeoffs?.stance(card);
   if(!mode){
-    gain.textContent=numbers({...card,joined:prior?.joined??s.field});
+    gain.textContent=numbers({...card,joined:prior?.joined??s.field,medals:prior?.medals});
     return;
   }
-  const p={...card,joined:prior.joined};
+  const p={...card,joined:prior.joined,medals:prior.medals};
   const {hp,power}=company.stats(p),a=company.attack(p);
   const amount=round(power*(a.dmg||0));
   const guard=mode==='guard',type=a.type==='heal'?'healing':'damage';
@@ -1151,14 +1268,14 @@ function offerCards() {
       line.className='march-future';
       const later=!prior && cues?.prospect(s.crew,o,next);
       if(later)line.textContent=numbers({...o,joined:s.field})+'  ›  '+later;
-      else if (roads) line.textContent=numbers({...o,joined:prior?.joined??s.field})+
+      else if (roads) line.textContent=numbers({...o,joined:prior?.joined??s.field,medals:prior?.medals})+
         (next.length===1?'  ›  '+name(next[0]):next.length?'  ·  '+next.length+' paths':'  ·  Final');
       else if (!prior) line.textContent='+1 ally  ·  '+d.hp+' HP';
       else if (next.length===1) line.textContent='Leads to '+name(next[0]);
       else line.textContent=next.length?next.length+' paths':'Final form';
       btn.querySelector('.march-copy').append(line);
     }
-    btn.title = (roads&&prior?numbers(prior)+' → '+numbers({...o,joined:prior.joined})+'\n':'')+rule(d.id);
+    btn.title = (roads&&prior?numbers(prior)+' → '+numbers({...o,joined:prior.joined,medals:prior.medals})+'\n':'')+rule(d.id);
     if (assists && prior) {
       btn.append(assistPreview(o));
       btn.title+='\n'+assistText(o);
@@ -1176,6 +1293,17 @@ function offerCards() {
       const next=FO.treeChildren(o.id);
       btn.title+='\nThis fight · '+label+' · '+effect;
       if (next.length) btn.title+='\nNext offer · '+next.map(id=>name(id)+' ('+strategy.counter(id).label+')').join(', ');
+    }
+    const bet=answers && medalBadge(o);
+    if (bet) {
+      btn.append(bet);
+      btn.title+='\n'+bet.title;
+    }
+    if (prior?.medals) btn.querySelector('strong').append(' ',medals(prior.medals));
+    const mark=answers && answerBadge(o);
+    if (mark) {
+      btn.append(mark);
+      btn.title+='\n'+mark.title;
     }
     const show = ()=>{ preview = o; hover = focus = null; followUp(o); };
     const hide = ()=>{ if (preview===o) {preview=null;followUp(null);} };
@@ -1223,13 +1351,13 @@ function result() {
   const ranked = [...s.crew].sort((a,b)=>b.kills-a.kills || b.returns-a.returns);
   const first = ranked[0];
   box.innerHTML = `<div class="march-summary">
-    <small>THE MARCH &nbsp; / &nbsp; FIELD ${s.field}</small>
+    <small>FIELD ${s.field} &nbsp; / &nbsp; ${field.name}</small>
     <h2>${outcome.draw?'Stalemate':outcome.retired?'Retired':outcome.objective||'Defeat'}</h2>
     <div class="march-numbers"><div><b>${outcome.cleared}</b>Cleared</div><div><b>${ranked.reduce((n,p)=>n+p.kills,0)}</b>KOs</div><div><b>${best}</b>Best</div></div>
     <div class="march-veteran"><div><small>MOST KOs</small><strong></strong><span>${historyLine(first)}</span></div></div>
     <div id="marchLast" hidden></div>
-    <button id="marchAgain">March again</button>
-    <button id="marchBack">Sandbox</button></div>`;
+    <button id="marchAgain">Play again</button>
+    <button id="marchBack">${FO.home?'Main menu':'Sandbox'}</button></div>`;
   box.querySelector('strong').textContent = name(first.id);
   box.querySelector('.march-veteran').prepend(FO.tokenImg(FO.units[first.id],blue));
   if (impact && s.pick && s.report && !outcome.retired) {
@@ -1431,7 +1559,8 @@ function interfaceForPhase() {
     intel.replaceChildren();
     if (planning()) {
       const row=document.createElement('span');
-      row.textContent=threatLine(land);
+      if (answers && s.field>1 && (phase==='choice'||phase==='ready')) answerLine(row,land);
+      else row.textContent=threatLine(land);
       intel.append(row);
     }
     if (s.pick && !banners && phase!=='choice') {
@@ -1446,9 +1575,11 @@ function interfaceForPhase() {
   }
   $('marchVictory').textContent = land.boss ? 'Boss defeated' : 'Field cleared';
   if (leaving && outcome.objective) $('marchVictory').textContent=outcome.objective;
-  if (banners && leaving && s.field===6) $('marchVictory').textContent+='  ·  Veteran '+FO.banners.get(s.banner).name;
-  if (leaving && outcome.restored) $('marchVictory').textContent+='  ·  Regroup restored';
+  if (banners && leaving && s.field===6 && !outcome.medal) $('marchVictory').textContent+='  ·  Veteran '+FO.banners.get(s.banner).name;
+  if (leaving && outcome.medal) $('marchVictory').textContent+='  ·  ★ '+name(s.crew[outcome.medal-1].id);
+  if (leaving && outcome.restored) $('marchVictory').textContent+=outcome.medal?'  ·  ↻1':'  ·  Regroup restored';
   $('marchVictory').hidden = !leaving;
+  $('marchUnlock').hidden = true;
   $('marchBest').textContent = 'Best  '+best;
   $('marchBest').hidden = !best;
   $('marchNew').hidden = (!trial && leaving) || phase==='defeat' || phase==='routed';
@@ -1459,7 +1590,7 @@ function interfaceForPhase() {
   $('marchFit').hidden = phase==='won' || phase==='passage' || phase==='defeat';
   $('marchSpeed').hidden = !live();
   $('marchYield').hidden = phase!=='paused';
-  $('marchYield').textContent = 'End march';
+  $('marchYield').textContent = 'Give up';
   $('marchHint').textContent = phase==='ready' ? 'Drag to arrange' : '';
   banners?.draft(s,phase,choose);
   leaderHud();
@@ -1484,7 +1615,7 @@ function interfaceForPhase() {
   }
   $('marchFight').title = $('marchFight').textContent+(banners && live()?' (P)':' (Space)');
   $('marchResult').hidden = phase!=='defeat' && phase!=='routed';
-  $('marchExit').title = 'Return to sandbox'+(phase==='defeat'?'':canSave?' · Progress saved':' · Saved for this tab');
+  $('marchExit').title = (FO.home?'Main menu':'Return to sandbox')+(phase==='defeat'?'':canSave?' · Progress saved':' · Saved for this tab');
   tip.hidden=true;
   if (phase==='company') companyCards();
   if (phase==='choice') {
@@ -1503,8 +1634,21 @@ function interfaceForPhase() {
     btn.hidden=live() || leaving || phase==='routed' || phase==='defeat';
     btn.querySelector('span').textContent=guide.read().known.length;
     btn.title='Field Guide · '+guide.read().known.length+' fighters'+(guide.persistent?'':' · Saved for this tab');
+    if (answers) {
+      const gifts=told===s.foundAt?[]:unlocks();
+      $('marchFresh').textContent='+'+gifts.length;
+      $('marchFresh').hidden=!gifts.length;
+      if (gifts.length) btn.title+=' · Unlocked '+gifts.map(a=>name(a.id)).join(', ');
+    }
     if (phase==='choice' && s.field!==6) report.hidden=true;
   }
+  // The two fields where marks get tougher say so, once.
+  const tougher=answers && phase==='choice' && {[answers.tune.second]:'Two promotions',[answers.tune.third]:'A final form'}[s.field];
+  if (tougher) {
+    report.textContent='Tougher enemies  ·  '+tougher+' to counter them';
+    report.hidden=false;
+  }
+  if (answers) report.classList.toggle('march-veteran-report',phase==='choice' && (s.field===6 || !!tougher));
   if (trial && (phase==='routed' || phase==='defeat')) {
     const retry=phase==='routed'?$('marchRegroup'):$('marchAgain');
     retry.textContent='Retry practice';
@@ -1569,8 +1713,16 @@ function inspect(u) {
             }
           }
         }
+        const last=answers && member.steps && answers.until(member);
+        if (last>=s.field) {
+          const cover=document.createElement('div'),a=answers.calls[answers.kind(member.id)];
+          cover.textContent='Counters '+a.target+' · '+lasts(last);
+          cover.style.color=a.color;
+          // High up: the bar over the cards can hide the foot of a long tip.
+          tip.querySelector('span').after(cover);
+        }
         const career=document.createElement('div');
-        career.textContent='Since field '+(member.joined||1)+' · '+historyLine(member);
+        career.textContent=(member.medals?'★'.repeat(member.medals)+' +'+round(member.medals*answers.tune.medal*100)+'% · ':'')+'Since field '+(member.joined||1)+' · '+historyLine(member);
         tip.append(career);
       }
     }
@@ -1673,7 +1825,10 @@ function frame(dt) {
   if (phase==='passage') {
     w.time=elapsed;
     if (elapsed < passage.duration) {
-      if (elapsed>=.94) $('marchVictory').hidden=true;
+      if (elapsed>=.94 && !$('marchVictory').hidden) {
+        $('marchVictory').hidden=true;
+        if (answers) unlockNews();
+      }
       const crossing=passage.duration>1 ? 2.65 : passage.duration/2;
       if (previous<crossing && elapsed>=crossing) heading(s.field,field);
       if (passage.duration>1) {
@@ -1718,9 +1873,20 @@ function highlight() {
   const marked = preview?.uid ? liveMember(preview.uid) : preview || (phase==='choice' && selected ? liveMember(selected) : null);
   // Show the actual engagement distance on the board as a card is
   // inspected or the new specialist is dragged into formation.
-  const actor=strategy && !banners && (preview || (phase==='ready' && s.pick && liveMember(s.pick)));
-  if (actor) {
-    const order=strategy.counter(actor.def?.id || actor.id);
+  if (answers && s.field>1 && (phase==='choice'||phase==='ready')) {
+    // Ring the marked group, so the scout line has faces.
+    const t=answers.mark(field);
+    pen.save();
+    pen.lineWidth=2/cam.z;
+    pen.strokeStyle=answers.calls[t.id].color;
+    for (const u of w.units) if (u.team===red && strategy.role(u.def)===t.id) {
+      pen.beginPath();pen.ellipse(u.x,u.y+u.def.r*.83,u.def.r+6,u.def.r*.57+3,0,0,Math.PI*2);pen.stroke();
+    }
+    pen.restore();
+  }
+  const actor=strategy && (!banners || answers) && (preview || (phase==='ready' && s.pick && liveMember(s.pick)));
+  if (actor && (!answers || s.field>1 && answers.answer(actor.def?.id || actor.id,field))) {
+    const order=(answers?answers.calls[answers.kind(actor.def?.id || actor.id)]:strategy.counter(actor.def?.id || actor.id));
     const highlightAllies=order.id==='volley';
     pen.save();
     pen.lineWidth=1.5/cam.z;
@@ -1736,6 +1902,18 @@ function highlight() {
       pen.globalAlpha=near?1:.55;
       const r=t.def.r;
       pen.beginPath();pen.ellipse(t.x,t.y+r*.83,r+5,r*.57+2,0,0,Math.PI*2);pen.stroke();
+    }
+    pen.restore();
+  }
+  if (answers && (planning() || phase==='won')) {
+    pen.save();
+    pen.fillStyle='#ffd76b';pen.strokeStyle='#26221c';pen.lineWidth=3/cam.z;
+    pen.font='700 '+round(10/cam.z)+'px system-ui';pen.textAlign='center';
+    for (const p of s.crew) if (p.medals) {
+      const u=liveMember(p.uid);
+      if (!u?.alive) continue;
+      const y=u.y+u.def.r*1.35+10/cam.z,text='★'.repeat(p.medals);
+      pen.strokeText(text,u.x,y);pen.fillText(text,u.x,y);
     }
     pen.restore();
   }
@@ -1907,8 +2085,8 @@ $('marchSpeed').onclick = ()=>{speed=FO.ui.speed=speed===1?2:1;syncAudio();};
 $('marchSound').onclick = ()=>{$('soundIco').click();syncAudio();};
 $('marchYield').onclick = ()=>{
   if (phase!=='paused') return;
-  if ($('marchYield').textContent!=='Confirm retreat') {
-    $('marchYield').textContent='Confirm retreat';
+  if ($('marchYield').textContent!=='Confirm: give up') {
+    $('marchYield').textContent='Confirm: give up';
     return;
   }
   outcome={cleared:s.field-1,retired:true};
@@ -1951,5 +2129,5 @@ window.addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{if (document.hidden && editor && phase==='fight') pause();});
 if (trial) saved=structuredClone(trial);
 else if (!missingStandards) load();
-FO.march = {enter,exit,frame,get active(){return !!editor;},get state(){return s;},get phase(){return phase;}};
+FO.march = {enter,begin,summary,exit,frame,get active(){return !!editor;},get state(){return s;},get phase(){return phase;}};
 })(window.FO);

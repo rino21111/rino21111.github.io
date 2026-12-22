@@ -9,11 +9,12 @@ function engine(builds=false){
   const {FO:F}=load({banners:true});
   F.flags.leader=F.flags.discovery=true;
   F.flags.marchBuilds=!!builds;
-  F.flags.marchTradeoffs=builds==='tradeoffs';
+  F.flags.marchAnswers=builds==='answers';
+  F.flags.marchTradeoffs=F.flags.marchAnswers||builds==='tradeoffs';
   F.flags.marchSpecialize=F.flags.marchTradeoffs||builds==='specialize';
   const store={},window={FO:F,addEventListener(){},localStorage:{getItem:k=>store[k],setItem:(k,v)=>store[k]=v}};
   const context=vm.createContext({window,Math});
-  for(const name of ['discovery','discovery-fields','discovery-company','march-leader',...(F.flags.marchSpecialize?['march-specialize']:[]),...(builds?['march-builds']:[])]){
+  for(const name of ['discovery','discovery-fields','discovery-company','march-leader',...(F.flags.marchSpecialize?['march-specialize']:[]),...(builds?['march-builds']:[]),...(F.flags.marchAnswers?['march-answers']:[])]){
     const f=path.resolve(__dirname,'../js/'+name+'.js');
     vm.runInContext(fs.readFileSync(f,'utf8'),context,{filename:f});
   }

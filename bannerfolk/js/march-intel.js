@@ -102,7 +102,9 @@ function update(s) {
   badge.textContent=n;
   const info=document.createElement('div'), name=document.createElement('b'), hints=document.createElement('small');
   name.textContent=boss.name;
-  hints.textContent=top.map(g=>g.label).join(' · ');
+  // The boss's own trick, then the group its answer has to meet.
+  const A=FO.marchAnswers;
+  hints.textContent=(A?[...new Set([threat(chief),A.mark(boss).label])]:top.map(g=>g.label)).join(' · ');
   info.append(name,hints);
   button.replaceChildren(badge,FO.tokenImg(chief,0),info);
   button.title='Scout field '+n+' · Boss · '+boss.name+' · '+hints.textContent;

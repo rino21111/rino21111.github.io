@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bannerfolk</title>
-<meta name="description" content="Build an army of knights, beasts and oddballs. Stage a battle or lead your company through The March.">
+<meta name="description" content="Lead a company of knights, beasts and oddballs from field to field, or stage any battle in the sandbox.">
 <meta name="theme-color" content="#181d28">
 <meta property="og:title" content="Bannerfolk">
-<meta property="og:description" content="Build an army of knights, beasts and oddballs. Stage a battle or lead your company through The March.">
+<meta property="og:description" content="Lead a company of knights, beasts and oddballs from field to field, or stage any battle in the sandbox.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://rino21111.github.io/bannerfolk/">
 <meta property="og:image" content="https://rino21111.github.io/bannerfolk/css/bannerfolk.jpg?mill">
@@ -29,6 +29,8 @@
 <link rel="stylesheet" href="css/march-orders.css?v=bd7db433">
 <link rel="stylesheet" href="css/discovery.css?v=c4c8f7c5">
 <link rel="stylesheet" href="css/discovery-march.css?v=4d345cd8">
+<link rel="stylesheet" href="css/march-answers.css?v=c29c3694">
+<link rel="stylesheet" href="css/home.css?v=c8721f0b">
 </head>
 <body>
 <div id="app">
@@ -66,8 +68,8 @@
 
     <!-- the menu: a dropdown on narrow screens; on wide screens only its "start" group shows, across the top -->
     <div class="pop menu hidden" id="menuPop">
+      <button id="marchBtn" class="start" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5l-7 7 7 7M3 12h17"/></svg><b>Main menu</b><span>Play, guide and settings</span></button>
       <span class="mhead">Start from</span>
-      <button id="marchBtn" class="start" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V3m0 1c5-5 9 5 16 0l-3 6 3 4c-7 5-11-5-16 0"/></svg><b>The March</b><span>Lead a company</span></button>
       <button id="levelsBtn" class="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8Z"/></svg><b>Run</b><span>Two acts, fourteen battles</span></button>
       <button id="biomeBtn" class="start" hidden aria-haspopup="dialog" aria-controls="biomePop" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 19 8-14 5 9 3-5 5 10Z"/><path d="m7 10 3 2 3-2"/></svg><b>Biomes</b><span>Change the landscape</span></button>
       <button id="battlesBtn" class="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5Z"/><path d="M9 4v13.5M15 6.5V20"/></svg><b>Scenarios</b><span>Ready-made battlefields</span></button>
@@ -198,11 +200,11 @@
     <div class="toast" id="toast" role="status"></div>
     <button class="fps" id="fps" aria-expanded="false" aria-controls="fpsGraph" title="Frames a second, and fighters on the field. Tap for a graph."></button>
     <div class="fpsgraph hidden" id="fpsGraph"><div class="fpshead" id="fpsHead"></div><canvas id="fpsCanvas" width="10" height="10" role="img" aria-label="Frames a second over the last two minutes"></canvas><div class="fpsfoot"><span>2 min ago</span><span>now</span></div></div>
-    <section id="march" aria-label="The March" hidden></section>
+    <section id="march" aria-label="Your company" hidden></section>
   </main>
 </div>
 
-<script src="js/core.js?v=44aa61cf"></script>
+<script src="js/core.js?v=3b2b492b"></script>
 <script src="js/world.js"></script>
 <script src="js/sim.js?v=3c1a7003"></script>
 <script src="js/exchanges.js?v=445a0c43"></script>
@@ -290,7 +292,7 @@
 <script src="js/run.js"></script>
 <script src="js/accidents.js"></script>
 <script src="js/relics.js"></script>
-<script src="js/fine/pixels.js?v=6b6d448f"></script>
+<script src="js/fine/pixels.js?v=ba498ccc"></script>
 <script src="js/fine/approved.js"></script>
 <script src="js/fine/legends.js"></script>
 <script src="js/fine/people.js"></script>
@@ -339,20 +341,20 @@
 <script src="js/fine/storm.js"></script>
 <script src="js/fine/debris.js"></script>
 <script src="js/landscape.js"></script>
-<script src="js/render.js?v=89c65b53"></script>
+<script src="js/render.js?v=4616c1c0"></script>
 <script src="js/glfx.js"></script>
 <script src="js/audio.js"></script>
-<script src="js/fine/sound.js?v=ad0fc525"></script>
-<script src="js/discovery.js?v=3c6ea444"></script>
-<script src="js/ui.js?v=182291d5"></script>
+<script src="js/fine/sound.js?v=8e9c42af"></script>
+<script src="js/discovery.js?v=c2fa1ce9"></script>
+<script src="js/ui.js?v=0960da1c"></script>
 <script src="js/march-fields.js?v=6947a877"></script>
-<script src="js/discovery-fields.js?v=1ef49ac8"></script>
+<script src="js/discovery-fields.js?v=b073eeae"></script>
 <script src="js/march-objectives.js?v=defae766"></script>
 <script src="js/fine/march-objective-fx.js?v=8686c422"></script>
 <script src="js/march-encounters.js?v=f558e7b7"></script>
 <script src="js/fine/march-encounter-fx.js?v=685dd82a"></script>
-<script src="js/march-company.js?v=dde347cf"></script>
-<script src="js/discovery-company.js?v=3081bf8c"></script>
+<script src="js/march-company.js?v=9d0b1840"></script>
+<script src="js/discovery-company.js?v=c0359b1a"></script>
 <script src="js/march-assists.js?v=337a06ff"></script>
 <script src="js/march-openings.js?v=6ca521d3"></script>
 <script src="js/march-specialize.js?v=74c34a8d"></script>
@@ -360,16 +362,18 @@
 <script src="js/march-build-cues.js?v=102bbba2"></script>
 <script src="js/march-opening-cues.js?v=e9f8af6a"></script>
 <script src="js/march-strategy.js"></script>
-<script src="js/fine/march-passage.js?v=c18099bc"></script>
+<script src="js/march-answers.js?v=d77d0cd5"></script>
+<script src="js/fine/march-passage.js?v=9d50cf40"></script>
 <script src="js/march-leader.js?v=17ca7552"></script>
-<script src="js/march-standards.js?v=03e7bf35"></script>
-<script src="js/march-impact.js?v=d2f6ad53"></script>
+<script src="js/march-standards.js?v=51085756"></script>
+<script src="js/march-impact.js?v=f6f4fa1b"></script>
 <script src="js/march-orders.js?v=8e2e6ace"></script>
 <script src="js/march-order-ui.js?v=fd80b79c"></script>
-<script src="js/march-intel.js?v=067cca92"></script>
-<script src="js/march-regroup.js?v=02944bac"></script>
-<script src="js/march.js?v=14b652fd"></script>
-<script src="js/discovery-ui.js?v=d1e9c551"></script>
-<script src="js/main.js?v=7ec5f90b"></script>
+<script src="js/march-intel.js?v=ee2cb2b3"></script>
+<script src="js/march-regroup.js?v=45504cb0"></script>
+<script src="js/march.js?v=0e28b27e"></script>
+<script src="js/discovery-ui.js?v=4cce7ac1"></script>
+<script src="js/home.js?v=0f8b8c39"></script>
+<script src="js/main.js?v=1aa542d0"></script>
 </body>
 </html>

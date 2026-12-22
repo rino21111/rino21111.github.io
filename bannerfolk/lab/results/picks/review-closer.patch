@@ -1,0 +1,63 @@
+--- a/js/march-answers.js	2026-12-22 10:17:34
++++ b/js/march-answers.js	2026-12-22 10:38:26
+@@ -24,7 +24,7 @@
+ // over slide fields. In one step it left fields 21 to 25 a walk.
+ const tune={foe:1.2,late:1.35,chief:1.1,offer:1,power:1,grow:.08,hold:.7,from:1,
+   rush:1,volley:1,heavy:1,swarm:1,flight:1,magic:1,medal:.1,most:3,even:1.1,long:1.3,
+-  second:11,third:31,far:1.15,slide:10};
++  second:11,third:31,far:1.15,slide:10,warm:0,again:0};
+ // One look per kind of enemy: what the fighter does, in a few words.
+ const calls={
+   rush:  {target:'Rushers',label:'Brace',  rule:'Stops rushers dead',        done:'stopped'},
+@@ -66,11 +66,13 @@
+ }
+ // Does this card answer a mark that nobody covers yet?
+ const lit=(crew,id,land,field)=>!!answer(id,land) && !holder(crew,land,field);
++const heat={n:0};
+ function foe(field,boss) {
+   if (field<2) return 1;
+   if (boss) return tune.chief;
+-  if (field<6) return tune.foe;
+-  return tune.late-(tune.late-tune.far)*max(0,min(1,(field-20)/tune.slide));
++  const k=1+tune.warm*heat.n;
++  if (field<6) return k*tune.foe;
++  return k*(tune.late-(tune.late-tune.far)*max(0,min(1,(field-20)/tune.slide)));
+ }
+ 
+ const dist=(a,b)=>hypot(a.x-b.x,a.y-b.y);
+@@ -237,5 +239,5 @@
+   return {level,risk:risks[level]};
+ }
+ const validMedals=n=>Number.isInteger(n) && n>0 && n<=tune.most;
+-FO.marchAnswers={need,keeps,until,lapsed,lit,odds,risk,risks,dare,pending,validMedals,dared,won,decorate,tune,calls,mark,kind,answer,holder,badge,missed,foe,prepare,deal};
++FO.marchAnswers={heat,need,keeps,until,lapsed,lit,odds,risk,risks,dare,pending,validMedals,dared,won,decorate,tune,calls,mark,kind,answer,holder,badge,missed,foe,prepare,deal};
+ })(window.FO);
+--- a/lab/company-study.js	2026-12-22 08:51:51
++++ b/lab/company-study.js	2026-12-22 10:38:26
+@@ -151,12 +151,14 @@
+           D.enter(neutral,{seed,field:n,crew:[]},land);
+           anchor=D.snapshot(neutral,anchor,n+1);
+         }
+-        if(land.boss)s.regroup=true;
++        if(land.boss||F.marchAnswers?.tune.again)s.regroup=true;
+         F.marchAnswers?.won?.(s,land);
++        if(F.marchAnswers&&!retry){const h=F.marchAnswers.heat,k=b.left/s.crew.length;h.n=Math.max(-4,Math.min(8,h.n+(k>=.75?1:k<.5?-1:0)));}
+         delete s.retryPlan;delete s.hand;
+         s.field++;s.discovery=D.snapshot(p,s.discovery,s.field);
+         break;
+       }
++      if(F.marchAnswers)F.marchAnswers.heat.n=Math.max(-4,F.marchAnswers.heat.n-2);
+       if(!s.regroup){row.cleared=n-1;return row;}
+       // Regroup can also change the last pick, from the same hand.
+       const again=before&&experiment.repick(s,pool,card,row);
+--- a/lab/picks-study.js	2026-12-22 10:22:33
++++ b/lab/picks-study.js	2026-12-22 10:30:49
+@@ -51,7 +51,7 @@
+       // What the screen shows before a pick.
+       function view(s){
+         const field=land(s),t=S.threats(field)[0],foes=field.foes.length;
+-        return {kind:t.id,count:t.count,foes,own:s.crew.length,boss:!!field.boss,task:field.objective||'',regroup:!!s.regroup,
++        return {heat:F.marchAnswers?.heat.n||0,kind:t.id,count:t.count,foes,own:s.crew.length,boss:!!field.boss,task:field.objective||'',regroup:!!s.regroup,
+           medals:s.crew.reduce((n,p)=>n+(p.medals||0),0),
+           weight:+(cost(field.foes.filter(p=>S.role(F.units[p.id])===t.id))/cost(field.foes)).toFixed(3),
+           odds:+(cost(field.foes)/s.crew.reduce((n,p)=>n+strength(p),0)).toFixed(3)};

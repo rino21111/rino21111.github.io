@@ -215,7 +215,13 @@ FO.flags.marchFinishers = FO.flags.marchScout || (!FO.flags.marchCommander && FO
 // The earlier experiment URLs and their separate saves keep their own rules.
 FO.flags.discovery = FO.flags.marchBanners && !FO.flags.marchCommander && !FO.flags.marchFinishers &&
   !/[?&]discovery=off(?:&|$)/.test(location.search);
-FO.flags.marchTradeoffs = FO.flags.discovery && FO.flags.marchOpenings && /[?&]tradeoffs=on(?:&|$)/.test(location.search);
+// answers: a pick that counters the marked threat gets a one-fight manoeuvre (js/march-answers.js). Includes tradeoffs.
+// This is the game (Ryan, 22 December). ?answers=off, or an earlier experiment's own switch, plays those rules and saves.
+FO.flags.marchAnswers = FO.flags.discovery && FO.flags.marchOpenings && (/[?&]answers=on(?:&|$)/.test(location.search) ||
+  !/[?&](?:answers=off|(?:tradeoffs|specialize|marchBuilds)=on)(?:&|$)/.test(location.search));
+// home: the main menu the page opens on (js/home.js). Off, the page opens in the sandbox.
+FO.flags.home = FO.flags.march && !/[?&]home=off(?:&|$)/.test(location.search);
+FO.flags.marchTradeoffs = FO.flags.marchAnswers || FO.flags.discovery && FO.flags.marchOpenings && /[?&]tradeoffs=on(?:&|$)/.test(location.search);
 FO.flags.marchSpecialize = FO.flags.marchTradeoffs || FO.flags.discovery && FO.flags.marchOpenings && /[?&]specialize=on(?:&|$)/.test(location.search);
 FO.flags.marchBuilds = FO.flags.marchSpecialize || FO.flags.discovery && FO.flags.marchOpenings && /[?&]marchBuilds=on(?:&|$)/.test(location.search);
 // These switches only apply to the discovery routes.

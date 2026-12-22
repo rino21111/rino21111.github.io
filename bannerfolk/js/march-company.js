@@ -251,7 +251,8 @@ const adjustments={
 };
 function stats(p) {
   const normal=baseStats(p);
-  return FO.marchTradeoffs?FO.marchTradeoffs.adjust(p,normal):normal;
+  const own=FO.marchTradeoffs?FO.marchTradeoffs.adjust(p,normal):normal;
+  return p.medals && FO.marchAnswers?FO.marchAnswers.decorate(p,own):own;
 }
 function baseStats(p) {
   const {base,branch}=FO.units[p.id].tree, steps=p.steps||0;
@@ -352,6 +353,7 @@ function fight(s) {
     FO.marchAssists?.prepare(s,units);
     FO.marchOpenings?.prepare(units);
     FO.marchBuilds?.prepare(s,units);
+    FO.marchAnswers?.prepare(s,units);
     if (banners) equip(s,units);
     else FO.marchStrategy?.prepare(units,s.pick);
     if (FO.flags.marchOrders) FO.marchOrders.prepare(s,units);

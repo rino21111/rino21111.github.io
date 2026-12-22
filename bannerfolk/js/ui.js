@@ -1200,7 +1200,7 @@ function togglePop(id, show) {
 
 function syncUI() {
   if (FO.march?.active) return;
-  $('marchBtn').disabled = world.mode !== 'edit';
+  $('marchBtn').disabled = !FO.home && world.mode !== 'edit';
   if (biomes) syncBiome();
   syncMapTag();
   const f = $('fightBtn'), m = world.mode;
@@ -1264,6 +1264,7 @@ function fight() {
 }
 // Balance and Generate work on the painted field, so a finished battle is put back first.
 function toEdit() { if (world.mode !== 'edit') { const mode = world.snapMode; FO.resetBattle(); FO.setMode(mode); } }
+ui.toEdit = () => { toEdit(); syncUI(); };
 function balance() {
   if (FO.playing) return;
   toEdit();
@@ -1800,6 +1801,7 @@ function resize() {
 }
 function fitView() {
   if (FO.march?.active) return;
+  if (FO.home?.active) { FO.home.frame(); return; }
   const wide = window.matchMedia('(min-width:1100px)').matches, top = wide ? 64 : 56, bottom = view.vh - $('dock').offsetTop + 14, side = wide && world.mode === 'edit' ? 78 : 14;
   const z = Math.min((view.vw - side * 2) / W, (view.vh - top - bottom) / H);
   view.cam.z = Math.max(0.12, z);
@@ -2601,7 +2603,7 @@ Object.assign(FO.tune, { lock: 0, turn: 0, rear: 0, wait: false });
 FO.rulesOn = () => false;
 
 window.addEventListener('keydown', e => {
-  if (FO.march?.active) return;
+  if (FO.march?.active || FO.home?.active) return;
   const tag = e.target.tagName;
   if (!$('biomePop').classList.contains('hidden')) {
     if (e.key==='Escape') closeBiomes();
@@ -2677,10 +2679,13 @@ FO.initUI = function () {
     });
   }
   if (FO.march) {
-    $('marchBtn').hidden = false;
-    $('marchBtn').addEventListener('click', () => {
+    const btn = $('marchBtn');
+    btn.hidden = false;
+    btn.classList.toggle('toHome', !!FO.home);
+    if (!FO.home) { btn.querySelector('b').textContent = 'Play'; btn.querySelector('span').textContent = 'Lead a company'; }
+    btn.addEventListener('click', () => {
       closePops(); closeDrawer(); stopWatching();
-      FO.march.enter();
+      if (FO.home) FO.home.open(); else FO.march.enter();
     });
   }
   let hintsOn = false; try { hintsOn = localStorage.getItem('svgwars.hints') === '1'; } catch (e) { /* default off */ }
