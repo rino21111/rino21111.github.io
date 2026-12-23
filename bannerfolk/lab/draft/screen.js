@@ -3,7 +3,7 @@
 // game's own (js/march.js).
 (function (FO) {
 'use strict';
-const R=FO.draftRules, S=FO.draftStage, w=FO.world, v=FO.view, box=document.getElementById('draft'), D=FO.draft, KEY='bannerfolk.draft.3';
+const R=FO.draftRules, S=FO.draftStage, w=FO.world, v=FO.view, box=document.getElementById('draft'), D=FO.draft, KEY='bannerfolk.draft.4';
 const wait=ms=>new Promise(r=>setTimeout(r,ms*(D.pace??1)));
 const name=id=>FO.units[id].name, sum=l=>l.reduce((n,x)=>n+x,0);
 const el=(tag,cls,html)=>{ const n=document.createElement(tag); if (cls) n.className=cls; if (html!=null) n.innerHTML=html; return n; };
@@ -22,9 +22,11 @@ const icons={
 const icon=k=>`<svg class="k-${k}" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="${icons[k]}"/></svg>`;
 const kinds={foot:'foot soldiers',armour:'armour',fast:'fast fighters',flyer:'flyers',shooter:'shooters',caster:'casters',giant:'giants'};
 const one={foot:'Foot soldier',armour:'Armour',fast:'Fast',flyer:'Flyer',shooter:'Shooter',caster:'Caster',giant:'Giant'};
-const stars=id=>game.match.stars[id]||0, shine=id=>stars(id)?`<i class="d-star">${'★'.repeat(stars(id))}</i>`:'';
+// A star for every step along a path.
+const shine=id=>R.step(id)?`<i class="d-star">${'★'.repeat(R.step(id))}</i>`:'';
+const key=R.family, list2=l=>l.join(' and '), prey=id=>R.prey(id).map(icon).join(''), beaten=id=>list2(R.prey(id).map(k=>kinds[k]));
 const button=(cls,words,go)=>{ const b=el('button',cls,text(words)); b.type='button'; b.onclick=go; return b; };
-let game, picked, over, busy, quote='', kept, view, falls=[], best=0;
+let game, picked, over, busy, quote='', kept, aim, view, falls=[], best=0;
 
 /* ---------- the season, a few names and numbers ---------- */
 function save() { try { localStorage.setItem(KEY,JSON.stringify({game,best})); } catch (_) { /* It still plays. */ } }
@@ -37,19 +39,18 @@ function load() {
   } catch (_) { /* A new season, then. */ }
 }
 function season() {
-  game={seed:Math.floor(Math.random()*2**31),wins:0,stars:{}};
+  game={seed:Math.floor(Math.random()*2**31),wins:0};
   start([],[]);
 }
 function start(keep,released) {
   game.match={...R.match(game.wins+1,keep,released,game.seed),log:[]};
-  Object.assign(game.match.stars,game.stars);
   game.stage='draft'; save(); raise(draft); foeTurn();
 }
 const plan=()=>({seed:(game.seed^Math.imul(game.match.n,0x2545f491))>>>0,field:3});
 const scene=()=>FO.marchFields.route(3,plan().seed,FO.discovery.snapshot(FO.discovery.read())).scene;
 // Put a screen up on a clear field.
 function raise(screen) {
-  picked=over=null; quote=''; view=screen;
+  picked=over=aim=null; quote=''; view=screen;
   box.hidden=false; S.open(scene());
   box.replaceChildren(S.layer);
   screen();
@@ -72,14 +73,16 @@ function head(title,line,m,extra) {
 }
 // The one being looked at, large, with who they beat and who beats them.
 const names=l=>l.length>3?l.slice(0,2).map(name).join(', ')+' and '+(l.length-2)+' more':l.map(name).join(l.length===2?' and ':', ').replace(/, ([^,]*)$/,' and $1');
+// What someone in the draft could turn into, if they stay.
+const future=id=>{ const l=R.paths(id); return l.length?`<p class="d-grow">Can become ${l.map(x=>`<span>${text(name(x))}${prey(x)}</span>`).join(' ')}</p>`:''; };
 function foot(id,hint,...buttons) {
-  const f=el('footer','d-foot'), m=game.match;
+  const f=el('footer','d-foot'), m=game.match, grow=game.stage==='draft' && !m.foe.includes(id);
   if (id) {
-    const theirs=m.foe.includes(id), others=game.stage==='keep'?[]:theirs?m.mine:m.foe, k=R.kind(id), p=R.prey(id), pic=el('div','d-hero k-'+k);
+    const theirs=m.foe.includes(id), others=game.stage==='keep'?[]:theirs?m.mine:m.foe, k=R.kind(id), pic=el('div','d-hero k-'+k);
     const good=others.filter(x=>R.beats(id,x)), bad=others.filter(x=>R.beats(x,id));
     pic.append(face(id,theirs?0:1));
-    f.append(pic,el('div','d-say',`<h3>${text(name(id))}${shine(id)}</h3><p class="d-who"><span>${icon(k)}${one[k]}</span><span>Beats ${icon(p)}${kinds[p]}</span></p>`+
-      (good.length||bad.length?`<p class="d-now">${good.length?`<span class="up">Beats ${text(names(good))}.</span> `:''}${bad.length?`<span class="down">${text(names(bad))} beat${bad.length>1?'':'s'} them.</span>`:''}</p>`:`<p>${text(say(id))}</p>`)));
+    f.append(pic,el('div','d-say',`<h3>${text(name(id))}${shine(id)}</h3><p class="d-who"><span>${icon(k)}${one[k]}</span><span>Beats ${R.prey(id).map(p=>`${icon(p)}${kinds[p]}`).join(' and ')}</span></p>`+
+      (good.length||bad.length?`<p class="d-now">${good.length?`<span class="up">Beats ${text(names(good))}.</span> `:''}${bad.length?`<span class="down">${text(names(bad))} beat${bad.length>1?'':'s'} them.</span>`:''}</p>`:grow&&R.paths(id).length?'':`<p>${text(say(id))}</p>`)+(grow?future(id):'')));
   } else f.append(el('div','d-say hint',`<p>${hint}</p>`));
   const b=el('div','d-acts'); b.append(...buttons); f.append(b);
   return f;
@@ -89,51 +92,70 @@ function threads(id) {
   const m=game.match;
   if (!id) return S.link([]);
   const others=m.foe.includes(id)?m.mine:m.foe;
-  S.link(others.flatMap(x=>[R.beats(id,x)&&{from:id,to:x,look:'up'},R.beats(x,id)&&{from:x,to:id,look:'down'}].filter(Boolean)));
+  S.link(others.flatMap(x=>[R.beats(id,x)&&{from:key(id),to:key(x),look:'up'},R.beats(x,id)&&{from:key(x),to:key(id),look:'down'}].filter(Boolean)));
 }
 function show(h,f) {
   box.querySelector('.d-head')?.remove(); box.querySelector('.d-foot')?.remove();
   box.append(h,f);
 }
-const tag=(id,more='')=>`<small>${text(name(id))}${shine(id)}</small><span class="d-vs">${icon(R.kind(id))}<u></u>${icon(R.prey(id))}</span>${more}`;
+const tag=(id,more='')=>`<small${name(id).length>13?' class="long"':''}>${text(name(id))}${shine(id)}</small><span class="d-vs">${icon(R.kind(id))}<u></u>${prey(id)}</span>${more}`;
 const look=id=>()=>{ picked=id; refresh(); };
 const hover=id=>on=>{ over=on?id:over===id?null:over; clearTimeout(hover.t); hover.t=setTimeout(refresh,on?0:60); };
-// Phones show more to the sides the shorter they are, so everyone spreads out.
-const span=()=>v.vw/Math.min(v.vw/376,(v.vh-290)/598), step=()=>Math.min(70,(span()-14)/7);
+// Phones are planned from top to bottom: rows of fighters, each with room for
+// the tallest one in it and for the words under their feet, which do not shrink
+// with the field. The field is then as large as fits.
+const TOP=140, WORDS={full:40,badge:23,cost:22,all:60};
+const tallest=ids=>Math.max(15,...ids.map(id=>FO.units[id].r))*2.75;
+function stack(rows,most=9) {
+  const h=S.room().h, px=sum(rows.map(r=>r.px)), u=sum(rows.map(r=>r.u)), z=Math.max(.45,Math.min(most,v.vw/376,(h-px)/u));
+  const gap=Math.max(0,h-px-u*z)/(rows.length+1); let y=0;
+  return {z,h,at:rows.map(r=>{ y+=gap+r.u*z; const feet=TOP+y/z; y+=r.px; return feet; })};
+}
+let lay;
+// The draft: their name, their squad, the pool, your squad, your name.
+function phone() {
+  const rows=[]; for (let i=0;i<game.order.length;i+=4) rows.push(game.order.slice(i,i+4));
+  return lay=stack([{u:0,px:17},{u:46,px:WORDS.badge+7},...rows.map(l=>({u:tallest(l),px:WORDS.full})),{u:50,px:WORDS.badge},{u:0,px:17}]);
+}
+const span=()=>v.vw/lay.z, stride=()=>Math.min(100,(span()-14)/7);
+// Where someone's feet are is what lines up in a row, whatever their size.
+const feet=(id,y)=>y-(id?FO.units[id].r:15)*.85;
 // Seven places a side. Wide screens fight left to right, phones top to bottom.
-function place(side,i) {
+function place(side,i,id) {
   const s=side==='mine'?-1:1, col=Math.floor(i/4);
-  if (S.tall()) return {x:700+(i-3)*step(),y:side==='mine'?676:206};
+  if (S.tall()) return {x:700+(i-3)*stride(),y:feet(id,lay.at.at(side==='mine'?-2:1))};
   return {x:700+s*(412-col*76),y:330+(i%4)*74+col*37};
 }
 function sides(m) {
   const list=[];
   for (const side of ['mine','foe']) m[side].forEach((id,i)=>{
     const team=side==='mine'?1:0;
-    list.push({key:id,id,...place(side,i),team,words:tag(id),look:'in '+side+(id===picked?' on':''),go:look(id),over:hover(id),say:name(id)+', beats '+kinds[R.prey(id)],hop:side==='mine',done:()=>FO.audio.play('thump')});
+    list.push({key:key(id),id,...place(side,i,id),team,words:tag(id),look:'in '+side+(id===picked?' on':''),go:look(id),over:hover(id),say:name(id)+', beats '+beaten(id),hop:side==='mine',done:()=>FO.audio.play('thump')});
   });
   return list;
 }
 // Each side has its own ground, well clear of everyone still to be picked.
 const tint={mine:'#2f86ff',foe:'#ff4a3a'};
 const spot=(side,p)=>({x:p.x,y:p.y+13,w:44,h:19,tint:tint[side]});
+const ground=(y,words)=>({x:700,y:y+(words/lay.z-46)/2,w:span()-14,h:46+words/lay.z+8,tint:tint.mine,zone:true});
+const under=words=>lay.at.at(-2)+4+(words+11)/lay.z;
 const seats=m=>['mine','foe'].flatMap(side=>{
-  const mine=side==='mine', long=S.tall(), y=long?place(side,0).y-3:446, x=long?700:mine?326:1074;
-  return [{x,y,w:long?step()*7+6:176,h:long?88:334,tint:tint[side],zone:true},
-    {x,y:long?y+(mine?57:-57):y-181,look:'d-name '+side,text:mine?'Your squad':m.captain.name+'’s squad'},
+  const mine=side==='mine', long=S.tall(), x=mine?326:1074, y=long&&lay.at.at(mine?-2:1);
+  return [long?{...ground(y,WORDS.badge),tint:tint[side]}:{x,y:446,w:176,h:334,tint:tint[side],zone:true},
+    {...(long?{x:700,y:mine?under(WORDS.badge):y-52-8/lay.z}:{x,y:265}),look:'d-name '+side,text:mine?'Your squad':m.captain.name+'’s squad'},
     ...Array.from({length:R.SQUAD},(_,i)=>spot(side,place(side,i)))];
 });
-const area=()=>S.tall()?{x0:512,x1:888,y0:140,y1:738}:{x0:222,x1:1240,y0:252,y1:622};
+const area=()=>S.tall()?{x0:700-span()/2,x1:700+span()/2,y0:TOP,y1:TOP+lay.h/lay.z}:{x0:222,x1:1240,y0:252,y1:622};
 // The captain waits at the edge, on phones just out of sight, and fights too.
-const boss=m=>[{key:'captain',id:m.captain.id,...(S.tall()?{x:700,y:-30}:{x:1204,y:446}),team:0,look:'d-boss',words:''}];
+const boss=m=>[{key:'captain',id:m.captain.id,...(S.tall()?{x:700,y:-60}:{x:1204,y:446}),team:0,look:'d-boss',words:''}];
 
 /* ---------- the draft ---------- */
 // Everyone waiting to be picked, those of a kind next to each other.
 function crowd(m) {
-  const n=game.order.length, across=S.tall()?4:5, rows=Math.ceil(n/across), dx=S.tall()?Math.min(128,(span()-8)/4):80, dy=S.tall()?86:98, list=[];
+  const long=S.tall(), n=game.order.length, across=long?4:5, rows=Math.ceil(n/across), dx=long?Math.min(190,(span()-6)/4):80, list=[];
   game.order.forEach((id,i)=>{
     const row=Math.floor(i/across), size=Math.min(across,n-row*across);
-    list.push({id,x:700+(i%across-(size-1)/2)*dx,y:436+(row-(rows-1)/2)*dy+(i%2)*(S.tall()?14:9)});
+    list.push({id,x:700+(i%across-(size-1)/2)*dx,y:long?feet(id,lay.at[2+row]):436+(row-(rows-1)/2)*98+(i%2)*9});
   });
   return list.filter(p=>m.pool.includes(p.id));
 }
@@ -143,21 +165,22 @@ function draft() {
     const o=Object.keys(R.kinds);
     game.on=m.n; game.order=m.pool.concat(m.log.map(x=>x.id)).sort((a,b)=>o.indexOf(R.kind(a))-o.indexOf(R.kind(b))||(a<b?-1:1));
   }
-  const list=sides(m).concat(boss(m));
-  for (const p of crowd(m)) {
-    list.push({key:p.id,...p,team:3,face:-1,words:tag(p.id),go:()=>{ if (picked===p.id && turn) choose(p.id); else look(p.id)(); },over:hover(p.id),
-      look:'free'+(p.id===picked?' on':'')+(p.id===game.eye?' eye':''),say:name(p.id)+', '+one[R.kind(p.id)]+', beats '+kinds[R.prey(p.id)]});
-  }
-  S.stand(list); S.mark(seats(m)); S.look(area()); threads(id);
   const can=picked && m.pool.includes(picked), done=!m.turn;
   const go=done ? button('d-go','To the field',field)
     : button('d-go',!turn?m.captain.name+' is choosing':can?'Take '+name(picked):'Your pick',()=>choose(picked));
   go.disabled=!done && !(turn && can);
   const hint=done ? `Both squads are full. You have your banner, and ${m.captain.name} fights beside their squad.`
     : m.n===1 && !m.mine.length ? 'Take turns until you both have seven. Everyone is good against one kind of fighter, so watch who the captain takes. Whoever you leave fights against you.'
-    : m.log.length?'Tap a fighter to see what they do.':m.captain.name+' brings veterans. Each ★ makes a fighter 12% stronger.';
+    : m.log.length?'Tap a fighter to see what they do.':(m.foe.length?m.captain.name+' brings trained fighters too. ':'')+'Each ★ is a step along a path, and makes a fighter a little stronger.';
   const line=done?'Ready to fight':m.pool.length+' left to pick';
   show(head('Match '+m.n,line,m),foot(id,hint,go));
+  if (S.tall()) phone();
+  const list=sides(m).concat(boss(m));
+  for (const p of crowd(m)) {
+    list.push({key:key(p.id),...p,team:3,face:-1,words:tag(p.id),go:()=>{ if (picked===p.id && turn) choose(p.id); else look(p.id)(); },over:hover(p.id),
+      look:'free'+(p.id===picked?' on':'')+(p.id===game.eye?' eye':''),say:name(p.id)+', '+one[R.kind(p.id)]+', beats '+beaten(p.id)});
+  }
+  S.stand(list); S.mark(seats(m)); S.look(area()); threads(id);
 }
 async function choose(id) {
   const m=game.match;
@@ -197,7 +220,7 @@ async function field() {
   D.match=m; D.foes=R.ranks(m.foe,m.captain); D.title='Match '+m.n+' · Captain '+m.captain.name;
   const crew=R.crew(m.mine);
   // Both squads run to their lines, and the fight opens on that same field.
-  S.stand([...crew.map(p=>({key:p.id,id:p.id,x:p.x,y:p.y,team:1})),...D.foes.map(p=>({key:p.id===m.captain.id?'captain':p.id,id:p.id,x:p.x,y:p.y,team:0}))]);
+  S.stand([...crew.map(p=>({key:key(p.id),id:p.id,x:p.x,y:p.y,team:1})),...D.foes.map(p=>({key:p.id===m.captain.id?'captain':key(p.id),id:p.id,x:p.x,y:p.y,team:0}))]);
   S.mark([]); S.link([]); S.look({x0:500,x1:920,y0:320,y1:600});
   box.classList.add('leaving');
   await wait(1100);
@@ -226,7 +249,7 @@ const after=(o,s)=>{
 };
 D.won=(o,s)=>{
   after(o,s); game.wins++; best=Math.max(best,game.wins); game.stage='keep'; save();
-  setTimeout(()=>{ kept=[]; raise(keep); },900);
+  setTimeout(()=>{ kept=new Map(); raise(keep); },900);
 };
 D.lost=(o,s)=>{
   after(o,s);
@@ -235,29 +258,65 @@ D.lost=(o,s)=>{
 };
 const top=ids=>ids.filter(id=>game.kos?.[id]).sort((a,b)=>game.kos[b]-game.kos[a])[0];
 
-/* ---------- who stays ---------- */
+/* ---------- who stays, and what they become ---------- */
 // The four who stay stand apart enough for their names to fit.
-const seat=i=>S.tall()?{x:700+(i-1.5)*Math.min(120,span()/4.1),y:598}:{x:352+(i%2)*116,y:366+Math.floor(i/2)*126};
-function keep() {
-  const m=game.match, price=id=>R.cost(stars(id)), left=R.BUDGET-sum(kept.map(price)), id=over||picked, squad=m.mine;
-  const dx=S.tall()?Math.min(120,span()/4.1):104, list=[];
-  squad.forEach((x,i)=>{
-    const on=kept.includes(x), row=i<4?0:1, n=row?squad.length-4:4, j=row?i-4:i;
-    const at=on?seat(kept.indexOf(x)):{x:(S.tall()?700:830)+(j-(n-1)/2)*dx,y:(S.tall()?296:385)+row*120+(S.tall()?j%2*18:0)};
-    list.push({key:x,id:x,...at,team:1,hop:on,words:tag(x,on?'':`<em class="cost">Costs ${price(x)}</em>`),look:'free'+(x===picked?' on':'')+(!on&&price(x)>left?' shut':''),over:hover(x),say:name(x)+(on?', staying':', costs '+price(x)),
-      go:()=>{ picked=x; if (on) kept=kept.filter(y=>y!==x); else if (price(x)<=left) { kept.push(x); FO.audio.play('raise'); } keep(); }});
+const seat=(i,id)=>S.tall()?{x:700+(i-1.5)*Math.min(120,span()/4.3),y:feet(id,lay.at.at(-2))}:{x:352+(i%2)*116,y:366+Math.floor(i/2)*126};
+// Phones: everyone in two rows, or in one with the paths below. Your ground is
+// at the bottom of both, so the field keeps its size.
+function phone2(rest,next,later) {
+  const low=[{u:50,px:WORDS.full+4},{u:0,px:17}], one={u:46,px:WORDS.cost};
+  const all=[{u:tallest(rest.slice(0,4)),px:WORDS.all},{u:tallest(rest.slice(4)),px:WORDS.all},...low];
+  const tree=[one,{u:tallest(next),px:WORDS.full+8},{u:tallest(later),px:WORDS.full+6},...low];
+  const z=Math.min(stack(all).z,stack(tree).z,1);
+  return lay=stack(picked?tree:all,z);
+}
+const spare=()=>R.budget(game.wins)-sum([...kept.keys()].map(R.cost));
+// The next two captains, so a path can be chosen with both in mind.
+function ahead() {
+  const row=el('div','d-next');
+  ['Next','Then'].forEach((when,i)=>{
+    const c=R.captain(game.wins+1+i,game.seed), one=el('div',null,`<p>${when}<b>${c.name}</b>${R.kinds[c.style]?`Loves ${icon(c.style)}<span>${kinds[c.style]}</span>`:'Answers<span> you</span>'}</p>`);
+    one.prepend(face(c.id,0)); row.append(one);
   });
-  S.stand(list); S.mark([S.tall()?{x:700,y:612,w:span()-16,h:138,tint:tint.mine,zone:true}:{x:410,y:440,w:270,h:300,tint:tint.mine,zone:true},
-    {...(S.tall()?{x:700,y:694}:{x:410,y:276}),look:'d-name mine',text:'Staying with you'},...Array.from({length:4},(_,i)=>spot('mine',seat(i)))]); S.look(area()); S.link([]);
-  const next=R.captain(game.wins+1), star=top(m.mine);
-  const purse=el('div','d-purse',`<b>${left}</b> of ${R.BUDGET} left`);
-  show(head('You beat '+m.captain.name,'Next is Captain '+next.name+', who '+next.tell[0].toLowerCase()+next.tell.slice(1)+'.',null,purse),
-    foot(id,`Who stays with you? They earn a ★ and fight 12% stronger. The more stars, the more they cost to keep. The rest go back in the pool.${star?` ${text(name(star))} did the most, with ${plural(game.kos[star],'KO')}.`:''}`,
-      button('d-go','Next: Captain '+next.name,()=>{
-        const own={}; for (const x of kept) own[x]=Math.min(3,stars(x)+1);
-        game.stars=own;
-        start(kept,m.mine.filter(x=>!kept.includes(x)));
-      })));
+  return row;
+}
+function keep() {
+  const m=game.match, long=S.tall(), left=spare(), squad=m.mine, staying=[...kept.keys()], rest=squad.filter(x=>!kept.has(x));
+  const next=picked?R.paths(picked):[], full=picked&&!kept.has(picked)&&(R.cost(picked)>left||staying.length>=R.SEATS);
+  const back=()=>{ picked=aim=null; keep(); };
+  const stay=()=>{ if (full || !aim) return; kept.set(picked,aim); FO.audio.play('win'); picked=aim=over=null; keep(); };
+  const star=top(squad), who=over||aim||picked, buttons=[];
+  if (picked) {
+    const have=kept.get(picked), b=button('d-go',have===aim&&aim?'Let them go':full?(staying.length>=R.SEATS?'No room left':'Costs too much'):!aim?'Choose a path':aim===picked?'Keep '+name(aim):'Become '+name(aim),
+      have===aim&&aim?()=>{ kept.delete(picked); back(); }:stay);
+    b.disabled=full||!aim; buttons.push(b,button('d-back','Back',back));
+  } else buttons.push(button('d-go','Next: Captain '+R.captain(game.wins+1,game.seed).name,()=>start([...kept.values()],rest)));
+  show(head('You beat '+m.captain.name,'Who stays, and what do they become?',null,ahead()),
+    foot(who,`Tap whoever should stay, and choose what they become. Each step makes them stronger, and dearer to keep next time. The rest go back in the pool.${star?` ${text(name(star))} did the most, with ${plural(game.kos[star],'KO')}.`:''}`,...buttons));
+  if (long) phone2(rest,next,next.flatMap(x=>R.paths(x)));
+  const room=long?span():600;
+  const mid=long?700:850, list=[], links=[];
+  const go=id=>()=>{ picked=id; aim=kept.get(id)||null; if (!R.paths(id).length) aim=id; FO.audio.play('click'); keep(); };
+  staying.forEach((x,i)=>{ const to=kept.get(x); list.push({key:key(x),id:to,...seat(i,to),team:1,hop:true,words:tag(to),look:'free'+(x===picked?' on':''),go:go(x),over:hover(to),say:name(to)+', staying'}); });
+  // Everyone else stands together, and steps back in a row while you look at one.
+  rest.forEach((x,i)=>{
+    const n=picked?rest.length:i<4?Math.min(4,rest.length):rest.length-4, j=picked||i<4?i:i-4, off=j-(n-1)/2;
+    const at=picked?{x:mid+off*Math.min(long?80:92,room/(n+.3)),y:long?feet(x,lay.at[0]):322}:{x:mid+off*Math.min(120,room/4.3),y:long?feet(x,lay.at[i<4?0:1]):400+(i<4?0:124)};
+    list.push({key:key(x),id:x,...at,team:1,words:tag(x,`<em class="cost"><span>Costs </span>${R.cost(x)}</em>`),look:'free'+(picked?' row':'')+(x===picked?' on':'')+(R.cost(x)>left||staying.length>=R.SEATS?' shut':''),over:hover(x),say:name(x)+', costs '+R.cost(x),go:go(x)});
+  });
+  // The paths, each with where it leads after that.
+  next.forEach((x,i)=>{
+    const at={x:mid+(i-(next.length-1)/2)*Math.min(150,room/next.length)}, later=R.paths(x)[0];
+    list.push({key:'to '+x,id:x,...at,y:long?feet(x,lay.at[1]):446,team:3,words:tag(x),look:'free path'+(x===aim?' on':''),over:hover(x),say:'Become '+name(x)+', beats '+beaten(x),go:()=>{ if (x===aim) stay(); else { aim=x; FO.audio.play('click'); keep(); } }});
+    links.push({from:key(picked),to:'to '+x,look:x===aim?'gold':'path'});
+    if (later) {
+      list.push({key:'to '+later,id:later,...at,y:long?feet(later,lay.at[2]):568,team:3,words:tag(later),look:'free later',over:hover(later),say:'Later '+name(later)+', beats '+beaten(later),go:()=>{ aim=x; keep(); }});
+      links.push({from:'to '+x,to:'to '+later,look:x===aim?'gold':'path'});
+    }
+  });
+  S.stand(list); S.look(area()); S.link(links);
+  S.mark([long?ground(lay.at.at(-2),WORDS.full):{x:410,y:440,w:270,h:300,tint:tint.mine,zone:true},
+    {...(long?{x:700,y:under(WORDS.full)}:{x:410,y:276}),look:'d-name mine',text:`Staying with you · ${left} of ${R.budget(game.wins)} left`},...Array.from({length:R.SEATS},(_,i)=>spot('mine',seat(i)))]);
 }
 
 /* ---------- the end of a season ---------- */
@@ -273,17 +332,18 @@ function turning(m) {
 }
 function lost() {
   const m=game.match, id=over||picked;
-  S.stand(sides(m).concat(boss(m))); S.mark(seats(m).concat([{x:700,y:S.tall()?366:420,look:'d-score'}])); S.look(area());
-  const s=S.layer.querySelector('.d-score'), pairs=(l,o)=>l.reduce((n,a)=>n+o.filter(b=>R.beats(a,b)).length,0);
-  s.innerHTML=`<span><b>${pairs(m.mine,m.foe)}</b>times yours beat theirs</span><span><b>${pairs(m.foe,m.mine)}</b>times theirs beat yours</span><p>${turning(m)}</p>`;
   const them=el('div','d-cap'); them.append(face(m.captain.id,0));
-  threads(id);
   show(head(m.captain.name+' beat you',game.wins?'You won '+plural(game.wins,'match')+' this season. Best: '+best+'.':'Out in the first match.',null,them),
     foot(id,'Tap a fighter to see who they were good against.',button('d-go','New season',season)));
+  if (S.tall()) phone();
+  S.stand(sides(m).concat(boss(m))); S.mark(seats(m).concat([{x:700,y:S.tall()?TOP+lay.h/lay.z/2-52/lay.z:420,look:'d-score'}])); S.look(area());
+  const s=S.layer.querySelector('.d-score'), pairs=(l,o)=>l.reduce((n,a)=>n+o.filter(b=>R.beats(a,b)).length,0);
+  s.innerHTML=`<span><b>${pairs(m.mine,m.foe)}</b>times yours beat theirs</span><span><b>${pairs(m.foe,m.mine)}</b>times theirs beat yours</span><p>${turning(m)}</p>`;
+  threads(id);
 }
 
 load();
 if (!game) season();
-else if (game.stage==='keep') { kept=[]; raise(keep); }
+else if (game.stage==='keep') { kept=new Map(); raise(keep); }
 else { game.on=0; raise(draft); foeTurn(); }
 })(window.FO);

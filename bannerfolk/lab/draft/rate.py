@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 RULES = Path(__file__).with_name('rules.js')
-ROW = re.compile(r"(\w+):\['(\w+)','(\w+)',([\d.]+)\]")
+ROW = re.compile(r"(\w+):\['(\w+)','([\w ]+)',([\d.]+)\]")
 
 step = float(sys.argv[1])
 fights = [json.loads(line) for name in sys.argv[2:] for line in open(name)]
@@ -46,6 +46,6 @@ for word, some in ('Strongest', order[:6]), ('Weakest', order[-6:]):
     print(word + ':', ', '.join(f'{name} {w[at[name]]:+.2f}' for name in some))
 if step:
     def move(m):
-        k = min(2.6, max(.25, strength[m[1]] * math.exp(-step * w[at[m[1]]])))
+        k = min(3, max(.08, strength[m[1]] * math.exp(-step * w[at[m[1]]])))
         return f"{m[1]}:['{m[2]}','{m[3]}',{k:.2f}]"
     RULES.write_text(ROW.sub(move, rules))

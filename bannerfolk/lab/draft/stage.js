@@ -41,12 +41,19 @@ function stand(list) {
       if (still.matches) { a.u.x=p.x; a.u.y=p.y; }
     }
     a.x=p.x; a.y=p.y; a.go=p.go; a.over=p.over; a.face=p.face??(p.team===0?-1:1);
+    if (a.u.def.id!==p.id) become(a,p);
     if (a.u.team!==p.team) a.u.team=a.u.side=p.team;
     a.tag.className='d-tag '+(p.look||'');
     if (a.words!==p.words) { a.words=p.words; a.tag.innerHTML=p.words||''; }
     if (p.say) a.tag.setAttribute('aria-label',p.say);
   }
   w.rebuildGrid();
+}
+// The same fighter in a new form, in a flash of light.
+function become(a,p) {
+  const {x,y}=a.u, u=FO.spawn(p.id,x,y,p.team), r=u.def.r, fx=FO.fx;
+  u.pop=0; w.units=w.units.filter(o=>o!==a.u); a.u=u;
+  fx.pillar(x,y+r*.8,r*2.4,260,'#ffe08a',.6); fx.glow(x,y,r*3.4,'#fff2b8',.9,.5); fx.wave(x,y+r*.8,r*3,'#ffce7e',4,.5); fx.sparks(x,y,'#ffe08a',18,190,.06);
 }
 // Places on the ground and words over it, fixed to the field. A tint is
 // painted under everyone's feet, a look is an element above them.
@@ -79,9 +86,14 @@ FO.fine.shadows=function (c,...rest) {
   return under.call(this,c,...rest);
 };
 const look=(rect,now)=>{ area=rect; aim=null; if (now) cam=null; };
+// The field between the head and the foot. On phones it reaches into the soft
+// edge of both.
+function room() {
+  const soft=tall()?12:0, top=(box.querySelector('.d-head')?.offsetHeight||soft)-soft, low=(box.querySelector('.d-foot')?.offsetHeight||soft)-soft;
+  return {top,h:max(120,v.vh-top-low)};
+}
 function target() {
-  const top=box.querySelector('.d-head')?.offsetHeight||0, low=box.querySelector('.d-foot')?.offsetHeight||0;
-  const h=max(120,v.vh-top-low), z=min(v.vw/(area.x1-area.x0),h/(area.y1-area.y0),2.6);
+  const {top,h}=room(), z=min(v.vw/(area.x1-area.x0),h/(area.y1-area.y0),2.6);
   return {z,x:(area.x0+area.x1)/2-v.vw/2/z,y:(area.y0+area.y1)/2-(top+h/2)/z};
 }
 function frame(dt) {
@@ -123,5 +135,5 @@ function frame(dt) {
     t.el.setAttribute('d',`M${x0+ux*s} ${y0+uy*s}Q${cx} ${cy} ${tx} ${ty}M${tx-q*Math.cos(h-.5)} ${ty-q*Math.sin(h-.5)}L${tx} ${ty}L${tx-q*Math.cos(h+.5)} ${ty-q*Math.sin(h+.5)}`);
   }
 }
-FO.draftStage={layer,open,close,stand,mark,look,link,tall,actors,unit:key=>actors.get(key)?.u,get camera(){return cam;},set onsize(f){onsize=f;}};
+FO.draftStage={layer,open,close,stand,mark,look,link,tall,room,actors,unit:key=>actors.get(key)?.u,get camera(){return cam;},set onsize(f){onsize=f;}};
 })(window.FO);
