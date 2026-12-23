@@ -24,7 +24,7 @@ const icon=k=>`<svg class="k-${k}" viewBox="0 0 16 16" aria-hidden="true"><path 
 const hue={foot:'#f0b27a',armour:'#a9c3dd',fast:'#ffd95e',flyer:'#8ff0dc',shooter:'#a5e07a',caster:'#d3a8ff',giant:'#ff9d8a'};
 const kinds={foot:'foot soldiers',armour:'armour',fast:'fast fighters',flyer:'flyers',shooter:'shooters',caster:'casters',giant:'giants'};
 const one={foot:'Foot soldier',armour:'Armour',fast:'Fast',flyer:'Flyer',shooter:'Shooter',caster:'Caster',giant:'Giant'};
-// The five signs. A full disc leaves the sign on a foe, an empty ring strikes it.
+// The five signs. A round disc adds the mark, a bright burst sets it off.
 const glyphs={
   fire:'M9 0c1 4 5 5 5 10a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 2 2 3 3 1-2 2-4 2-7z',
   cold:'M7 0h2v4.200l2-2 1.400 1.400L9.200 7H16v2H9.200l3.200 3.400-1.400 1.400-2-2V16H7v-4.200l-2 2-1.400-1.400L6.800 9H0V7h6.800L3.600 3.600 5 2.200l2 2z',
@@ -35,7 +35,9 @@ const glyphs={
 const glyph=s=>`<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="${glyphs[s]}"/></svg>`;
 const word=s=>G.signs[s].word, banner=()=>FO.banners.get(G.signs[game.sign].banner);
 const does=(t,twice)=>`${t[0]==='+'?'adds':'sets off'} ${word(t.slice(1))} marks${twice?' ×2':''}`, todo=t=>does(t).replace(/^adds/,'add').replace(/^sets/,'set'), big=s=>s[0].toUpperCase()+s.slice(1);
-const coin=(t,n=1,cls='')=>`<i class="j-t ${t[0]==='+'?'leave':'strike'} s-${t.slice(1)}${n>1?' two':''}${useless(t)?' no':''} ${cls}">${glyph(t.slice(1))}</i>`;
+const BANG='M12 0.6L14.8 5.16L20.1 3.94L18.8 9.17L23.4 12L18.8 14.8L20.1 20.1L14.8 18.8L12 23.4L9.17 18.8L3.94 20.1L5.16 14.8L0.6 12L5.16 9.17L3.94 3.94L9.17 5.16z';
+const bang=s=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path class="bang" d="${BANG}"/><path class="sign" transform="translate(6 6) scale(.75)" fill-rule="evenodd" d="${glyphs[s]}"/></svg>`;
+const coin=(t,n=1,cls='')=>`<i class="j-t ${t[0]==='+'?'leave':'strike'} s-${t.slice(1)}${n>1?' two':''}${useless(t)?' no':''} ${cls}">${t[0]==='+'?glyph(t.slice(1)):bang(t.slice(1))}</i>`;
 // What the final boss brings this time: in full for a first run, and in a few
 // words once there is more of it.
 const tricks={rise:['It gets up once unless a mark kills it','Gets up once'],rage:['It hits harder over time','Hits harder over time'],hunt:['It goes for your hero','Goes for your hero'],barbs:['It hurts whoever hits it up close','Hurts melee']};
@@ -110,7 +112,7 @@ FO.fine.shadows=function (c,...rest) {
   }
   if (!D.frame) for (const u of w.units) if (u.signs && u.alive) {
     const l=Object.keys(u.signs).filter(s=>G.bears(u,s) && w.units.some(o=>o.alive && o.side!==u.side && o.strikes?.some(x=>x[0]===s))), y=u.y-u.def.r*2.500-(u.z||0)-11;
-    l.forEach((s,i)=>{ const x=u.x+(i-(l.length-1)/2)*13; c.save(); c.translate(x,y); c.fillStyle='#0a1220d0'; c.beginPath(); c.arc(0,0,7,0,7); c.fill(); c.scale(.62,.62); c.translate(-8,-8); c.fillStyle=G.signs[s].color; c.fill(paths[s],'evenodd'); c.restore(); });
+    l.forEach((s,i)=>{ const x=u.x+(i-(l.length-1)/2)*13; c.save(); c.translate(x,y); c.fillStyle=G.signs[s].color; c.strokeStyle='#0a1220'; c.lineWidth=1.5; c.beginPath(); c.arc(0,0,7,0,7); c.fill(); c.stroke(); c.scale(.62,.62); c.translate(-8,-8); c.fillStyle='#0a1220'; c.fill(paths[s],'evenodd'); c.restore(); });
   }
   return under.call(this,c,...rest);
 };
@@ -142,6 +144,8 @@ function head(title,line,m,extra) {
   return h;
 }
 const names=l=>l.length>3?l.slice(0,2).map(called).join(', ')+' and '+(l.length-2)+' more':and(l.map(called));
+// Two forms are spelled out. More than that would not fit, so they get their signs.
+const becomes=id=>{ const l=R.next(id); return l.length>2?next(id).join(' '):l.map(x=>`<span>${text(name(x))}</span> (${does(G.lesson[x]).replace(/ (?=\S+ marks)/,' '+coin(G.lesson[x]))})`).join(' or ')+'.'; };
 const next=id=>R.next(id).map(x=>`<span>${text(name(x))} ${coin(G.lesson[x])}</span>`);
 const future=id=>{ const l=next(id); return l.length?`<p class="d-grow">Can become ${l.join(' ')}</p>`:''; };
 // What they do for the band, and who does the other half.
@@ -168,7 +172,7 @@ function foot(id,hint,...buttons) {
       (do_?`<p class="j-does">${do_}</p>`:'')+
       (good.length||bad.length?`<p class="d-now">${good.length?`<span class="up">Beats ${text(names(good))}.</span> `:''}${bad.length?`<span class="down">${text(names(bad))} beat${bad.length>1?'':'s'} them.</span>`:''}</p>`:camping&&tired(id)?'':`<p class="j-say">${text(say(id))}</p>`)+(grow?future(id):'')));
   } else f.append(el('div','d-say hint',`<p>${hint}</p>`));
-  const b=el('div','d-acts'); b.append(...buttons); f.append(b);
+  f.append(acts(...buttons));
   return f;
 }
 function show(h,f) { box.querySelector('.d-head')?.remove(); box.querySelector('.d-foot')?.remove(); if (h) box.append(h); if (!f) return; box.append(f);
@@ -279,16 +283,38 @@ function home(first) {
     panel.append(el('div','j-title','<h1>Choose a hero</h1><p>Your hero fights every battle. “Beats” means double damage.</p>'));
     three.forEach((h,i)=>card(i,face(h.id,1),`<b>${h.name}</b><span>${text(name(h.id))}</span><p>Beats ${R.prey(h.id).map(k=>icon(k)+kinds[k]).join(' ')}</p>`));
     const h=three[picked];
-    note=h?`${text(say(h.id))} Can become ${next(h.id).join(' ')}${dull(h.id)?`<br><span class="j-dull">Barely hurts the final boss</span>`:''}`:'';
+    note=h?`${text(say(h.id))}<br>Can become ${becomes(h.id)}${dull(h.id)?`<br><span class="j-dull">Barely hurts the final boss</span>`:''}`:'';
     go_=button('d-go',h?'Start as '+h.name:'Choose your hero',()=>{ J.choose(game,h); FO.audio.play('raise'); leaveRoad(()=>go(road,'road')); });
   }
-  go_.disabled=picked==null; panel.append(row,el('p','j-note home',note),go_);
+  go_.disabled=picked==null; panel.append(row,el('p','j-note home',note),acts(go_));
   if (first) Road.open(box,{land:3,crew:J.heroes(game.seed).map(h=>h.id),boss:J.vale.id,near:2.5},panel); else put(panel);
 }
 // Change the panel without starting the picture again.
 const put=panel=>{ const old=box.querySelector('.j-panel'), same=old.offsetHeight; old.replaceWith(panel); if (panel.offsetHeight!==same) { panel.style.minHeight=same+'px'; } };
 const swap=screen=>screen(false);
 function leaveRoad(next) { const c=Road.fade(); D.frame=null; next(); if (c) { box.append(c); c.onanimationend=()=>c.remove(); } }
+
+/* ---------- how to play ---------- */
+// One page, open from any screen, with the same signs the game uses.
+const acts=(...buttons)=>{ const b=el('div','d-acts'), q=button('d-back j-help','?',guide); q.setAttribute('aria-label','How to play'); b.append(q,...buttons); return b; };
+function guide() {
+  const all=el('div','j-guide'), page=el('div','j-page'), was=document.activeElement, s=game.sign||'fire', row=(pic,words)=>`<li><span>${pic}</span><p>${words}</p></li>`;
+  const plain=t=>coin(t).replace(' no','');
+  const shut=()=>{ all.remove(); removeEventListener('keydown',keys,true); was?.isConnected&&was.focus(); }, keys=e=>{ if (e.key==='Escape') { e.stopPropagation(); shut(); } };
+  page.setAttribute('role','dialog'); page.setAttribute('aria-modal','true'); page.setAttribute('aria-label','How to play');
+  page.innerHTML=`<h2>How to play</h2><ul>`+
+    row('<b class="crown">♛</b>',`<b>Fight ${J.LAST-1} battles, then Vale.</b> You can lose the first ${J.LAST-1}, but whoever beats you will fight beside him.`)+
+    row(`<span class="d-vs">${icon('fast')}<u></u>${icon('caster')}</span>`,'<b>Each fighter beats one kind.</b> This one is fast, and does double damage to casters.')+
+    row(plain('+'+s),`<b>Adds a ${word(s)} mark</b> to enemies they hit.`)+
+    row(plain('!'+s),`<b>Sets off a ${word(s)} mark</b> that a teammate added. Big damage.`)+
+    row(`<span class="j-m s-${s}">${glyph(s)}<b>×12</b><i class="l"></i><i class="k"></i></span>`,'<b>Your team’s marks.</b> Dots add, diamonds set off. ×12 went off so far: more means bigger damage. Your most used mark keeps its number.')+
+    row(plain('+'+s).replace('leave','leave no'),'<b>Crossed out:</b> no use against Vale.')+
+    row(plain('!'+s).replace('strike','strike dim'),'<b>Faded:</b> no teammate to combine with yet.')+
+    row('<i class="d-star">★</i>','<b>After a battle,</b> keep some fighters and evolve one or two. Each star teaches one mark.')+
+    `</ul><p class="j-kinds">${Object.keys(kinds).map(k=>`<span>${icon(k)}${one[k]}</span>`).join('')}</p>`;
+  const ok=button('d-go','Close',shut); page.append(ok); all.append(page); all.onclick=e=>{ if (e.target===all) shut(); };
+  addEventListener('keydown',keys,true); box.append(all); FO.audio.unlock(); FO.audio.play('click'); ok.focus({preventScroll:true});
+}
 
 /* ---------- the road ---------- */
 // Every place so far, won or lost, and what is still ahead.
@@ -326,7 +352,7 @@ function road(first) {
   const walk=button('d-go',last?'Face Vale':p?'Go to '+p.name.replace(/^The /,'the '):'Which way?',()=>{
     game.match=J.open({...ways[picked],log:[]}); FO.audio.play('march'); leaveRoad(()=>field(draft,'draft'));
   });
-  walk.disabled=!p; panel.append(row,walk);
+  walk.disabled=!p; panel.append(row,acts(walk));
   if (first) {
     Road.open(box,{land:J.places.find(p=>p.at===game.n).land,crew:[game.hero.id,...game.band],boss:J.vale.id,near:[2.3,2.6,2.9,3.2,3.5,3.8][game.n-1],host:game.raised.map(x=>x.id)},panel);
     box.append(t);
@@ -565,7 +591,7 @@ function end(first) {
   const m=game.match, H=game.hero, won=game.won, panel=el('div','j-panel end'), t=el('div','j-title',`<h1>${won?'You beat Vale':'Vale won'}</h1>${won?'<p>Next run, he gets one more advantage.</p>':''}`);
   scenery=null; t.prepend(trail({...game,n:0}));
   const list=el('ul','j-why',reasons().map(x=>`<li>${text(x)}</li>`).join(''));
-  panel.append(t,list,button('d-go','Play again',()=>{ leaveRoad(start); }));
+  panel.append(t,list,acts(button('d-go','Play again',()=>{ leaveRoad(start); })));
   if (first) {
     Road.open(box,won?{land:3,crew:m.mine,boss:null}:{land:5,crew:[],boss:J.vale.id,near:3.4,host:[...m.foe.slice(0,4),H.id]},panel);
     FO.audio.play(won?'win':'lose');
