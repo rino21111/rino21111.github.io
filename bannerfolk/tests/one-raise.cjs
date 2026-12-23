@@ -1,6 +1,5 @@
 // node tests/one-raise.cjs (needs Playwright). The one raise a fight on phone and
-// desktop, and the worker that forecasts the next field. Served over http, because a
-// page opened from disk may not start a worker.
+// desktop.
 'use strict';
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
@@ -65,26 +64,14 @@ const button=page=>page.evaluate(()=>{const r=mbCall.getBoundingClientRect(),h=m
         if(b.state!=='won')assert.match(b.text,/Raised|Leader down/);
         await page.evaluate(()=>mbCall.click());assert.equal((await button(page)).uses,1,'one is all');
       }
-      // Meanwhile the next field has been tried out, and the word is on the scout line.
-      await page.waitForFunction(()=>FO.marchForecast.margins.length===3,null,{timeout:20000});
-      await page.evaluate(()=>{for(const u of FO.world.units)if(u.team===0&&u.alive)FO.kill(u,null);for(let i=0;i<200&&FO.march.phase==='fight';i++)FO.march.frame(1/30);});
-      const said=()=>page.evaluate(()=>{const e=document.querySelector('#marchIntel .march-forecast'),r=e?.getBoundingClientRect();return {phase:FO.march.phase,field:FO.march.state.field,forecast:FO.march.state.forecast,
-        word:e?.textContent,fits:!!r&&r.width>0&&r.x>=0&&r.right<=innerWidth&&marchIntel.scrollWidth<=marchIntel.clientWidth+1,odds:document.querySelectorAll('#marchCards .medal em').length};});
-      let word;
-      for(let i=0;i<400;i++){word=await said();if(word.phase==='choice')break;await page.evaluate(()=>FO.march.phase==='passage'?marchSkip.click():FO.march.frame(1/30));await page.waitForTimeout(5);}
-      assert.equal(word.phase,'choice');assert.equal(word.field,2);assert.equal(word.forecast.field,2);
-      assert.match(word.word,/^(Likely win|Close fight|Dangerous field)$/);assert.ok(word.fits,JSON.stringify(word));assert.equal(word.odds,0,'said once, not on every card');
-      await page.reload();await page.evaluate(()=>FO.march.frame(1/30));
-      const again=await said();assert.equal(again.word,word.word,'the same word after a reload');assert.deepEqual(again.forecast,word.forecast);
-      await ready(page);assert.equal((await said()).word,word.word);
       assert.deepEqual(page.errors,[]);
-      console.log(phone?'phone':'desktop','passed, field 2:',word.word);
+      console.log(phone?'phone':'desktop','passed');
       await page.close();
     }
     // Without them, the game before.
-    const old=await open(browser,false,'&oneRaise=off&forecast=off');
+    const old=await open(browser,false,'&oneRaise=off');
     await ready(old);await old.evaluate(()=>{marchFight.click();for(let i=0;i<4;i++)FO.march.frame(1/30);});
-    assert.equal(await old.evaluate(()=>!!FO.marchForecast||FO.banners.single(FO.world.units.find(u=>u.banner))),false);
+    assert.equal(await old.evaluate(()=>FO.banners.single(FO.world.units.find(u=>u.banner))),false);
     assert.deepEqual(old.errors,[]);
     console.log('One raise passed');
   }finally{await browser.close();server.close();}

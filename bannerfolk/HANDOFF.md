@@ -18,15 +18,13 @@ Ryan's decision: the game is just **Bannerfolk**. "The March" is not a name anyo
 - A sandbox battle pauses while you are in the menu. Starting or continuing a game puts it back to how it was set up.
 - `node tests/home.js` checks what each address opens and that the old name stays off the screen. The Playwright tests (`tests/*.cjs`) had `home=off` (and `answers=off` where they test the older rules) added to their addresses, but **have not been run**: Playwright is not installed here.
 
-## One raise a fight, and a word on the field ahead (23 December)
+## One raise a fight (23 December)
 
-Ryan: the banner is "basically activate as soon as you can", and "easy win + sudden wipeout is an issue". [What was tried and measured](lab/reports/banner.md).
+Ryan: the banner is "basically activate as soon as you can". [What was tried and measured](lab/reports/banner.md).
 
 - **The company's banner has one raise a fight**, and it also saves every fighter in reach at half health or less (`save` in `js/standards.js`). Raise it early for the call or hold it for the wounded. The button counts who it would save and never says when: that is the player's to judge. If the leader falls first, it raises itself. Sandbox bearers keep the ten-second banner. `?oneRaise=off`.
-- **The scout line says Likely win, Close fight or Dangerous field** before the cards (`js/march-forecast.js`). The company fights the next field three times out of sight, in a worker (`js/march-forecast-worker.js`), while the fight before is going on. It is one word for the whole hand, and the odds that sat on each medal card are gone. `?forecast=off`.
-- The worker loads the game's rules by the list in `march-forecast.js`. **A new rules file has to be added there too**; `tests/march-forecast.js` fails if the lab loads one the worker does not. It needs `http`, so there is no word on a page opened from disk.
-- Resizing the enemy by the same trial was tried and dropped: it made the game easier and did not stop the wipeouts.
-- `node tests/one-raise.js`, `node tests/march-forecast.js`, `node tests/one-raise.cjs`.
+- **"Easy win + sudden wipeout" is still open.** Resizing the enemy by a hidden trial fight made the game easier and did not help. A warning before the cards was accurate, and Ryan called it pointless: "when the game is hard, we give them the answer". The next try should give the player a choice, not a hint.
+- `node tests/one-raise.js`, `node tests/one-raise.cjs`.
 
 ## Raising the banner lands like a blow (22 December)
 

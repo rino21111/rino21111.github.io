@@ -9,7 +9,7 @@ const root = $('march'), blue = 1, red = 0;
 const lead = FO.marchLeader, impact = FO.marchImpact, banners = FO.marchBanners;
 const regroup = FO.marchRegroup, assists=FO.marchAssists, cues=FO.openingCues;
 const roads = FO.flags.marchRoads, company = FO.marchCompany, strategy = FO.marchStrategy;
-const closer = FO.marchCloser, forecast = FO.marchForecast;
+const closer = FO.marchCloser;
 const battlefield = roads ? FO.marchFields.route : FO.marchFields.make;
 const {min,max,round,hypot} = Math;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -65,7 +65,6 @@ function load() {
         if (!a.picking && a.field>1 && !a.banner) return;
         if (a.bannerUpgrade!=null && ![0,1].includes(a.bannerUpgrade)) return;
         regroup?.restore(a);
-        if (!FO.marchForecast?.valid(a.forecast)) delete a.forecast;
       }
       for (const p of a.crew) if (!answers?.validMedals(p.medals)) delete p.medals;
       if (guide && !guide.validSnapshot(a.discovery)) return;
@@ -220,16 +219,7 @@ function prepare(crew=s.crew) {
 }
 // The field as it stands: a second try meets fewer of them.
 const muster = land=>closer?closer.muster(s,land):land;
-// Try out the field after this one while there is time (js/march-forecast.js).
-function lookAhead(plan) {
-  if (guide && forecast) forecast.ask(plan,battlefield(plan.field,plan.seed,plan.discovery));
-}
-// What the trials said of this field is written down once, before its cards.
-function settle() {
-  if (guide && s.draft && s.field>1 && forecast?.settle(s)) save(s);
-}
 function deploy() {
-  settle();
   const whole = battlefield(s.field,s.seed,s.discovery);
   field = muster(whole);
   manual = false; acc = 0; passage = changed = outcome = null;
@@ -406,7 +396,6 @@ function fight() {
   if (guide) {
     guide.begin(s,field);
     save(s);
-    lookAhead({...s,field:s.field+1,discovery:guide.snapshot(guide.read(),s.discovery,s.field+1)});
   }
   w.dusk = 180; // Use the engine's stalemate cutoff for endlessly healing formations.
   for (const u of w.units) {
@@ -474,13 +463,11 @@ FO.on('end',r=>{
   }
   if (!s.leader && !banners) s.captain=null;
   save(s);
-  lookAhead(s);
   manual = false;
   mode('won');
 });
 function advance() {
   const fromScene = field.scene, fromCamera = {...v.cam};
-  settle();
   field = battlefield(s.field,s.seed,s.discovery);
   prepare();
   const actors = outcome.crew.map(p=>{
@@ -854,7 +841,7 @@ function answerLine(row,land) {
   } else if (phase==='ready') {
     const bet=answers.pending(s,land);
     row.classList.add(bet?'dare':'open');
-    row.append(bet?'★ '+(forecast?'For a medal':bet.risk):'Not countered');
+    row.append(bet?'★ '+bet.risk:'Not countered');
   } else {
     // The mark has outgrown a veteran: say who to train.
     const old=answers.lapsed(s.crew,land,s.field);
@@ -864,16 +851,6 @@ function answerLine(row,land) {
     row.append(img,'Train again');
     row.title=name(old.id)+' needs another promotion to counter '+t.label+' from here on.';
   }
-}
-// How the company did against this field out of sight, once for the whole hand.
-function forecastWord() {
-  const level=forecast?.level(s);
-  if (level===undefined) return '';
-  const word=document.createElement('em');
-  word.className='march-forecast risk-'+level;
-  word.textContent=forecast.words[level];
-  word.title='How your company did against this enemy in three practice fights, before it takes a card.';
-  return word;
 }
 // How long an answer lasts, for a chip.
 const lasts=n=>n===Infinity?'For good':n>=s.field?'Through field '+n:'This fight';
@@ -910,22 +887,15 @@ function medals(n) {
 function medalBadge(o) {
   const bet=answers.dare(s,pool,o,field);
   if (!bet) return;
-  const note=document.createElement('div'),star=document.createElement('b');
-  note.className='march-answer medal';
+  const note=document.createElement('div'),star=document.createElement('b'),odds=document.createElement('em');
+  note.className='march-answer medal risk-'+bet.level;
   star.textContent='★ Win: +'+bet.gain+'%';
+  odds.textContent=bet.risk;
   const gains='HP & '+(/healing/.test(numbers(o))?'healing':'damage');
   const what=document.createElement('span');
   what.textContent=gains;
-  note.append(star,what);
-  note.title='Win this fight and '+name(o.id)+' keeps +'+bet.gain+'% '+gains+'.';
-  // The forecast is said once, on the scout line. Without it, each card has its odds.
-  if (!forecast) {
-    const odds=document.createElement('em');
-    odds.textContent=bet.risk;
-    note.classList.add('risk-'+bet.level);
-    note.append(odds);
-    note.title+=' '+bet.risk+': how your company compares with this enemy.';
-  }
+  note.append(star,what,odds);
+  note.title='Win this fight and '+name(o.id)+' keeps +'+bet.gain+'% '+gains+'. '+bet.risk+': how your company compares with this enemy.';
   return note;
 }
 const calls=answers && Object.fromEntries(Object.values(answers.calls).map(a=>[a.id,a.target]));
@@ -1659,7 +1629,7 @@ function interfaceForPhase() {
     intel.replaceChildren();
     if (planning()) {
       const row=document.createElement('span');
-      if (answers && s.field>1 && (phase==='choice'||phase==='ready')) {answerLine(row,land);row.append(forecastWord());}
+      if (answers && s.field>1 && (phase==='choice'||phase==='ready')) answerLine(row,land);
       else row.textContent=threatLine(land);
       intel.append(row);
     }
@@ -1917,8 +1887,7 @@ function frame(dt) {
     counts();
   } else if (phase==='won') {
     w.time+=dt; FO.updateFx(dt); frameAction(dt);
-    // A slow machine gets a moment longer to finish its first trial.
-    if (elapsed>=.68 && (elapsed>1.8 || !forecast?.waiting())) advance();
+    if (elapsed>=.68) advance();
   } else if (phase==='routed' && elapsed<3) {
     FO.updateFx(dt);
   } else if (planning()) w.time += dt;

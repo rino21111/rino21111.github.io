@@ -1,6 +1,6 @@
-# One raise a fight, and a word on the field ahead
+# One raise a fight
 
-23 December. Two changes to the rules here; `?oneRaise=off` and `?forecast=off` play without them. Ryan agreed with both problems: the banner was "basically activate as soon as you can", and an easy win was often followed by a sudden wipeout. Bots on Auto throughout. No person has played it yet.
+23 December. A change to the rules here; `?oneRaise=off` plays without it. It fixes the first of two problems, and the second is still open. Ryan agreed with both problems: the banner was "basically activate as soon as you can", and an easy win was often followed by a sudden wipeout. Bots on Auto throughout. No person has played it yet.
 
 ## The banner: when to raise it did not matter
 
@@ -27,59 +27,34 @@ Which of the last two is better changes from fight to fight, by far more than th
 
 Raising once with no saving was tried first. Timing still did not matter.
 
-## Sudden wipeouts: evening out the enemy did not work
-
-Who meets whom decides a field, and prices do not show it ([closer.md](closer.md)). So the company now fights each new field three times out of sight, in a worker, while the player is still in the fight before.
-
-First that trial **resized** the enemy: a few more after a walk, a few fewer after a rout. Over 28 starts, losses right after an easy win stayed where they were (13% against 11% without), walkovers were as common, and far more games cleared field 20 (86 to 89% against 61%). One fighter more or less tips a whole battle. It is not in the game.
-
-## What the trial is good for: a warning
-
-`js/march-forecast.js`. The scout line says one word about the field before the cards: **Likely win**, **Close fight** or **Dangerous field**. It never sees the cards, so it says how worried to be and not what to pick. It replaces the odds by points that sat on each medal card.
-
-60 starts, first 20 fields, 955 first tries:
-
-| | Fields | Won | Losses right after an easy win |
-|---|---:|---:|---:|
-| Likely win | 320 | 92% | 4 of 143 |
-| Close fight | 328 | 77% | 9 of 104 |
-| Dangerous field | 307 | 51% | 26 of 76 |
-
-So 35 of the 39 losses that followed an easy win came with a warning, and 26 with the strongest one. (An easy win leaves 85% or more of the company standing.) The cut-off for Dangerous was moved from -0.1 to -0.4 on these same games.
-
-Then 28 starts not used for any of this, 160 hands from the first 20 fields, every card on four sets of dice. It holds up, and it says when skipping the counter for a medal is a fair bet:
-
-| | Any card wins | The counter wins | Skipping it wins |
-|---|---:|---:|---:|
-| Likely win | 94% | 97% | 90% |
-| Close fight | 58% | 84% | 46% |
-| Dangerous field | 31% | 65% | 14% |
-
-The last two columns are the 105 hands with a counter and another card. Given one skipped counter that won and one that lost, the forecast tells which was which 87% of the time, and the old odds by points 74%.
-
 ## Whole games
 
-The same 60 starts, first 20 fields. The bot answers the mark unless the word is Likely win.
+60 starts, first 20 fields:
 
-| | Before | Now | Change [95%, by start] |
+| | Before | One raise | Change [95%, by start] |
 |---|---:|---:|---:|
-| Mean fields | 16.2 | 16.4 | +0.2 [-1.1, +1.5] |
-| Clear 5 / 10 / 20 | 93 / 87 / 52% | 98 / 88 / 47% | |
-| First tries won | 73% | 74% | +1 [-4, +6] |
-| Easy wins | 21% | 28% | +7 [+3, +12] |
-| Next field lost after an easy win | 20% | 12% | -8 [-16, -1] |
+| Mean fields | 16.2 | 17.3 | +1.1 [-0.3, +2.4] |
+| Clear 5 / 10 / 20 | 93 / 87 / 52% | 100 / 93 / 57% | |
+| First tries won | 73% | 74% | +1 [-3, +5] |
+| Easy wins (85% or more standing) | 21% | 25% | +4 [0, +8] |
+| Next field lost after an easy win | 20% | 16% | -4 [-11, +3] |
 
-## What is still open
+So it does nothing clear for the sudden wipeouts.
 
-- **The swing is still there.** There are more easy wins than before, not fewer, and about one such loss in every 25 fields (it was one in 20). What changed is that it is no longer a surprise.
-- The word does not make a bot go farther. Whether it makes a person's choice better needs a person.
-- `file://` pages may not start a worker, so there is no word there. The site is fine.
+## Sudden wipeouts: two things tried and dropped
+
+Who meets whom decides a field, and prices do not show it ([closer.md](closer.md)). Three trial fights by the company as it stands, out of sight and before the cards, do show it. Two uses of that were built and are not in the game:
+
+- **Evening out the enemy**: a few more after a walk, a few fewer after a rout. Over 28 starts, losses right after an easy win stayed where they were (13% against 11% without), walkovers were as common, and far more games cleared field 20 (86 to 89% against 61%). One fighter more or less tips a whole battle.
+- **Saying so on the scout line**: Likely win, Close fight or Dangerous field. It was accurate. On 160 fresh hands any card won 94, 58 and 31%, and in 60 games 35 of 39 losses after an easy win came with a warning. Ryan: it is "simply saying 'when the game is hard, we give them the answer'". The numbers agree: on a dangerous field the counter won 65% and skipping it 14%, on a likely win 97 and 90%, so the word settles the choice instead of making one. It is in the history of pull request 9 (commit f6cd6b4) if the lab wants the trial again.
+
+What is missing is not information. The player never chose the bad matchup.
 
 ## Reproduce
 
 ```sh
-node tests/one-raise.js; node tests/march-forecast.js
+node tests/one-raise.js
 node tests/one-raise.cjs            # needs Playwright
-# ONERAISE=off and FORECAST=off are the game before
-node lab/picks-study.js 128000 28 judge on 20 thin=3 dice=4
+# ONERAISE=off is the game before, in any of the lab's bots
+ONERAISE=off node lab/picks-study.js 128000 1 judge on 20 noreplay
 ```

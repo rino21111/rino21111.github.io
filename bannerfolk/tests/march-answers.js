@@ -4,8 +4,6 @@ const assert=require('node:assert/strict');
 const {engine,battle}=require('../lab/discovery');
 let n=0;const ok=(v,t)=>{assert(v,t);n++;};
 const copy=a=>JSON.parse(JSON.stringify(a));
-// The odds by points, on each card. tests/march-forecast.js has the word that replaced them.
-process.env.FORECAST='off';
 const plain=engine('tradeoffs').F,{F}=engine('answers');
 // This rule's own sizes: tests/march-closer.js covers what is added on top.
 process.env.CLOSER='off';const alone=engine('answers').F;delete process.env.CLOSER;
