@@ -468,12 +468,14 @@ async function battle() {
   })(t0);
 }
 FO.on('death',(u,killer)=>{ if (!D.frame && killer?.def) falls.push({id:u.def.id,team:u.team,by:killer.def.id,side:killer.team}); });
+// Three minutes, or a while with nobody hurt, and the game calls it off.
+const LATE='Nobody could finish the battle, which counts as a loss.';
 function over_(won,s) {
   const m=game.match, seen=new Set(); m.hero=game.hero;
   score.hidden=true; game.manual=!!s.leader; game.kos={}; game.bursts=Object.fromEntries(Object.entries(G.tally.mine).map(([k,x])=>[k,x.n]));
   // Only those who were called count, once each, not whatever rose in the fight.
   for (const f of falls) if (f.side!==f.team && (R.table[f.id]||f.team===0) && !seen.has(f.team+f.id)) { seen.add(f.team+f.id); const by=(f.side?'':'their ')+f.by; game.kos[by]=(game.kos[by]||0)+1; }
-  game.won=won; game.was=game.hero.hp; game.taken=J.after(game,m,won,game.kos,game.bursts); game.told=0; game.learned=null;
+  game.won=won; game.late=!won&&w.result?.kind==='stalemate'; game.was=game.hero.hp; game.taken=J.after(game,m,won,game.kos,game.bursts); game.told=0; game.learned=null;
   const stage=m.last && (!won || m.n===J.LAST)?'end':'after'; game.stage=stage; save(); if (won && stage==='end') wins(game.wins+1);
   setTimeout(()=>stage==='end'?go(end):field(after),won?900:1300);
 }
@@ -491,6 +493,7 @@ function after(first) {
   const learnt=t?`${coin(t)}<b>${todo(t)}</b>`:'', health=h.hp!==game.was?` Health ${game.was} <b>→ ${h.hp}</b>`:'';
   const lines=[
     ...(boss?[`<p class="j-beat">Chapter ${J.chapter(m.n)} is won. ${big(the(l.name))}’s army is gone.</p>`]:[]),
+    ...(!won&&m.type!=='shrine'&&game.late?[`<p class="j-beat">${LATE}</p>`]:[]),
     ...(new_?[`<p class="j-beat">${won?`The <b>${text(name(new_))}</b> joins you.`:`The ${text(name(new_))} doesn’t join you.`}</p>`]:[]),
     ...(m.type==='shrine'?[`<p class="j-beat">${lead()} learned to ${learnt}.</p>`]:[]),
     ...(offers.length===1?[`<p class="j-beat">${lead()} learned to ${learnt}.${health}</p>`]:[]),
@@ -604,7 +607,7 @@ function camp(first) {
   staying.forEach((x,i)=>{ const to=kept.get(x); list.push({key:key(x),id:to,...seat(1+i,to),team:1,hop:true,words:tag(to,'',band),look:'free in'+(x===picked?' on':''),go:goTo(x),over:hover(to),say:name(to)+', staying'}); });
   rest.forEach((x,i)=>{
     const n=picked?rest.length:i<4?Math.min(4,rest.length):rest.length-4, j=picked||i<4?i:i-4, off=j-(n-1)/2;
-    const at=picked?{x:mid+off*Math.min(long?80:92,width/(n+.3)),y:feet(x,lay.at[0])}:{x:mid+off*Math.min(120,width/4.3),y:long?feet(x,lay.at[i<4?0:1]):400+(i<4?0:124)};
+    const at=picked?{x:mid+off*Math.min(long?80:92,width/(n+.3)),y:feet(x,lay.at[0])+(!long&&n>6&&i%2?24:0)}:{x:mid+off*Math.min(120,width/4.3),y:long?feet(x,lay.at[i<4?0:1]):400+(i<4?0:124)};
     list.push({key:key(x),id:x,...at,team:1,words:picked&&isHero(x)?'':tag(x,'',band),look:'free'+(picked?' row':'')+(x===picked?' on':'')+(!isHero(x)&&seats<1?' shut':''),over:hover(x),say:called(x),go:goTo(x)});
   });
   ways.forEach((x,i)=>{
@@ -628,6 +631,7 @@ function reasons() {
     if (k[H.id]) out.push(`${lead()} beat ${k[H.id]}.`);
     if (best && !isHero(best)) out.push(`The ${name(best)} beat ${k[best]}, the most of anyone.`);
   } else {
+    if (game.late) out.push(LATE);
     if (by) out.push(`${by===m.captain.id?m.captain.name:m.aides.find(a=>a.id===by)?.name||'The '+name(by)} beat ${k['their '+by]} of yours${m.from[by]?`. You left them at ${m.from[by].replace(/^The /,'the ')}`:''}.`);
     if (m.aides.length) out.push(`${and(m.aides.map(a=>a.name))} fought beside ${L}, because you lost to them.`);
     const idle=m.mine.filter(x=>!split(known(x)).some(([t])=>partners(x,t,m.mine).length));
