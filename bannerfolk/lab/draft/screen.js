@@ -3,7 +3,7 @@
 // game's own (js/march.js).
 (function (FO) {
 'use strict';
-const R=FO.draftRules, S=FO.draftStage, w=FO.world, v=FO.view, box=document.getElementById('draft'), D=FO.draft, KEY='bannerfolk.draft.4';
+const R=FO.draftRules, S=FO.draftStage, w=FO.world, v=FO.view, box=document.getElementById('draft'), D=FO.draft, KEY='bannerfolk.draft.5';
 const wait=ms=>new Promise(r=>setTimeout(r,ms*(D.pace??1)));
 const name=id=>FO.units[id].name, sum=l=>l.reduce((n,x)=>n+x,0);
 const el=(tag,cls,html)=>{ const n=document.createElement(tag); if (cls) n.className=cls; if (html!=null) n.innerHTML=html; return n; };
@@ -24,7 +24,7 @@ const kinds={foot:'foot soldiers',armour:'armour',fast:'fast fighters',flyer:'fl
 const one={foot:'Foot soldier',armour:'Armour',fast:'Fast',flyer:'Flyer',shooter:'Shooter',caster:'Caster',giant:'Giant'};
 // A star for every step along a path.
 const shine=id=>R.step(id)?`<i class="d-star">${'★'.repeat(R.step(id))}</i>`:'';
-const key=R.family, list2=l=>l.join(' and '), prey=id=>R.prey(id).map(icon).join(''), beaten=id=>list2(R.prey(id).map(k=>kinds[k]));
+const key=R.family, list2=l=>l.length>2?l.slice(0,-1).join(', ')+' and '+l.at(-1):l.join(' and '), prey=id=>R.prey(id).map(icon).join(''), beaten=id=>list2(R.prey(id).map(k=>kinds[k]));
 const button=(cls,words,go)=>{ const b=el('button',cls,text(words)); b.type='button'; b.onclick=go; return b; };
 let game, picked, over, busy, quote='', kept, aim, view, falls=[], best=0;
 
@@ -81,7 +81,7 @@ function foot(id,hint,...buttons) {
     const theirs=m.foe.includes(id), others=game.stage==='keep'?[]:theirs?m.mine:m.foe, k=R.kind(id), pic=el('div','d-hero k-'+k);
     const good=others.filter(x=>R.beats(id,x)), bad=others.filter(x=>R.beats(x,id));
     pic.append(face(id,theirs?0:1));
-    f.append(pic,el('div','d-say',`<h3>${text(name(id))}${shine(id)}</h3><p class="d-who"><span>${icon(k)}${one[k]}</span><span>Beats ${R.prey(id).map(p=>`${icon(p)}${kinds[p]}`).join(' and ')}</span></p>`+
+    f.append(pic,el('div','d-say',`<h3>${text(name(id))}${shine(id)}</h3><p class="d-who"><span class="d-is">${icon(k)}${one[k]}</span>Beats ${list2(R.prey(id).map(p=>`<span>${icon(p)}${kinds[p]}</span>`))}</p>`+
       (good.length||bad.length?`<p class="d-now">${good.length?`<span class="up">Beats ${text(names(good))}.</span> `:''}${bad.length?`<span class="down">${text(names(bad))} beat${bad.length>1?'':'s'} them.</span>`:''}</p>`:grow&&R.paths(id).length?'':`<p>${text(say(id))}</p>`)+(grow?future(id):'')));
   } else f.append(el('div','d-say hint',`<p>${hint}</p>`));
   const b=el('div','d-acts'); b.append(...buttons); f.append(b);
@@ -98,7 +98,9 @@ function show(h,f) {
   box.querySelector('.d-head')?.remove(); box.querySelector('.d-foot')?.remove();
   box.append(h,f);
 }
-const tag=(id,more='')=>`<small${name(id).length>13?' class="long"':''}>${text(name(id))}${shine(id)}</small><span class="d-vs">${icon(R.kind(id))}<u></u>${prey(id)}</span>${more}`;
+// Phones write three stars as 3★, so names have room.
+const stars=id=>S.tall()&&R.step(id)>1?`<i class="d-star">${R.step(id)}★</i>`:shine(id);
+const tag=(id,more='')=>`<small${name(id).length>12?' class="long"':''}>${text(name(id))}${stars(id)}</small><span class="d-vs${R.prey(id).length>2?' three':''}">${icon(R.kind(id))}<u></u>${prey(id)}</span>${more}`;
 const look=id=>()=>{ picked=id; refresh(); };
 const hover=id=>on=>{ over=on?id:over===id?null:over; clearTimeout(hover.t); hover.t=setTimeout(refresh,on?0:60); };
 // Phones are planned from top to bottom: rows of fighters, each with room for
@@ -108,13 +110,18 @@ const TOP=140, WORDS={full:40,badge:23,cost:22,all:60};
 const tallest=ids=>Math.max(15,...ids.map(id=>FO.units[id].r))*2.75;
 function stack(rows,most=9) {
   const h=S.room().h, px=sum(rows.map(r=>r.px)), u=sum(rows.map(r=>r.u)), z=Math.max(.45,Math.min(most,v.vw/376,(h-px)/u));
-  const gap=Math.max(0,h-px-u*z)/(rows.length+1); let y=0;
-  return {z,h,at:rows.map(r=>{ y+=gap+r.u*z; const feet=TOP+y/z; y+=r.px; return feet; })};
+  return spread(rows,h,z,TOP,Math.max(0,h-px-u*z));
+}
+function spread(rows,h,z,top,left) {
+  let y=0; const gap=left/(rows.length+1);
+  return {z,h,at:rows.map(r=>{ y+=gap+r.u*z; const feet=top+y/z; y+=r.px; return feet; })};
 }
 let lay;
 // The draft: their name, their squad, the pool, your squad, your name.
 function phone() {
   const rows=[]; for (let i=0;i<game.order.length;i+=4) rows.push(game.order.slice(i,i+4));
+  // Those who beat three kinds need two lines in a squad.
+  WORDS.badge=game.order.concat(game.match.mine,game.match.foe).some(id=>R.prey(id).length>2)?36:23;
   return lay=stack([{u:0,px:17},{u:46,px:WORDS.badge+7},...rows.map(l=>({u:tallest(l),px:WORDS.full})),{u:50,px:WORDS.badge},{u:0,px:17}]);
 }
 const span=()=>v.vw/lay.z, stride=()=>Math.min(100,(span()-14)/7);
@@ -152,10 +159,10 @@ const boss=m=>[{key:'captain',id:m.captain.id,...(S.tall()?{x:700,y:-60}:{x:1204
 /* ---------- the draft ---------- */
 // Everyone waiting to be picked, those of a kind next to each other.
 function crowd(m) {
-  const long=S.tall(), n=game.order.length, across=long?4:5, rows=Math.ceil(n/across), dx=long?Math.min(190,(span()-6)/4):80, list=[];
+  const long=S.tall(), n=game.order.length, across=long?4:5, rows=Math.ceil(n/across), dx=long?Math.min(190,(span()-6)/4):108, list=[];
   game.order.forEach((id,i)=>{
     const row=Math.floor(i/across), size=Math.min(across,n-row*across);
-    list.push({id,x:700+(i%across-(size-1)/2)*dx,y:long?feet(id,lay.at[2+row]):436+(row-(rows-1)/2)*98+(i%2)*9});
+    list.push({id,x:700+(i%across-(size-1)/2)*dx,y:long?feet(id,lay.at[2+row]):436+(row-(rows-1)/2)*112+(i%2)*9});
   });
   return list.filter(p=>m.pool.includes(p.id));
 }
@@ -245,7 +252,7 @@ const after=(o,s)=>{
   game.banner=s.banner; game.manual=!!s.leader; game.carrier=s.crew.find(p=>p.uid===s.captain)?.id;
   // Only drafted fighters count, once each, not whatever was raised in the fight.
   const seen=new Set(); game.kos={};
-  for (const f of falls) if (f.side!==f.team && R.table[f.id] && !seen.has(f.id)) { seen.add(f.id); game.kos[f.by]=(game.kos[f.by]||0)+1; }
+  for (const f of falls) if (f.side!==f.team && R.table[f.id] && !seen.has(f.team+f.id)) { seen.add(f.team+f.id); const by=(f.side?'':'their ')+f.by; game.kos[by]=(game.kos[by]||0)+1; }
 };
 D.won=(o,s)=>{
   after(o,s); game.wins++; best=Math.max(best,game.wins); game.stage='keep'; save();
@@ -260,15 +267,19 @@ const top=ids=>ids.filter(id=>game.kos?.[id]).sort((a,b)=>game.kos[b]-game.kos[a
 
 /* ---------- who stays, and what they become ---------- */
 // The four who stay stand apart enough for their names to fit.
-const seat=(i,id)=>S.tall()?{x:700+(i-1.5)*Math.min(120,span()/4.3),y:feet(id,lay.at.at(-2))}:{x:352+(i%2)*116,y:366+Math.floor(i/2)*126};
+const seat=(i,id)=>S.tall()?{x:700+(i-1.5)*Math.min(190,(span()-6)/4),y:feet(id,lay.at.at(-2))}:{x:352+(i%2)*116,y:366+Math.floor(i/2)*126};
 // Phones: everyone in two rows, or in one with the paths below. Your ground is
 // at the bottom of both, so the field keeps its size.
-function phone2(rest,next,later) {
-  const low=[{u:50,px:WORDS.full+4},{u:0,px:17}], one={u:46,px:WORDS.cost};
+function phone2(rest,tiers) {
+  const low=[{u:50,px:WORDS.full+4},{u:0,px:17}], one={u:44,px:WORDS.cost}, tree=l=>[one,...l.map(ids=>({u:tallest(ids),px:WORDS.full+4})),...low];
   const all=[{u:tallest(rest.slice(0,4)),px:WORDS.all},{u:tallest(rest.slice(4)),px:WORDS.all},...low];
-  const tree=[one,{u:tallest(next),px:WORDS.full+8},{u:tallest(later),px:WORDS.full+6},...low];
-  const z=Math.min(stack(all).z,stack(tree).z,1);
-  return lay=stack(picked?tree:all,z);
+  const z=Math.min(stack(all).z,stack(tree([[],[],[]])).z,stack(tree(tiers)).z,1);
+  return lay=stack(picked?tree(tiers):all,z);
+}
+// Wide screens: the same, on a field that never changes size.
+function wide(tiers) {
+  const a=area(), h=S.room().h, z=Math.min(v.vw/(a.x1-a.x0),h/(a.y1-a.y0)), rows=[{u:44,px:46},...tiers.map(ids=>({u:tallest(ids),px:48}))];
+  return lay=spread(rows,h,z,(a.y0+a.y1)/2-h/2/z,h-sum(rows.map(r=>r.px+r.u*z)));
 }
 const spare=()=>R.budget(game.wins)-sum([...kept.keys()].map(R.cost));
 // The next two captains, so a path can be chosen with both in mind.
@@ -292,8 +303,9 @@ function keep() {
     b.disabled=full||!aim; buttons.push(b,button('d-back','Back',back));
   } else buttons.push(button('d-go','Next: Captain '+R.captain(game.wins+1,game.seed).name,()=>start([...kept.values()],rest)));
   show(head('You beat '+m.captain.name,'Who stays, and what do they become?',null,ahead()),
-    foot(who,`Tap whoever should stay, and choose what they become. Each step makes them stronger, and dearer to keep next time. The rest go back in the pool.${star?` ${text(name(star))} did the most, with ${plural(game.kos[star],'KO')}.`:''}`,...buttons));
-  if (long) phone2(rest,next,next.flatMap(x=>R.paths(x)));
+    foot(who,`Tap whoever should stay, and choose what they become. They cost one for every ★ they’ll have. The rest go back in the pool.${star?` ${text(name(star))} did the most, with ${plural(game.kos[star],'KO')}.`:''}`,...buttons));
+  const tiers=[]; for (let l=next;l.length;l=l.flatMap(R.paths)) tiers.push(l);
+  if (long) phone2(rest,tiers); else wide(tiers);
   const room=long?span():600;
   const mid=long?700:850, list=[], links=[];
   const go=id=>()=>{ picked=id; aim=kept.get(id)||null; if (!R.paths(id).length) aim=id; FO.audio.play('click'); keep(); };
@@ -301,31 +313,32 @@ function keep() {
   // Everyone else stands together, and steps back in a row while you look at one.
   rest.forEach((x,i)=>{
     const n=picked?rest.length:i<4?Math.min(4,rest.length):rest.length-4, j=picked||i<4?i:i-4, off=j-(n-1)/2;
-    const at=picked?{x:mid+off*Math.min(long?80:92,room/(n+.3)),y:long?feet(x,lay.at[0]):322}:{x:mid+off*Math.min(120,room/4.3),y:long?feet(x,lay.at[i<4?0:1]):400+(i<4?0:124)};
-    list.push({key:key(x),id:x,...at,team:1,words:tag(x,`<em class="cost"><span>Costs </span>${R.cost(x)}</em>`),look:'free'+(picked?' row':'')+(x===picked?' on':'')+(R.cost(x)>left||staying.length>=R.SEATS?' shut':''),over:hover(x),say:name(x)+', costs '+R.cost(x),go:go(x)});
+    const at=picked?{x:mid+off*Math.min(long?80:92,room/(n+.3)),y:feet(x,lay.at[0])}:{x:mid+off*Math.min(120,room/4.3),y:long?feet(x,lay.at[i<4?0:1]):400+(i<4?0:124)};
+    list.push({key:key(x),id:x,...at,team:1,words:tag(x,`<em class="cost"><span>Costs </span>${R.cost(x)}★</em>`),look:'free'+(picked?' row':'')+(x===picked?' on':'')+(R.cost(x)>left||staying.length>=R.SEATS?' shut':''),over:hover(x),say:name(x)+', costs '+R.cost(x),go:go(x)});
   });
-  // The paths, each with where it leads after that.
+  // The paths, each with where it leads after that, one step a row.
   next.forEach((x,i)=>{
-    const at={x:mid+(i-(next.length-1)/2)*Math.min(150,room/next.length)}, later=R.paths(x)[0];
-    list.push({key:'to '+x,id:x,...at,y:long?feet(x,lay.at[1]):446,team:3,words:tag(x),look:'free path'+(x===aim?' on':''),over:hover(x),say:'Become '+name(x)+', beats '+beaten(x),go:()=>{ if (x===aim) stay(); else { aim=x; FO.audio.play('click'); keep(); } }});
-    links.push({from:key(picked),to:'to '+x,look:x===aim?'gold':'path'});
-    if (later) {
-      list.push({key:'to '+later,id:later,...at,y:long?feet(later,lay.at[2]):568,team:3,words:tag(later),look:'free later',over:hover(later),say:'Later '+name(later)+', beats '+beaten(later),go:()=>{ aim=x; keep(); }});
-      links.push({from:'to '+x,to:'to '+later,look:x===aim?'gold':'path'});
+    const at=mid+(i-(next.length-1)/2)*Math.min(150,room/next.length);
+    let from=key(picked), deep=0;
+    for (let y=x;y;y=R.paths(y)[0]) {
+      const first=y===x, to='to '+y;
+      list.push({key:to,id:y,x:at,y:feet(y,lay.at[1+deep]),team:3,words:tag(y),look:first?'free path'+(x===aim?' on':''):'free later',over:hover(y),say:(first?'Become ':'Later ')+name(y)+', beats '+beaten(y),
+        go:()=>{ if (first && x===aim) stay(); else { aim=x; FO.audio.play('click'); keep(); } }});
+      links.push({from,to,look:x===aim?'gold':'path'}); from=to; deep++;
     }
   });
   S.stand(list); S.look(area()); S.link(links);
   S.mark([long?ground(lay.at.at(-2),WORDS.full):{x:410,y:440,w:270,h:300,tint:tint.mine,zone:true},
-    {...(long?{x:700,y:under(WORDS.full)}:{x:410,y:276}),look:'d-name mine',text:`Staying with you · ${left} of ${R.budget(game.wins)} left`},...Array.from({length:R.SEATS},(_,i)=>spot('mine',seat(i)))]);
+    {...(long?{x:700,y:under(WORDS.full)}:{x:410,y:276}),look:'d-name mine',text:`Staying with you · ${left} of ${R.budget(game.wins)}★ left`},...Array.from({length:R.SEATS},(_,i)=>spot('mine',seat(i)))]);
 }
 
 /* ---------- the end of a season ---------- */
 // The fighter who hurt you most, and the pick when you let them go.
 function turning(m) {
-  const id=top([...m.foe,m.captain.id]);
+  const by=top([...m.foe,m.captain.id].map(x=>'their '+x)), id=by?.slice(6);
   if (!id) return '';
-  if (id===m.captain.id) return `Captain ${m.captain.name} beat ${plural(game.kos[id],'fighter')} of yours.`;
-  const hurt=`${text(name(id))} beat ${plural(game.kos[id],'fighter')} of yours.`, at=m.log.findIndex(x=>x.id===id);
+  if (id===m.captain.id) return `Captain ${m.captain.name} beat ${plural(game.kos[by],'fighter')} of yours.`;
+  const hurt=`${text(name(id))} beat ${plural(game.kos[by],'fighter')} of yours.`, at=m.log.findIndex(x=>x.id===id);
   if (at<0) return `${hurt} ${m.captain.name} brought them along.`;
   const mine=m.log.slice(0,at).filter(x=>x.side==='mine').pop();
   return mine?`${hurt} You had the chance to take them, and took ${text(name(mine.id))}.`:`${hurt} ${m.captain.name} took them before you could.`;

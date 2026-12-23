@@ -3,7 +3,9 @@
 // what they become:
 //   plan    whoever is best against the next two captains, down the path that
 //           helps the most
-//   paths   keeps the same fighters, down any path at random
+//   vets    whoever has come furthest, then the best of the rest
+//   fresh   as many as possible, the newest first
+//   paths   keeps the same fighters as plan, down any path at random
 //   random  anyone they can afford, down any path
 //   none    nobody
 // One line per match.
@@ -24,14 +26,14 @@ function keep(squad,n,seed,rand) {
   if (keeping==='none') return [];
   const grow=id=>R.paths(id).length?R.paths(id):[id], best=l=>l.reduce((a,b)=>good(b,n,seed)>good(a,n,seed)?b:a);
   const plans=squad.map(id=>({id,to:best(grow(id))}));
-  for (const p of plans) p.worth=keeping==='random'?rand():good(p.to,n,seed)+.25*R.step(p.to);
+  for (const p of plans) p.worth=keeping==='random'?rand():good(p.to,n,seed)*(keeping==='vets'||keeping==='fresh'?.1:1)+(keeping==='vets'?5**R.step(p.id):keeping==='fresh'?9-3*R.step(p.id):.25*R.step(p.to));
   let top=[], most=-1;
   for (let m=0;m<1<<plans.length;m++) {
     const l=plans.filter((_,i)=>m>>i&1);
     if (l.length>R.SEATS || l.reduce((k,p)=>k+R.cost(p.id),0)>R.budget(n)) continue;
     const v=l.reduce((k,p)=>k+p.worth,0); if (v>most) { most=v; top=l; }
   }
-  if (keeping!=='plan') for (const p of top) p.to=grow(p.id)[Math.floor(rand()*grow(p.id).length)];
+  if (keeping==='paths' || keeping==='random') for (const p of top) p.to=grow(p.id)[Math.floor(rand()*grow(p.id).length)];
   return top;
 }
 for (let q=part;q<seasons;q+=parts) {
