@@ -17,9 +17,11 @@ function engine(builds=false){
   F.flags.closer=F.flags.marchAnswers&&process.env.CLOSER!=='off';
   // ONERAISE=off keeps the ten-second banner (?oneRaise=off).
   F.flags.oneRaise=F.flags.marchAnswers&&process.env.ONERAISE!=='off';
+  // FORECAST=off goes back to the odds by points (?forecast=off).
+  F.flags.forecast=F.flags.closer&&process.env.FORECAST!=='off';
   const store={},window={FO:F,addEventListener(){},localStorage:{getItem:k=>store[k],setItem:(k,v)=>store[k]=v}};
   const context=vm.createContext({window,Math});
-  for(const name of [...(F.flags.secrets?['discovery-feats']:[]),'discovery','discovery-fields','discovery-company','march-leader',...(F.flags.marchSpecialize?['march-specialize']:[]),...(builds?['march-builds']:[]),...(F.flags.marchAnswers?['march-answers']:[]),...(F.flags.closer?['march-closer']:[])]){
+  for(const name of [...(F.flags.secrets?['discovery-feats']:[]),'discovery','discovery-fields','discovery-company','march-leader',...(F.flags.marchSpecialize?['march-specialize']:[]),...(builds?['march-builds']:[]),...(F.flags.marchAnswers?['march-answers']:[]),...(F.flags.closer?['march-closer']:[]),...(F.flags.forecast?['march-forecast']:[])]){
     const f=path.resolve(__dirname,'../js/'+name+'.js');
     vm.runInContext(fs.readFileSync(f,'utf8'),context,{filename:f});
   }
@@ -68,6 +70,17 @@ function battle(F,s,land,manual,seconds){
   assert(w.result || tick>=seconds*60);
   return {time:tick/60,win:w.result?w.result.winnerTeam===1:null,actions,
     left:w.units.filter(u=>u.alive&&u.tag&&u.team===1).length,found:s.found.slice(carried)};
+}
+// What the page's worker does between fields: try the field out with the company
+// as it stands, before the hand is dealt. Leaves the journal alone.
+function forecast(F,s,land){
+  const T=F.marchForecast;
+  if(!T||s.field<2)return;
+  const live=F.discovery.read(),kept=JSON.parse(JSON.stringify(live)),margins=[];
+  for(let i=0;i<T.tune.tries;i++)margins.push(T.trial(s,land,i));
+  for(const k of Object.keys(live))if(!(k in kept))delete live[k];
+  Object.assign(live,kept);
+  s.forecast={field:s.field,margin:T.mean(margins)};
 }
 const styles=['curious','builder','random'];
 function hour(index,style,minutes=60,speed=1,record,rules='current'){
@@ -138,7 +151,7 @@ function hour(index,style,minutes=60,speed=1,record,rules='current'){
   }
   return {index,style,speed,minutes,base:D.base,known:p.known,feats:p.feats,wins:p.wins,battles:p.battles,runs:p.runs,events};
 }
-module.exports={engine,hour,battle,styles};
+module.exports={engine,hour,battle,forecast,styles};
 if(require.main===module){
   const [start=0,count=1,minutes=60,speed=1,mode='all',rules='current']=process.argv.slice(2);
   for(let i=+start;i<+start+ +count;i++)for(const style of mode==='all'?styles:[mode]){

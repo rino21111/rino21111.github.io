@@ -21,6 +21,10 @@
 #march .march-answer.medal {--risk:#8fdca0;color:#e6dcc4}
 #march .march-answer.medal.risk-1 {--risk:#ffc65c}
 #march .march-answer.medal.risk-2 {--risk:#ff876d}
+/* The forecast, once for the whole hand, in the same colours. */
+#march .march-forecast {--risk:#8fdca0;margin-left:auto;padding-left:10px;font-style:normal;font-weight:700;color:var(--risk);white-space:nowrap}
+#march .march-forecast.risk-1 {--risk:#ffc65c}
+#march .march-forecast.risk-2 {--risk:#ff876d}
 #march .march-answer.medal b,#march .march-stars {color:#ffd76b;font-style:normal}
 #march .march-answer.medal em {color:var(--risk);font-weight:700}
 #march .march-stars {font-size:.72em;letter-spacing:1px}

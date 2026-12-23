@@ -55,7 +55,8 @@ function march(index,policy,on,to=25,tune={},replay=true){
         return {kind:t.id,count:t.count,foes,own:s.crew.length,boss:!!field.boss,task:field.objective||'',regroup:!!s.regroup,
           medals:s.crew.reduce((n,p)=>n+(p.medals||0),0),
           weight:+(cost(field.foes.filter(p=>S.role(F.units[p.id])===t.id))/cost(field.foes)).toFixed(3),
-          odds:+(cost(field.foes)/s.crew.reduce((n,p)=>n+strength(p),0)).toFixed(3)};
+          odds:+(cost(field.foes)/s.crew.reduce((n,p)=>n+strength(p),0)).toFixed(3),
+          ...(s.forecast?{forecast:+s.forecast.margin.toFixed(3)}:{})};
       }
       function custom(s,pool,row){
         if(k==='random')return pool[Math.floor(F.battleStream(s.seed^Math.imul(s.field,0x44752b75))()*pool.length)];

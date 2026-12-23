@@ -218,8 +218,11 @@ function odds(s,card,land) {
 // Read off replayed fights: cards without the answer win about 81% on Even, 68%
 // on Risky and 59% on a Long shot. The answer wins 97, 93 and 82%. Bosses hit
 // above their price. js/march-closer.js moves both cut-offs for its bigger armies.
+// Those words said little about who wins in the end, so with a forecast
+// (js/march-forecast.js) its word stands in for them, the same on every card.
 const risks=['Even fight','Risky fight','Long shot'];
 function risk(s,card,land) {
+  if (FO.marchForecast) return FO.marchForecast.level(s);
   const v=odds(s,card,land)+(land.boss?.1:0);
   return v<tune.even?0:v<tune.long?1:2;
 }

@@ -229,6 +229,8 @@ FO.flags.bannerMoment = FO.flags.marchBanners && !FO.flags.marchCommander && !/[
 FO.flags.oneRaise = FO.flags.marchAnswers && !/[?&]oneRaise=off(?:&|$)/.test(location.search);
 // bannerDeal: three of your banners to choose from, and one redraw a game (js/march-standards.js).
 FO.flags.bannerDeal = FO.flags.marchAnswers && !/[?&]bannerDeal=off(?:&|$)/.test(location.search);
+// forecast: the company fights each field out of sight first, and the scout line says how it went (js/march-forecast.js).
+FO.flags.forecast = FO.flags.closer && !/[?&]forecast=off(?:&|$)/.test(location.search);
 // home: the main menu the page opens on (js/home.js). Off, the page opens in the sandbox.
 FO.flags.home = FO.flags.march && !/[?&]home=off(?:&|$)/.test(location.search);
 FO.flags.marchTradeoffs = FO.flags.marchAnswers || FO.flags.discovery && FO.flags.marchOpenings && /[?&]tradeoffs=on(?:&|$)/.test(location.search);

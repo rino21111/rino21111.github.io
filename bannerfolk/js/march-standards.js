@@ -89,7 +89,7 @@ function draft(s,phase,choose,redraw) {
     <div id="mbFlags" role="group" aria-label="Banner for this game">${available.map((a,i)=>`
       <button data-banner="${a.id}" style="--cloth:${a.color}">${art(a)}<b>${a.name}</b><kbd>${i+1}</kbd></button>`).join('')}</div>
     <div id="mbDecision"><div aria-live="polite" id="mbTraits">${available.map(a=>`
-      <div class="mb-effect" aria-hidden="true"><div><b>Passive</b>${a.passive}</div><div><b>${verbs[a.id]}</b>${B.says(a)}</div></div>`).join('')}</div><button id="mbRaise"></button></div>`;
+      <div class="mb-effect" aria-hidden="true"><div><b>Passive</b>${a.passive}</div><div><b>${verbs[a.id]}</b>${B.says(a)}</div>${FO.flags.oneRaise?'<div><b>Once a fight</b>Also saves nearby allies at half health or less.</div>':''}</div>`).join('')}</div><button id="mbRaise"></button></div>`;
   const group=$('mbFlags');
   if(s.discovery){
     group.style.setProperty('--available',available.length);
@@ -235,8 +235,8 @@ function update() {
     if (ask) {
       // The leader's own hint is refreshed every frame, before this one.
       const n=single && B.hurt(u).length;
-      if (single) taught=n?(matchMedia('(pointer: coarse)').matches?'Tap the banner':'Press Space')+' to save '+n+' hurt '+(n>1?'fighters':'fighter'):
-        'One raise a fight  ·  It saves the hurt nearby';
+      if (single) taught=n?(matchMedia('(pointer: coarse)').matches?'Tap the banner':'Press Space')+' to save '+n:
+        'One raise a fight  ·  Saves the hurt';
       else taught ||= (matchMedia('(pointer: coarse)').matches?'Tap the banner':'Press Space')+' to raise it now';
       set(hint,taught);
     }

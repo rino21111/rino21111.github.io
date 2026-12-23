@@ -5,7 +5,7 @@
 const fs=require('node:fs'),zlib=require('node:zlib'),path=require('node:path');
 const assert=require('node:assert/strict');
 const {seedAt}=require('./marchsim');
-const {engine,battle}=require('./discovery');
+const {engine,battle,forecast}=require('./discovery');
 const {createDrafter}=require('./march-objectives-draft');
 const copy=a=>JSON.parse(JSON.stringify(a));
 // Absolute card strength, without subtracting the unit replaced by a
@@ -99,6 +99,8 @@ function plan(index,policy,control='auto',rules='live',record,override,experimen
     let land=full;
     if(n%5===1)preview=M.route(n+4,seed,map);
     if(land.boss)assert.deepEqual(land,preview);
+    // The word on this field comes before the hand is dealt.
+    if(n>1)forecast(F,s,full);
     if(n===4)s.bannerUpgrade=upgrade;
     const pool=n===1?[]:C.options(s,land);
     let card,before;
