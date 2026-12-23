@@ -13,6 +13,7 @@
 .j-trail .won {border-color:var(--gold);color:var(--gold)} .j-trail .lost {border-color:var(--them);color:var(--them)} .j-trail .now {border-color:#fff;background:var(--gold);box-shadow:0 0 0 4px #ffce7e44}
 .j-trail li:last-child {border-color:var(--vale);color:var(--vale);width:32px;height:32px;font-size:18px}
 .j-note {text-align:center;font-size:14px;color:var(--soft);text-shadow:0 1px 2px #000;min-height:38px;text-wrap:balance}
+.j-note.home {min-height:74px} .j-note .j-dull {color:#d3bcff}
 .j-title.sky::before {content:"";position:absolute;inset:-14px -12px -26px;z-index:-1;background:linear-gradient(#0a1220d0,#0a122090 60%,#0a122000)}
 .j-title.sky {position:absolute;z-index:4;inset:max(14px,env(safe-area-inset-top)) 12px auto;pointer-events:none}
 

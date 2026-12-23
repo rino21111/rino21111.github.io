@@ -11,11 +11,11 @@ const set=(k,v)=>env[k]?JSON.parse(env[k]):v;
 Object.assign(R.law,{beat:set('BEAT',2),take:set('TAKE',.6),step:set('STEP',.2),few:true});
 // Each sign has a banner. Under it, the hero leaves that sign from the start.
 const signs={
-  fire:{banner:'phoenix',word:'burning',color:'#ff8a3c'},
-  cold:{banner:'storm',word:'frozen',color:'#7fd8ff'},
-  blood:{banner:'wolf',word:'bleeding',color:'#ff5468'},
-  held:{banner:'oak',word:'rooted',color:'#a6dd5a'},
-  curse:{banner:'raven',word:'cursed',color:'#c79bff'},
+  fire:{banner:'phoenix',word:'fire',color:'#ff8a3c'},
+  cold:{banner:'storm',word:'frost',color:'#7fd8ff'},
+  blood:{banner:'wolf',word:'blood',color:'#ff5468'},
+  held:{banner:'oak',word:'root',color:'#a6dd5a'},
+  curse:{banner:'raven',word:'curse',color:'#c79bff'},
 };
 // What the three stars of every path teach: +fire leaves foes burning, !fire
 // strikes the burning. Learned twice, they do it twice as well.

@@ -22,15 +22,15 @@ const BASE=set('BASE',1.3), MIGHT=set('MIGHT',.1), SIZEUP=.05;
 const GROW=set('GROW',[.45,.4]), VALE=set('VALE',1.5), AIDE=set('AIDE',.3), RAISES=set('RAISES',1), FEWER=set('FEWER',0), ONLY=set('ONLY',1);
 
 const lieutenants=[
-  {name:'Rook',id:'viking_frost',style:'armour',might:1.1,tell:'Wants armour'},
-  {name:'Brack',id:'knight_warden',style:'giant',might:1,tell:'Wants giants'},
-  {name:'Tusk',id:'mino_lord',style:'fast',might:.25,tell:'Wants fast fighters'},
-  {name:'Morrow',id:'mummy_tomb',style:'caster',might:.4,tell:'Wants casters'},
-  {name:'Sable',id:'archer_deadeye',style:'shooter',might:.5,tell:'Wants shooters'},
-  {name:'Kestra',id:'valk_queen',style:'flyer',might:.18,tell:'Wants flyers'},
-  {name:'Gorm',id:'troll_flood',style:'foot',might:.35,tell:'Wants foot soldiers'},
+  {name:'Rook',id:'viking_frost',style:'armour',might:1.1,tell:'Picks armour'},
+  {name:'Brack',id:'knight_warden',style:'giant',might:1,tell:'Picks giants'},
+  {name:'Tusk',id:'mino_lord',style:'fast',might:.25,tell:'Picks fast fighters'},
+  {name:'Morrow',id:'mummy_tomb',style:'caster',might:.4,tell:'Picks casters'},
+  {name:'Sable',id:'archer_deadeye',style:'shooter',might:.5,tell:'Picks shooters'},
+  {name:'Kestra',id:'valk_queen',style:'flyer',might:.18,tell:'Picks flyers'},
+  {name:'Gorm',id:'troll_flood',style:'foot',might:.35,tell:'Picks foot soldiers'},
 ];
-const vale={name:'Vale',id:'necro_king',style:'answer',might:.65,tell:'Takes who you need'};
+const vale={name:'Vale',id:'necro_king',style:'answer',might:.65,tell:'Picks who you need'};
 
 // Two places for every stretch of the road. `folk` turn up there first. The
 // lands change as Vale gets nearer: meadow, autumn, fen, snow, night, ash.
