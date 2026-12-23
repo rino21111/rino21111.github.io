@@ -1,29 +1,48 @@
-// The rough draft's rules: who is in the pool, how a captain picks and what
-// it costs to keep someone. No page and no fighting, so the lab can run it.
+// The rough draft's rules: what each fighter is, who they beat, how a captain
+// picks and what it costs to keep someone. No page, so the lab can run it.
 (function (FO) {
 'use strict';
-const need=[3,2,2];
-const types=['Front','Fast','Back'];
-// How good each fighter is, from 0 to 99. Read off 4,800 bot fights between
-// random squads under these rules (23 December). The card shows this number.
-const table=[
-  {troll:99,minotaur:83,golem:78,knight_paladin:62,knight:61,slime_acid:61,mummy:60,shield_basher:60,axeman:58,zombie_ghoul:58,viking_berserker:57,slime:57,viking:57,netter:54,shielder:52,hoplite:49,pikeman:48},
-  {rhino:93,valkyrie:73,lancer:72,boar_warthog:66,lizard_caiman:63,boar:60,vamp_wing:59,vampire:58,harpy_snatcher:57,ninja_smoke:57,cub_lioness:55,harpy:54,ninja:51,ghost:50},
-  {witch:77,necro_lord:71,crossbow_arbalest:69,airwizard:69,frostwizard:67,wizard:67,necromancer:66,firewizard:64,priest:62,snowman:61,firearcher:60,medic:58,crossbow:56,archer_hook:55,dryad:54,archer:50,alchemist:47},
-];
-const ratings=Object.assign({},...table), type={};
-table.forEach((t,i)=>Object.keys(t).forEach(id=>{type[id]=i;}));
-const all=Object.keys(ratings), rating=id=>ratings[id];
-// Each captain says how they pick. Later ones bring fighters of their own.
+const SQUAD=7, env=typeof process!=='undefined'&&process.env||{};
+// What a fighter is. Everyone is one of these.
+const kinds={foot:'Foot',armour:'Armour',fast:'Fast',flyer:'Flyers',shooter:'Shooters',caster:'Casters',giant:'Giants'};
+// Everyone goes for one kind first and hits them this much harder.
+const BEAT=+(env.BEAT||3), PULL=+(env.PULL||260);
+// id: [what they are, who they beat, strength]. The strength evens everyone
+// out: health and damage are multiplied by it, so nobody is simply the best.
+// It was read off bot fights between random squads (rate.js, rate.py).
+const table={
+  knight:['armour','foot',1.22], knight_paladin:['armour','caster',1.13], shielder:['armour','shooter',1.71], shield_basher:['armour','fast',1.03],
+  golem:['giant','foot',.55], troll:['giant','armour',.33], minotaur:['giant','fast',.39], rhino:['giant','shooter',.29],
+  pikeman:['foot','giant',1.68], hoplite:['foot','fast',2.58], viking:['foot','shooter',1.37], viking_berserker:['foot','giant',1.29], axeman:['foot','foot',1.40], netter:['foot','flyer',1.08], mummy:['foot','caster',1.45], zombie_ghoul:['foot','shooter',1.55], slime_acid:['foot','armour',.97],
+  lancer:['fast','shooter',.80], boar:['fast','caster',.83], boar_warthog:['fast','foot',.73], cub_lioness:['fast','shooter',1.18], lizard_caiman:['fast','fast',.83], ninja:['fast','caster',1.47], vampire:['fast','giant',1.04],
+  harpy:['flyer','shooter',1.55], harpy_snatcher:['flyer','armour',1.01], ghost:['flyer','caster',1.97], vamp_wing:['flyer','caster',.80], valkyrie:['flyer','giant',.49],
+  archer:['shooter','flyer',1.46], firearcher:['shooter','giant',1.24], archer_hook:['shooter','caster',1.56], crossbow:['shooter','armour',1.29], crossbow_arbalest:['shooter','fast',.52], snowman:['shooter','fast',.80],
+  firewizard:['caster','foot',1.09], frostwizard:['caster','fast',.59], wizard:['caster','armour',.74], airwizard:['caster','flyer',.53], witch:['caster','giant',1.28], necromancer:['caster','foot',1.10], necro_lord:['caster','armour',.75], dryad:['caster','flyer',1.03],
+};
+const all=Object.keys(table), kind=id=>table[id][0], prey=id=>table[id][1];
+const beats=(a,b)=>prey(a)===kind(b);
+// Pairs where yours beats theirs, less the pairs the other way round.
+const edge=(own,other)=>own.reduce((n,a)=>n+other.reduce((k,b)=>k+(beats(a,b)?1:0)-(beats(b,a)?1:0),0),0);
+// Every captain has a taste, and says so. They also say what they are doing,
+// and mind when you take the fighter they were about to. You have a banner;
+// they fight in person. `might` makes each of them worth about one banner.
 const captains=[
-  {name:'Rook',style:'best',tell:'Always takes the highest number'},
-  {name:'Brack',style:'front',tell:'Fills the front line first'},
-  {name:'Vale',style:'ahead',tell:'Thinks ahead to what will run out'},
+  {name:'Rook',id:'viking_jarl',style:'armour',might:1.35,tell:'Loves armour',
+    lines:['Good steel, that.','Another shield.','They can break their teeth on you.'],mind:'I wanted that one.'},
+  {name:'Brack',id:'knight_warden',style:'giant',might:1.35,tell:'Loves giants',
+    lines:['Bigger. Always bigger.','Stand in the middle.','Let them look up.'],mind:'I had plans for that one.'},
+  {name:'Tusk',id:'mino_lord',style:'fast',might:.25,tell:'Loves anything fast',
+    lines:['Run them down.','Quick feet. Good.','We hit first.'],mind:'You are quicker than you look.'},
+  {name:'Morrow',id:'mummy_tomb',style:'caster',might:.47,tell:'Loves casters',
+    lines:['Come. There is much to teach you.','Clever hands.','Stay at the back.'],mind:'You took one of mine.'},
+  {name:'Vale',id:'necro_king',style:'answer',might:.65,tell:'Answers whatever you pick',
+    lines:['You showed me too much.','For your last pick.','Every fighter has a fear.'],mind:'So you saw it too.'},
 ];
-const captain=n=>({...captains[(n-1)%captains.length],signed:Math.min(4,n-1),first:n===2||n>3});
-// The pool gets better match by match: the weak drop out and more stars arrive.
-const tier=n=>({low:Math.min(58,44+3*n),stars:Math.min(4,n-1),bring:Math.min(66,50+3*n)});
-const STAR=76, HIGH=68, MID=58;
+const GROW=JSON.parse(env.GROW||'[0.6,0.1]');
+function captain(n) {
+  const who=captains[(n-1)%captains.length];
+  return {...who,might:who.might*(GROW[0]+GROW[1]*(n-1)),signed:Math.min(4,n-1),first:n%2===0};
+}
 function dice(seed) {
   return ()=>{
     let x=seed=(seed+0x9e3779b9)|0;
@@ -36,95 +55,54 @@ function shuffle(list,rand) {
   for (let i=a.length-1;i>0;i--) { const j=Math.floor(rand()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
   return a;
 }
-const open=squad=>need.map((n,t)=>n-squad.filter(id=>type[id]===t).length);
-const sum=a=>a.reduce((n,x)=>n+x,0);
-const best=list=>list.reduce((a,b)=>rating(b)>rating(a)?b:a);
-// A match: the captain, whoever they bring, and a pool with exactly enough in
-// each position for both squads. So everyone you leave fights against you.
+const most=(list,f)=>list.reduce((a,b)=>f(b)>f(a)?b:a);
 function match(n,kept,released,seed) {
-  const rand=dice(seed^Math.imul(n,0x5bd1e995)), who=captain(n), {low,stars,bring}=tier(n);
-  const used=new Set(kept), foe=[];
-  let big=n>4?1:0;
-  for (const id of shuffle(all,rand)) {
-    if (foe.length>=who.signed) break;
-    if (used.has(id) || rating(id)<bring || !open(foe)[type[id]] || (rating(id)>=STAR && big--<=0)) continue;
-    foe.push(id); used.add(id);
-  }
-  const mine=open(kept), theirs=open(foe), turn=who.first?'foe':'mine';
-  const deal=()=>{
-    const pool=[];
-    let left=stars;
-    for (let t=0;t<3;t++) {
-      const size=mine[t]+theirs[t], got=[];
-      const free=shuffle(all.filter(id=>type[id]===t && !used.has(id)),rand);
-      // Whoever you let go comes back first, if they are still good enough.
-      const back=free.filter(id=>released.includes(id) && rating(id)>=low).slice(0,1);
-      const order=[...back,...free.filter(id=>!back.includes(id))];
-      const take=test=>{ for (const id of order) if (got.length<size && !got.includes(id) && test(id)) { if (rating(id)>=STAR) left--; got.push(id); } };
-      take(id=>rating(id)>=low && (rating(id)<STAR || left>0));
-      take(id=>rating(id)<STAR);
-      take(()=>true);
-      pool.push(...got);
-    }
-    return pool;
-  };
-  // Some pools play themselves: take the best left, every time. Deal a few and
-  // use the one where that costs the most.
-  let pool, most=-Infinity;
-  for (let i=0;i<10;i++) {
-    const p=deal(), gap=lead(p,kept,foe,turn,'ahead',who.style)-lead(p,kept,foe,turn,'best',who.style);
-    if (gap>most) { most=gap; pool=p; }
-  }
-  return {n,captain:who,mine:kept.slice(),foe,pool,turn};
+  const rand=dice(seed^Math.imul(n,0x5bd1e995)), who=captain(n), pool=[], stars={};
+  const order=shuffle(all.filter(id=>!kept.includes(id)),rand);
+  // Later captains bring veterans of their own, and more turn up in the pool.
+  const taste=kinds[who.style], foe=order.filter(id=>!released.includes(id)).sort((a,b)=>taste?(kind(b)===who.style)-(kind(a)===who.style):0).slice(0,who.signed);
+  foe.forEach((id,i)=>{ stars[id]=Math.min(3,1+Math.floor((n-2-i)/2)); if (stars[id]<1) delete stars[id]; });
+  // At least three of the kind the captain is after, and a bit of everything.
+  const add=l=>l.forEach(id=>{ if (!pool.includes(id) && !foe.includes(id) && pool.length<2*SQUAD-kept.length-foe.length) pool.push(id); });
+  add(order.filter(id=>released.includes(id)).slice(0,2));
+  if (kinds[who.style]) add(order.filter(id=>kind(id)===who.style).slice(0,3));
+  for (const k of shuffle(Object.keys(kinds),rand)) add(order.filter(id=>kind(id)===k).slice(0,1));
+  add(order);
+  for (const id of shuffle(pool,rand).slice(0,Math.min(6,n-1))) stars[id]=n>4&&rand()<.4?2:1;
+  return {n,captain:who,mine:kept.slice(),foe,pool:shuffle(pool,rand),stars,turn:who.first?'foe':'mine'};
 }
-// How far ahead you end up, in total, if both sides pick in a set way.
-function lead(pool,kept,foe,turn,mine,theirs) {
-  const m={mine:kept.slice(),foe:foe.slice(),pool,turn};
-  while (m.turn) take(m,m.turn==='mine'?pick(mine,m.pool,m.mine,m.foe):pick(theirs,m.pool,m.foe,m.mine));
-  return sum(m.mine.map(rating))-sum(m.foe.map(rating));
+// Good against what they have, and hard for what is left to answer.
+const answer=(pool,own,other)=>most(pool,id=>edge([id],other)+.25*edge([id],pool.filter(x=>x!==id)));
+// Play the rest out in the head. A captain's taste is no secret.
+function ahead(pool,own,other,style) {
+  return most(pool,id=>{
+    const m={mine:[...own,id],foe:other.slice(),pool:pool.filter(x=>x!==id)};
+    m.turn=m.pool.length?(m.foe.length<SQUAD?'foe':'mine'):null;
+    while (m.turn) take(m,m.turn==='foe'?pick(style,m.pool,m.foe,m.mine):answer(m.pool,m.mine,m.foe));
+    return edge(m.mine,m.foe);
+  });
 }
-const choices=(pool,squad)=>{ const o=open(squad); return pool.filter(id=>o[type[id]]>0); };
-// Play the rest of the draft out in the head, both sides taking the best left,
-// and take the fighter that leaves the biggest lead.
-function ahead(pool,own,other) {
-  let pick, top=-Infinity;
-  for (let t=0;t<3;t++) {
-    const list=choices(pool,own).filter(id=>type[id]===t);
-    if (!list.length) continue;
-    const id=best(list), a=[...own,id], b=other.slice();
-    let left=pool.filter(x=>x!==id), lead=rating(id), turn=1;
-    while (left.length) {
-      const side=turn?b:a, can=choices(left,side);
-      if (can.length) { const x=best(can); side.push(x); lead+=turn?-rating(x):rating(x); left=left.filter(y=>y!==x); }
-      else if (!choices(left,turn?a:b).length) break;
-      turn^=1;
-    }
-    if (lead>top) { top=lead; pick=id; }
-  }
-  return pick;
+function pick(style,pool,own,other,theirs) {
+  if (style==='ahead') return ahead(pool,own,other,theirs||'answer');
+  if (kinds[style]) { const like=pool.filter(id=>kind(id)===style); if (like.length) return answer(like,own,other); }
+  return answer(pool,own,other);
 }
-function pick(style,pool,own,other) {
-  const list=choices(pool,own);
-  if (style==='front') { const front=list.filter(id=>type[id]===0); if (front.length) return best(front); }
-  return style==='ahead' ? ahead(pool,own,other) : best(list);
-}
-// Both squads full is the end of it.
 function take(m,id) {
   const side=m[m.turn];
-  if (!choices(m.pool,side).includes(id)) return false;
+  if (side.length>=SQUAD || !m.pool.includes(id)) return false;
   side.push(id); m.pool=m.pool.filter(x=>x!==id);
   const next=m.turn==='mine'?'foe':'mine';
-  if (choices(m.pool,m[next]).length) m.turn=next;
-  else if (!choices(m.pool,side).length) m.turn=null;
+  if (!m.pool.length) m.turn=null;
+  else if (m[next].length<SQUAD) m.turn=next;
   return true;
 }
-// Keeping someone costs more every time, so no star stays for good.
-const BUDGET=6;
-const cost=(id,times=0)=>(rating(id)>=STAR?4:rating(id)>=HIGH?3:rating(id)>=MID?2:1)+times;
-const average=(squad,t)=>{ const l=squad.filter(id=>type[id]===t); return Math.round(sum(l.map(rating))/l.length); };
+// Everyone who stays gets a star, up to three, and a star costs more to keep.
+const BUDGET=4, STAR=.12, cost=(stars=0)=>1+stars;
 // Front ranks nearest the middle, five to a row, as the usual enemy stands.
-function ranks(squad) {
+// Their captain is in the middle of the second.
+function ranks(squad,lead) {
   const o=squad.slice().sort((a,b)=>!!FO.units[a].attack.range-!!FO.units[b].attack.range), out=[];
+  if (lead) o.splice(6,0,lead.id);
   for (let i=0;i<o.length;i+=5) {
     const row=o.slice(i,i+5);
     row.forEach((id,j)=>out.push({id,x:782+68*(i/5),y:440+(j-(row.length-1)/2)*58}));
@@ -139,6 +117,21 @@ function crew(squad) {
   }
   return list;
 }
+// At the start of a fight, on both sides alike.
+function rally(units,{stars={},captain:lead}={}) {
+  for (const u of units) {
+    const row=table[u.def.id];
+    if (!row && u.def.id!==lead?.id) continue;
+    u.fit=row?row[2]*(1+STAR*(stars[u.def.id]||0)):lead.might; u.hp=u.maxHp=Math.max(1,Math.round(u.maxHp*u.fit));
+    if (row) [u.kin,u.prey]=row;
+  }
+}
+const damage=FO.damage, pull=FO.preyPull;
+FO.damage=function (t,amount,src,o) {
+  if (src?.fit && src!==t) amount*=src.fit*(src.prey && src.prey===t.kin?BEAT:1);
+  return damage.call(this,t,amount,src,o);
+};
+FO.preyPull=(u,o)=>pull(u,o)+(u.prey && u.prey===o.kin?PULL:0);
 const leads=id=>FO.units[id].ai==='fighter' && FO.units[id].attack.dmg>0;
-FO.draftRules={need,types,type,all,rating,captain,match,choices,open,pick,take,cost,BUDGET,STAR,HIGH,MID,lead,average,ranks,crew,leads,dice};
+FO.draftRules={SQUAD,BEAT,BUDGET,STAR,cost,kinds,table,all,kind,prey,beats,edge,captain,captains,match,answer,pick,take,ranks,crew,rally,leads,dice,shuffle};
 })(typeof window==='undefined'?global.FO:window.FO);

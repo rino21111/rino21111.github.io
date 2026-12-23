@@ -15,6 +15,9 @@ out.mkdir(parents=True, exist_ok=True)
 CHANGES = [
     # A drafted squad fights as it is: no training, so both sides are equal.
     ('js/march-company.js', 'function train(u,p) {', 'function train(u,p) {\n  return;'),
+    # Strengths and weaknesses count on both sides, from the first blow.
+    ('js/march-company.js', 'return FO.startBattle(battleSeed(s),units=>{',
+     'return FO.startBattle(battleSeed(s),units=>{\n    FO.draftRules.rally(units,FO.draft.match);'),
     ('js/march.js', 'const battlefield = roads ? FO.marchFields.route : FO.marchFields.make;',
      'const battlefield = (n,seed,known) => ({...FO.marchFields.route(n,seed,known),boss:false,bossId:undefined,foes:FO.draft.foes});'),
     ('js/march.js', 'function advance() {', "function advance() {\n  phase='drafted'; $('marchSkip').hidden=true; return FO.draft.won(outcome,s);"),
@@ -27,7 +30,7 @@ CHANGES = [
 }
 FO.march = {play,enter,"""),
     ('js/main.js', '  const dt = Math.min(0.1, (now - last) / 1000); last = now;',
-     '  const dt = Math.min(0.1, (now - last) / 1000); last = now;\n  if (FO.draft.cover) { acc = 0; requestAnimationFrame(frame); return; }'),
+     '  const dt = Math.min(0.1, (now - last) / 1000); last = now;\n  if (FO.draft.frame || FO.draft.wait) { acc = 0; FO.draft.frame?.(dt); requestAnimationFrame(frame); return; }'),
 ]
 
 def read(name):
@@ -47,7 +50,7 @@ css = '\n'.join(read(f) for f in sheets)
 css = re.sub(r'url\((?!["\']?(?:data:|#))[^)]*\)', 'none', css)
 (out / 'game.css').write_text(css)
 
-mode = "\n;window.FO.flags.home=false;window.FO.draft={cover:true,title:''};\n"
+mode = "\n;window.FO.flags.home=false;window.FO.draft={wait:true,title:''};\n"
 parts = [[], [], [], []]
 for i, f in enumerate(scripts):
     code = f'/* {f} */\n{read(f)}\n;\n'
@@ -56,7 +59,7 @@ for i, f in enumerate(scripts):
     parts[min(3, i * 4 // len(scripts))].append(code)
 for i, p in enumerate(parts):
     (out / f'game{i + 1}.js').write_text(''.join(p))
-for f in ('rules.js', 'screen.js', 'screen.css'):
+for f in ('rules.js', 'stage.js', 'screen.js', 'screen.css'):
     (out / f).write_text((here / f).read_text())
 
 body = re.search(r'<body>(.*?)<script src=', page, re.S).group(1)
@@ -66,7 +69,7 @@ body = re.search(r'<body>(.*?)<script src=', page, re.S).group(1)
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bannerfolk draft</title>
-<meta name="claude:search" content="A rough playable test of a draft for the game Bannerfolk. You and an enemy captain take turns picking fighters for set positions, then the two squads fight and you keep a few for the next match. Dark blue, with painted fighter portraits. Also called an auto battler or a football-style draft.">
+<meta name="claude:search" content="A rough playable test of a draft for the game Bannerfolk. You and an enemy captain take turns picking fighters who stand on the battlefield, each good against one kind of fighter. Then the two squads fight and you keep a few for the next match. Pixel-art fighters on autumn, snow and forest fields. Also called an auto battler or a football-style draft.">
 <meta name="theme-color" content="#101826">
 <link rel="stylesheet" href="game.css">
 <link rel="stylesheet" href="screen.css">
@@ -75,6 +78,7 @@ body = re.search(r'<body>(.*?)<script src=', page, re.S).group(1)
 {body}
 <section id="draft" aria-label="Draft"><p class="d-load">Loading the fighters…</p></section>
 {''.join(f'<script src="game{i + 1}.js"></script>' + chr(10) for i in range(4))}<script src="rules.js"></script>
+<script src="stage.js"></script>
 <script src="screen.js"></script>
 </body>
 </html>
