@@ -95,7 +95,11 @@ const table={
     alch_firebrand:['shooter','flyer',1.79], alch_napalm:['shooter','flyer foot',2.01], alch_firestorm:['shooter','flyer foot fast',1.66],
     alch_acid:['shooter','armour',2.29], alch_gas:['shooter','armour caster',2.11], alch_doctor:['shooter','armour caster giant',1.81],
 };
-const all=Object.keys(table), kind=id=>table[id][0], prey=id=>table[id][1].split(' ');
+// In the journey one fighter is the hero, and learns to beat more kinds than
+// their form alone does. No one else in a match is ever of the hero's family.
+let hero=null;
+const all=Object.keys(table), kind=id=>table[id][0], own=id=>table[id][1].split(' ');
+const prey=id=>hero&&family(id)===hero.family?[...new Set([...own(id),...hero.learned])]:own(id);
 const beats=(a,b)=>prey(a).includes(kind(b));
 const family=id=>FO.units[id].tree.base, step=id=>FO.units[id].tree.tier||0;
 const families={}; for (const id of all) (families[family(id)]??=[]).push(id);
@@ -172,26 +176,26 @@ function match(n,kept,released,seed) {
 // Good against what they have, and hard for what is left to answer.
 const answer=(pool,own,other)=>most(pool,id=>edge([id],other)+.25*edge([id],pool.filter(x=>x!==id)));
 // Play the rest out in the head. A captain's taste is no secret.
-function ahead(pool,own,other,style) {
+function ahead(pool,own,other,style,size=SQUAD) {
   return most(pool,id=>{
-    const m={mine:[...own,id],foe:other.slice(),pool:pool.filter(x=>x!==id)};
-    m.turn=m.pool.length?(m.foe.length<SQUAD?'foe':'mine'):null;
+    const m={size,mine:[...own,id],foe:other.slice(),pool:pool.filter(x=>x!==id)};
+    m.turn=m.pool.length?(m.foe.length<size?'foe':'mine'):null;
     while (m.turn) take(m,m.turn==='foe'?pick(style,m.pool,m.foe,m.mine):answer(m.pool,m.mine,m.foe));
     return edge(m.mine,m.foe);
   });
 }
-function pick(style,pool,own,other,theirs) {
-  if (style==='ahead') return ahead(pool,own,other,theirs||'answer');
+function pick(style,pool,own,other,theirs,size) {
+  if (style==='ahead') return ahead(pool,own,other,theirs||'answer',size);
   if (kinds[style]) { const like=pool.filter(id=>kind(id)===style); if (like.length) return answer(like,own,other); }
   return answer(pool,own,other);
 }
 function take(m,id) {
-  const side=m[m.turn];
-  if (side.length>=SQUAD || !m.pool.includes(id)) return false;
+  const side=m[m.turn], size=m.size||SQUAD;
+  if (side.length>=size || !m.pool.includes(id)) return false;
   side.push(id); m.pool=m.pool.filter(x=>x!==id);
   const next=m.turn==='mine'?'foe':'mine';
   if (!m.pool.length) m.turn=null;
-  else if (m[next].length<SQUAD) m.turn=next;
+  else if (m[next].length<size) m.turn=next;
   return true;
 }
 // Everyone who stays takes a step along a path, and costs one for every step
@@ -199,10 +203,10 @@ function take(m,id) {
 // same price. There is more to spend after every match.
 const STEP=+(env.STEP||.08), SEATS=4, cost=id=>Math.min(3,1+step(id)), budget=won=>Math.min(8,3+won);
 // Front ranks nearest the middle, five to a row, as the usual enemy stands.
-// Their captain is in the middle of the second.
-function ranks(squad,lead) {
+// Their captain is in the middle of the second, and `aides` stand beside them.
+function ranks(squad,lead,aides=[]) {
   const o=squad.slice().sort((a,b)=>!!FO.units[a].attack.range-!!FO.units[b].attack.range), out=[];
-  if (lead) o.splice(6,0,lead.id);
+  if (lead) o.splice(6,0,lead.id,...aides.map(a=>a.id));
   for (let i=0;i<o.length;i+=5) {
     const row=o.slice(i,i+5);
     row.forEach((id,j)=>out.push({id,x:782+68*(i/5),y:440+(j-(row.length-1)/2)*58}));
@@ -217,13 +221,19 @@ function crew(squad) {
   }
   return list;
 }
+// What someone has to lose in a fight, before a hero's might.
+const health=id=>FO.units[id].hp*table[id][2]*(1+STEP*step(id));
 // At the start of a fight, on both sides alike.
-function rally(units,{captain:lead,even}={}) {
+function rally(units,{captain:lead,aides=[],even,hero:first}={}) {
+  const leaders=[lead,...aides].filter(Boolean);
   for (const u of units) {
-    const row=u.def.id===lead?.id && u.team===0?null:table[u.def.id];
-    if (!row && u.def.id!==lead?.id) continue;
-    u.fit=row?row[2]*(1+(even?0:STEP*step(u.def.id))):lead.might; u.hp=u.maxHp=Math.max(1,Math.round(u.maxHp*u.fit));
-    if (row) { u.kin=row[0]; u.prey=row[1].split(' '); }
+    const boss=u.team===0 && leaders.find(c=>c.id===u.def.id), row=boss?null:table[u.def.id];
+    if (!row && !boss) continue;
+    u.fit=row?row[2]*(1+(even?0:STEP*step(u.def.id))):boss.might;
+    const chosen=first && u.team===1 && u.def.id===first.id;
+    if (chosen) { u.fit*=first.might; u.size=first.size||1; }
+    u.hp=u.maxHp=chosen&&first.hp||Math.max(1,Math.round(u.maxHp*u.fit));
+    if (row) { u.kin=row[0]; u.prey=u.team===1?prey(u.def.id):own(u.def.id); }
   }
 }
 const damage=FO.damage, pull=FO.preyPull;
@@ -233,5 +243,5 @@ FO.damage=function (t,amount,src,o) {
 };
 FO.preyPull=(u,o)=>pull(u,o)+(u.prey?.includes(o.kin)?PULL:0);
 const leads=id=>FO.units[id].ai==='fighter' && FO.units[id].attack.dmg>0;
-FO.draftRules={SQUAD,BEAT,STEP,SEATS,cost,budget,kinds,table,all,families,family,step,paths,kind,prey,beats,edge,captain,captains,match,answer,pick,take,ranks,crew,rally,leads,dice,shuffle};
+FO.draftRules={get hero(){return hero;},set hero(h){hero=h;},form,grown,most,SQUAD,BEAT,STEP,SEATS,cost,budget,kinds,table,all,families,family,step,paths,kind,prey,beats,edge,captain,captains,match,answer,pick,take,ranks,crew,health,rally,leads,dice,shuffle};
 })(typeof window==='undefined'?global.FO:window.FO);

@@ -33,13 +33,11 @@ function stand(list) {
       const u=FO.spawn(p.id,p.x,p.y,p.team);
       u.face=p.face??(p.team===0?-1:1); u.pop=0;
       a={u,key:p.key}; actors.set(p.key,a);
-      a.tag=document.createElement(p.go?'button':'span');
-      if (p.go) { a.tag.type='button'; a.tag.onclick=()=>a.go(); a.tag.onpointerenter=e=>{ if (e.pointerType==='mouse') a.over?.(true); }; a.tag.onpointerleave=e=>{ if (e.pointerType==='mouse') a.over?.(false); }; }
-      layer.append(a.tag);
     } else if (hypot(p.x-a.u.x,p.y-a.u.y)>2) {
       a.run=still.matches?null:{x:a.u.x,y:a.u.y,t:0,time:min(1.05,.25+hypot(p.x-a.u.x,p.y-a.u.y)/420),hop:p.hop,done:p.done};
       if (still.matches) { a.u.x=p.x; a.u.y=p.y; }
     }
+    if (!a.tag || !a.go!==!p.go) label(a,!!p.go);
     a.x=p.x; a.y=p.y; a.go=p.go; a.over=p.over; a.face=p.face??(p.team===0?-1:1);
     if (a.u.def.id!==p.id) become(a,p);
     if (a.u.team!==p.team) a.u.team=a.u.side=p.team;
@@ -48,6 +46,14 @@ function stand(list) {
     if (p.say) a.tag.setAttribute('aria-label',p.say);
   }
   w.rebuildGrid();
+}
+// A tag over a fighter, or a button if there is something to do with them.
+function label(a,button) {
+  a.tag?.remove(); a.words=null;
+  a.tag=document.createElement(button?'button':'span'); layer.append(a.tag);
+  if (!button) return;
+  a.tag.type='button'; a.tag.onclick=()=>a.go();
+  a.tag.onpointerenter=e=>{ if (e.pointerType==='mouse') a.over?.(true); }; a.tag.onpointerleave=e=>{ if (e.pointerType==='mouse') a.over?.(false); };
 }
 // The same fighter in a new form, in a flash of light.
 function become(a,p) {

@@ -21,7 +21,7 @@ const R=F.draftRules, known=F.discovery.snapshot(F.discovery.read());
 // One fight between two drafted squads. Won by mine?
 function fight(mine,foe,seed,banner,n=1,match={}) {
   F.draftMatch=match;
-  const land={...F.marchFields.route(3,seed+n,known),boss:false,foes:R.ranks(foe,match.captain)}; delete land.bossId;
+  const land={...F.marchFields.route(3,seed+n,known),boss:false,foes:R.ranks(foe,match.captain,match.aides)}; delete land.bossId;
   const crew=R.crew(mine), captain=crew.find(p=>R.leads(p.id))||crew[0];
   const s={seed:(seed^Math.imul(n,0x2545f491))>>>0,field:3,crew,history:[],regroup:0,discovery:known,captain:captain.uid,leader:null};
   if (banner) s.banner=banner;

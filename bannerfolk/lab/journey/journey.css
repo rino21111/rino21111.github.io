@@ -1,0 +1,70 @@
+/* The rough journey, on top of the draft's own styles. */
+#draft {--vale:#b48cff}
+#draft :is(ol,ul) {margin:0;padding:0;list-style:none}
+#draft .hm-scene {position:absolute;left:0;top:0;z-index:0} #draft>.hm-fade {z-index:9}
+
+/* The road: the picture above, what you can do about it below. */
+.j-panel {position:absolute;inset:auto 0 0;z-index:3;box-sizing:border-box;padding:0 12px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:flex-end;gap:9px;max-width:980px;margin:0 auto}
+.j-title {text-align:center;text-shadow:0 1px 3px #000,0 0 12px #0a1220} .j-title h1 {font:700 25px/1.12 Georgia,serif;text-wrap:balance}
+#draft .j-title p {font-size:15px;line-height:1.35;margin-top:5px;text-wrap:balance} .j-title span {color:var(--gold)}
+.j-trail {display:flex;justify-content:center;align-items:center;gap:0;margin-bottom:7px!important}
+.j-trail li {width:26px;height:26px;border-radius:50%;background:#0c1424d0;border:2px solid #7f8aa0;box-sizing:border-box;display:grid;place-items:center;position:relative;font-size:13px;line-height:1}
+.j-trail li+li {margin-left:15px} .j-trail li+li::before {content:"";position:absolute;right:100%;top:50%;width:15px;margin-right:2px;border-top:2px dotted #c9cfd699}
+.j-trail .won {border-color:var(--gold);color:var(--gold)} .j-trail .lost {border-color:var(--them);color:var(--them)} .j-trail .now {border-color:#fff;background:var(--gold);box-shadow:0 0 0 4px #ffce7e44}
+.j-trail li:last-child {border-color:var(--vale);color:var(--vale);width:32px;height:32px;font-size:18px}
+.j-note {text-align:center;font-size:14px;color:var(--soft);text-shadow:0 1px 2px #000;min-height:38px;text-wrap:balance}
+.j-title.sky::before {content:"";position:absolute;inset:-14px -12px -26px;z-index:-1;background:linear-gradient(#0a1220d0,#0a122090 60%,#0a122000)}
+.j-title.sky {position:absolute;z-index:4;inset:max(14px,env(safe-area-inset-top)) 12px auto;pointer-events:none}
+.j-taunt {display:block;width:fit-content;margin:9px 0 0 auto;text-align:left;max-width:min(230px,56vw);background:#1b1236f0;color:#eadfff;border:1px solid #7a55cc;font:italic 600 15px/1.3 Georgia,serif;padding:8px 13px;border-radius:12px 12px 2px 12px;quotes:none;animation:d-say .4s 1.4s ease-out both,j-gone .6s 8s ease-in forwards} @keyframes j-gone {to{opacity:0}}
+.j-taunt.last {position:relative;margin:max(16px,env(safe-area-inset-top)) 14px 0 auto;animation:d-say .4s 1.4s ease-out both}
+
+.j-heroes {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#draft .j-hero {display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px 10px;border-radius:8px;background:#0d1626e0;border:2px solid #ffffff1f;min-width:0}
+.j-hero img {width:72px;height:72px;object-fit:contain;image-rendering:pixelated} .j-hero b {display:block;font:700 19px/1.1 Georgia,serif}
+.j-hero span {font-size:13px;color:var(--soft)} #draft .j-hero p {font-size:13px;line-height:1.3;margin-top:3px} .j-hero svg {width:13px;height:13px;margin-right:3px;vertical-align:-2px}
+#draft :is(.j-hero,.j-way):is(.on,:hover) {border-color:#ffce7e88} #draft :is(.j-hero,.j-way).on {border-color:var(--gold);background-color:#17243a;box-shadow:0 0 0 3px #ffce7e33}
+
+.j-ways {display:grid;gap:8px}
+#draft .j-way {position:relative;overflow:hidden;display:block;width:100%;text-align:left;padding:10px 12px 9px;border-radius:8px;border:2px solid #ffffff1f;background:linear-gradient(100deg,#0d1626 45%,#0d162600 92%),var(--land,#33475c);min-height:124px}
+.j-way[data-land="3"] {--land:linear-gradient(#a7b377 55%,#7e9158 56%)} .j-way[data-land="0"] {--land:linear-gradient(#e0975a 55%,#b8864e 56%)} .j-way[data-land="1"] {--land:linear-gradient(#31606a 55%,#234a52 56%)}
+.j-way[data-land="2"] {--land:linear-gradient(#b8cfdf 55%,#8fb0c8 56%)} .j-way[data-land="4"] {--land:linear-gradient(#22415a 55%,#1b3545 56%)} .j-way[data-land="5"] {--land:linear-gradient(#8a4538 55%,#54302f 56%)}
+.j-art {position:absolute;right:-6px;top:0;width:184px;height:105px;image-rendering:pixelated;-webkit-mask:linear-gradient(90deg,#0000,#000 28%);mask:linear-gradient(90deg,#0000,#000 28%)}
+.j-way>:not(.j-art) {position:relative} .j-way h2 {font:700 20px/1.1 Georgia,serif;margin:0;text-shadow:0 1px 3px #000}
+#draft .j-news {font-size:13px;line-height:1.3;color:#dfe4e8;max-width:calc(100% - 158px);margin-top:3px;text-shadow:0 1px 2px #000,0 0 6px #0d1626}
+.j-foe {display:flex;gap:6px;align-items:center;margin-top:5px} .j-foe img {width:30px;height:30px;object-fit:contain;image-rendering:pixelated;transform:scaleX(-1)}
+#draft .j-foe p {font-size:13px;line-height:1.25;text-shadow:0 1px 2px #000,0 0 6px #0d1626} .j-foe b {color:var(--them)} .j-ways.one .j-foe p {max-width:190px}
+#draft .j-prize {max-width:none;font-size:13px;font-weight:700;color:var(--gold);margin-top:4px;text-shadow:0 1px 2px #000,0 0 6px #0d1626} .j-prize svg {width:14px;height:14px;margin-right:4px;vertical-align:-2px}
+.j-folk {display:flex;margin-top:5px;gap:1px} .j-folk img {width:28px;height:28px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 1px 1px #000c)}
+
+/* On the field. */
+.d-tag .hero {color:var(--gold);font-weight:800} .d-tag .vile {color:var(--them)} .d-tag :is(.vale),.d-next .vale {color:var(--vale)!important}
+.d-tag.raised small {color:#d9c6ff} .d-tag.friend small {color:#a8f0c0}
+.d-tag.plain small {font-size:16px!important;display:block!important} .d-tag.plain .d-vs {top:26px!important}
+.d-vs.many {flex-wrap:wrap;justify-content:center;width:74px;box-sizing:border-box}
+.d-say h3 small {font:600 15px/1 var(--body,system-ui,sans-serif);color:var(--soft);margin-left:8px} #draft .d-from {color:#cfe3ff;font-style:italic}
+#draft .d-boss small {color:var(--them)}
+.j-bubble {position:absolute;left:0;bottom:calc(var(--r)*3.6px*var(--z) + 6px);transform:translateX(-62%);width:max-content;max-width:190px;background:var(--ink);color:#2a1d12;font:italic 600 15px/1.3 Georgia,serif;padding:7px 12px;border-radius:12px 12px 2px 12px;quotes:none;text-shadow:none;animation:d-say .3s .9s ease-out both;white-space:normal;text-align:left}
+.j-bubble::after {content:"";position:absolute;left:62%;top:100%;border:7px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.j-beat {opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s} :is(.one,.told) .j-beat:not(.two),.told .j-beat {opacity:1;transform:none} .j-beat+.j-beat {margin-top:7px!important}
+.j-beat svg {width:16px;height:16px;margin-right:5px;vertical-align:-3px} .j-beat b {color:var(--gold)} .j-beat.two {color:#d9c6ff}
+#draft.camp {background:radial-gradient(ellipse 60% 55% at 50% 55%,#ff9a3c14,#0a122066 70%,#0a1220c8 100%)}
+
+/* The end. */
+.end .j-title h1 {font-size:32px} .j-why {display:grid;gap:5px;text-align:center;font-size:15px;line-height:1.35;text-shadow:0 1px 2px #000} .end .d-go {max-width:420px;align-self:center}
+
+@media (min-width:760px) {
+  .j-panel {padding:0 24px 20px;gap:12px} .j-title h1 {font-size:36px} #draft .j-title p {font-size:18px}
+  .j-ways {grid-template-columns:1fr 1fr;gap:14px} .j-ways.one {grid-template-columns:minmax(0,600px);justify-content:center}
+  #draft .j-news {max-width:calc(100% - 200px)}
+  .j-heroes {gap:14px;max-width:720px;margin:0 auto;width:100%} #draft .j-hero {flex-direction:row;text-align:left;gap:10px;padding:10px 14px}
+  .j-panel .d-go {max-width:420px;align-self:center} .j-note {font-size:16px;min-height:0} .j-taunt {font-size:18px;margin-right:4vw;max-width:320px}
+  #draft :is(.j-news,.j-foe p,.j-prize) {font-size:14px} .j-way h2 {font-size:23px} .j-art {width:210px;height:120px}
+  .d-head {background:linear-gradient(#0a1220d8,#0a122070 60%,#0a122000)} .d-vs.many {width:auto;flex-wrap:nowrap}
+}
+@media (max-width:759px) {
+  .sky .j-trail {justify-content:flex-start} .j-title.sky {text-align:left} #draft .sky p {max-width:62%}
+  .d-head {background:linear-gradient(#0a1220e0,#0a122090 65%,#0a122000)}
+  .in .d-vs.many {width:52px;padding:2px 3px;gap:1px} .in .d-vs.many svg {width:10px;height:10px}
+  .in small.hero {display:none}
+}
+@media (max-height:690px) and (max-width:759px) { .j-news {display:none} #draft .j-way {min-height:0} .j-art {width:122px;height:70px} .j-folk img {width:25px;height:25px} }
