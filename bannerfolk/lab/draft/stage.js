@@ -69,13 +69,13 @@ function mark(all) {
   while (marks.length>list.length) marks.pop().el.remove();
   list.forEach((p,i)=>{
     const m=marks[i]||(marks[i]={el:layer.insertBefore(document.createElement('i'),web)});
-    Object.assign(m,p); m.el.className=p.look; m.el.textContent=p.text||'';
+    m.html=null; Object.assign(m,p); m.el.className=p.look; if (p.html!=null) m.el.innerHTML=p.html; else m.el.textContent=p.text||'';
   });
 }
 // Lines from one fighter to another: who goes after whom.
 function link(list) {
   threads=list; web.replaceChildren();
-  for (const t of threads) { t.el=document.createElementNS(web.namespaceURI,'path'); t.el.setAttribute('class',t.look); web.append(t.el); }
+  for (const t of threads) { t.el=document.createElementNS(web.namespaceURI,'path'); t.el.setAttribute('class',t.look); if (t.color) t.el.style.stroke=t.color; web.append(t.el); }
 }
 const under=FO.fine.shadows;
 FO.fine.shadows=function (c,...rest) {

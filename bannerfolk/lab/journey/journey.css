@@ -49,6 +49,25 @@
 .j-beat svg {width:16px;height:16px;margin-right:5px;vertical-align:-3px} .j-beat b {color:var(--gold)} .j-beat.two {color:#d9c6ff}
 #draft.camp {background:radial-gradient(ellipse 60% 55% at 50% 55%,#ff9a3c14,#0a122066 70%,#0a1220c8 100%)}
 
+/* What everyone has learned: a full disc leaves a sign, an empty ring strikes it. */
+.s-fire {--s:#ff9446} .s-cold {--s:#86dcff} .s-blood {--s:#ff6b7c} .s-held {--s:#b0e268} .s-curse {--s:#cda6ff}
+.j-t {display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;box-sizing:border-box;flex:none;position:relative;font-style:normal;vertical-align:-4px}
+.j-t svg {width:11px;height:11px;display:block} .j-t.leave {background:var(--s);color:#0a1220} .j-t.strike {background:#0a1220e0;border:2px solid var(--s);color:var(--s)} .j-t.strike svg {width:9px;height:9px}
+.j-t.two::after {content:"2";position:absolute;right:-4px;top:-5px;font:800 9px/11px var(--body,system-ui,sans-serif);min-width:11px;text-align:center;border-radius:6px;background:var(--ink);color:#2a1d12;text-shadow:none}
+.j-t.dim {opacity:.55}
+.j-b {position:absolute;top:23px;left:0;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:2px;width:max-content} .j-b b {font:800 14px/1 var(--body,system-ui,sans-serif);color:var(--gold);text-shadow:0 1px 2px #000}
+#draft .j-b .d-vs {position:static;transform:none;width:auto}
+.j-m {display:inline-flex;align-items:center;gap:2px;margin-left:7px;padding:2px 6px;border-radius:9px;background:#0a1220d0;color:var(--s);vertical-align:-4px} .j-m svg {width:12px;height:12px;margin-right:2px}
+.j-m i {width:7px;height:7px;border-radius:50%;box-sizing:border-box;border:2px solid var(--s)} .j-m .l {background:var(--s)} .j-m .new {animation:j-new .7s ease-in-out infinite alternate} @keyframes j-new {to{opacity:.25}}
+#draft .d-name {width:380px;margin-left:-190px}
+@media (min-width:760px) { #draft .d-name.mine {width:auto;margin-left:-104px;text-align:left;white-space:nowrap} }
+.d-web .sign {stroke-width:3.500}
+.j-does {display:flex;flex-wrap:wrap;gap:3px 14px} #draft .j-does {color:var(--ink);margin-bottom:3px} .j-do .j-t {margin-right:5px} .j-do small {font-size:inherit;color:var(--good);margin-left:5px} .j-do.alone {color:var(--soft)}
+#draft .j-tired {color:var(--gold)} .hint .j-t,.j-note .j-t,.j-grow .j-t,.d-grow .j-t {margin:0 2px} .j-beat .j-t {margin-right:5px}
+.j-cloth {width:72px;height:72px;display:grid;place-items:center} .j-cloth :is(img,canvas,svg) {max-width:84px;max-height:84px;image-rendering:pixelated} .j-hero .j-t {margin-right:4px} .j-hero .j-t svg,.j-note .j-t svg {margin:0}
+#draft .j-learn {display:flex;align-items:center;gap:5px;font-size:13px;line-height:1.25;font-weight:700;margin-top:3px;text-shadow:0 1px 2px #000,0 0 6px #0d1626} .j-learn img {width:30px;height:30px;object-fit:contain;image-rendering:pixelated} .j-learn .j-t {margin:0 4px 0 2px} .j-learn small {font-size:inherit;font-weight:500;color:#dfe4e8} .j-learn small::before {content:", "}
+.j-score {position:fixed;z-index:20;left:14px;top:62px;display:flex;gap:6px;pointer-events:none} .j-score[hidden] {display:none} .j-score span {display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:12px;background:#0a1220d0;color:var(--s);font:800 15px/1.2 var(--body,system-ui,sans-serif)} .j-score svg {width:14px;height:14px;fill:currentColor}
+
 /* The end. */
 .end .j-title h1 {font-size:32px} .j-why {display:grid;gap:5px;text-align:center;font-size:15px;line-height:1.35;text-shadow:0 1px 2px #000} .end .d-go {max-width:420px;align-self:center}
 
@@ -64,7 +83,15 @@
 @media (max-width:759px) {
   .sky .j-trail {justify-content:flex-start} .j-title.sky {text-align:left} #draft .sky p {max-width:62%}
   .d-head {background:linear-gradient(#0a1220e0,#0a122090 65%,#0a122000)}
-  .in .d-vs.many {width:52px;padding:2px 3px;gap:1px} .in .d-vs.many svg {width:10px;height:10px}
+  .j-b {top:18px} .in .j-b {top:5px;flex-wrap:wrap;width:min(74px,calc(100vw/var(--n,7)))} #draft .in .d-vs {flex-wrap:wrap;justify-content:center;gap:1px 2px;padding:2px 4px} .in .d-vs svg {width:11px;height:11px}
   .in small.hero {display:none}
+  /* What theirs have learned is in the panel. */
+  .plain .j-b {flex-wrap:wrap;width:104px} .j-m.small {margin-left:3px;padding:2px 4px;gap:1px} .j-m.small i {width:4.5px;height:4.5px;border-width:1.2px}
+  .in.foe .j-t {display:none} #draft .in.foe :is(.j-b,.d-vs) {flex-wrap:nowrap;width:max-content}
+  #draft .d-say p {font-size:13px} #draft .hint p {font-size:15px} .j-does .j-t {width:16px;height:16px}
+  .less :is(.j-say,.d-now),.little .j-do small {display:none!important} #draft .least .d-say p {font-size:12px;line-height:1.25} .least .d-say h3 {font-size:20px} .least .j-does {gap:0 10px;margin-bottom:0!important} .least .j-t {width:14px;height:14px} #draft .least .d-grow {font-size:11.5px!important} .least .d-hero {width:72px;height:72px} .least .d-hero img {width:88px;height:88px}
+  .j-does {gap:2px 12px} .j-m {margin-left:5px;padding:2px 5px} .j-m i {width:6px;height:6px;border-width:1.500px}
 }
 @media (max-height:690px) and (max-width:759px) { .j-news {display:none} #draft .j-way {min-height:0} .j-art {width:122px;height:70px} .j-folk img {width:25px;height:25px} }
+@media (max-width:389px) { .d-tag small.long {font-size:9.5px} }
+@media (min-width:760px) { .j-score {left:24px;top:78px} }

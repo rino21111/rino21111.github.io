@@ -7,7 +7,8 @@ const SQUAD=7, env=typeof process!=='undefined'&&process.env||{};
 const kinds={foot:'Foot',armour:'Armour',fast:'Fast',flyer:'Flyers',shooter:'Shooters',caster:'Casters',giant:'Giants'};
 // Everyone goes for the kinds they beat first, hits them this much harder and
 // takes this much of what they deal.
-const BEAT=+(env.BEAT||3), PULL=+(env.PULL||260), TAKE=+(env.TAKE||.4);
+const law={beat:+(env.BEAT||3),pull:+(env.PULL||260),take:+(env.TAKE||.4),step:+(env.STEP||.08),few:false};
+// With `few`, evolving never adds to who somebody beats.
 // id: [what they are, who they beat, strength]. A fighter, then a
 // row for each path's three steps, as the game's own trees have them. A path
 // decides who they beat, and every step after the first adds another kind. The strength evens
@@ -98,13 +99,15 @@ const table={
 // In the journey one fighter is the hero, and learns to beat more kinds than
 // their form alone does. No one else in a match is ever of the hero's family.
 let hero=null;
-const all=Object.keys(table), kind=id=>table[id][0], own=id=>table[id][1].split(' ');
+const all=Object.keys(table), kind=id=>table[id][0], own=id=>{ const l=table[id][1].split(' '); return law.few?l.slice(0,1):l; };
 const prey=id=>hero&&family(id)===hero.family?[...new Set([...own(id),...hero.learned])]:own(id);
 const beats=(a,b)=>prey(a).includes(kind(b));
 const family=id=>FO.units[id].tree.base, step=id=>FO.units[id].tree.tier||0;
 const families={}; for (const id of all) (families[family(id)]??=[]).push(id);
 // What they can become next: the start of every path, or the end of theirs.
 const paths=id=>families[family(id)].filter(x=>step(x)===step(id)+1 && (!step(id) || FO.units[x].tree.branch===FO.units[id].tree.branch));
+// Or, where paths are open, any of their forms with one more star.
+const next=id=>families[family(id)].filter(x=>step(x)===step(id)+1);
 // Pairs where yours beats theirs, less the pairs the other way round.
 const edge=(own,other)=>own.reduce((n,a)=>n+other.reduce((k,b)=>k+(beats(a,b)?1:0)-(beats(b,a)?1:0),0),0);
 // Every captain has a taste, and says so. They also say what they are doing,
@@ -201,7 +204,7 @@ function take(m,id) {
 // Everyone who stays takes a step along a path, and costs one for every step
 // they will then have taken. Those at the end of theirs stay as they are, at the
 // same price. There is more to spend after every match.
-const STEP=+(env.STEP||.08), SEATS=4, cost=id=>Math.min(3,1+step(id)), budget=won=>Math.min(8,3+won);
+const SEATS=4, cost=id=>Math.min(3,1+step(id)), budget=won=>Math.min(8,3+won);
 // Front ranks nearest the middle, five to a row, as the usual enemy stands.
 // Their captain is in the middle of the second, and `aides` stand beside them.
 function ranks(squad,lead,aides=[]) {
@@ -222,14 +225,14 @@ function crew(squad) {
   return list;
 }
 // What someone has to lose in a fight, before a hero's might.
-const health=id=>FO.units[id].hp*table[id][2]*(1+STEP*step(id));
+const health=id=>FO.units[id].hp*table[id][2]*(1+law.step*step(id));
 // At the start of a fight, on both sides alike.
 function rally(units,{captain:lead,aides=[],even,hero:first}={}) {
   const leaders=[lead,...aides].filter(Boolean);
   for (const u of units) {
     const boss=u.team===0 && leaders.find(c=>c.id===u.def.id), row=boss?null:table[u.def.id];
     if (!row && !boss) continue;
-    u.fit=row?row[2]*(1+(even?0:STEP*step(u.def.id))):boss.might;
+    u.fit=row?row[2]*(1+(even?0:law.step*step(u.def.id))):boss.might;
     const chosen=first && u.team===1 && u.def.id===first.id;
     if (chosen) { u.fit*=first.might; u.size=first.size||1; }
     u.hp=u.maxHp=chosen&&first.hp||Math.max(1,Math.round(u.maxHp*u.fit));
@@ -238,10 +241,10 @@ function rally(units,{captain:lead,aides=[],even,hero:first}={}) {
 }
 const damage=FO.damage, pull=FO.preyPull;
 FO.damage=function (t,amount,src,o) {
-  if (src?.fit && src!==t) amount*=src.fit*(src.prey?.includes(t.kin)?BEAT:1)*(t.prey?.includes(src.kin)?TAKE:1);
+  if (src?.fit && src!==t) amount*=src.fit*(src.prey?.includes(t.kin)?law.beat:1)*(t.prey?.includes(src.kin)?law.take:1);
   return damage.call(this,t,amount,src,o);
 };
-FO.preyPull=(u,o)=>pull(u,o)+(u.prey?.includes(o.kin)?PULL:0);
+FO.preyPull=(u,o)=>pull(u,o)+(u.prey?.includes(o.kin)?law.pull:0);
 const leads=id=>FO.units[id].ai==='fighter' && FO.units[id].attack.dmg>0;
-FO.draftRules={get hero(){return hero;},set hero(h){hero=h;},form,grown,most,SQUAD,BEAT,STEP,SEATS,cost,budget,kinds,table,all,families,family,step,paths,kind,prey,beats,edge,captain,captains,match,answer,pick,take,ranks,crew,health,rally,leads,dice,shuffle};
+FO.draftRules={hurt:damage,next,get hero(){return hero;},set hero(h){hero=h;},form,grown,most,SQUAD,law,SEATS,cost,budget,kinds,table,all,families,family,step,paths,kind,prey,beats,edge,captain,captains,match,answer,pick,take,ranks,crew,health,rally,leads,dice,shuffle};
 })(typeof window==='undefined'?global.FO:window.FO);
