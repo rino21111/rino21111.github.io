@@ -58,15 +58,31 @@ const has=id=>book[R.family(id)]||lines[id]||[];
 const count=(id,t)=>{ let n=0; for (const x of has(id)) if (x===t) n++; return Math.min(2,n); };
 
 /* ---------- in a fight ---------- */
-// The first burst of a sign takes this much of their health, the second twice
-// as much, and so on. So a band with one plan ends a long battle stronger than
-// a band with five.
-const DEAD=set('DEAD',2.5), BURST=set('BURST',.04), LASTS=set('LASTS',6), WIDE=set('WIDE',80), DRAW=set('DRAW',160);
+// Every burst of a sign makes the next one stronger. The sign that burst the most
+// in a battle keeps what it gained for the next one, and the others lose theirs.
+// So a combination is worth little at first, and a lot to whoever keeps at it.
+const DEAD=set('DEAD',6), BURST=set('BURST',.012), LASTS=set('LASTS',6), WIDE=set('WIDE',80), DRAW=set('DRAW',160);
+let grown={};
 let tally;
 const fresh=()=>{ tally={mine:{},foe:{}}; };
 fresh();
+
+/* ---------- Vale ---------- */
+// Vale's dead are different on every journey, and what they are like is known
+// from the start. Some signs do not hold on them, and some kinds of fighter can
+// hardly hurt them, however good both are on the way there. Whoever has beaten
+// Vale before meets him with a trick or two:
+//   rise     they get up again once, unless a burst puts them down
+//   rage     they hit harder the longer it takes
+//   hunt     they all go for the hero, and hit them harder
+//   barbs    whoever hits them up close is hurt too
+const HIDE=set('HIDE',.3), RISE=set('RISE',.4), RAGE=set('RAGE',.025), HUNT=set('HUNT',420), PREY=set('PREY',1.5), BARBS=set('BARBS',.3);
+const plain={signs:[],kinds:[],tricks:[]};
+let vale=plain;
+const numb=s=>vale.signs.includes(s), tough=k=>vale.kinds.includes(k), trick=t=>vale.tricks.includes(t);
 const bears=(u,s,but)=>{ const x=u.signs?.[s]; return !!x && x.until>w.time && x.by!==but; };
 function mark(u,s,by) {
+  if (u.dead && numb(s)) return;
   const all=u.signs||(u.signs={}), x=all[s];
   // A sign is still somebody else's when you add your own to it.
   if (x && x.until>w.time && x.by!==by) x.until=w.time+LASTS; else all[s]={by,until:w.time+LASTS};
@@ -75,7 +91,7 @@ const begin=R.rally;
 R.rally=(units,m={})=>{
   begin(units,m); fresh();
   for (const u of units) {
-    u.signs=null; u.leaves=u.strikes=null;
+    u.signs=null; u.leaves=u.strikes=null; u.dead=u.again=false;
     if (m.even || !R.table[u.def.id]) continue;
     const l=[...new Set(has(u.def.id))];
     u.leaves=l.filter(t=>t[0]==='+').map(t=>[t.slice(1),count(u.def.id,t)]);
@@ -83,20 +99,24 @@ R.rally=(units,m={})=>{
     // The dead at the gate have no weakness, but for what the hero has learned.
     // They have forgotten all they knew, and they are very hard to put down.
     if (m.last && !(u.team===1 && m.hero && u.def.id===m.hero.id)) u.prey=[];
-    if (m.last && u.team===0 && m.foe?.includes(u.def.id)) { u.leaves=u.strikes=null; u.hp=u.maxHp=Math.round(u.maxHp*DEAD); }
+    if (m.last && u.team===0 && m.foe?.includes(u.def.id)) { u.leaves=u.strikes=null; u.hp=u.maxHp=Math.round(u.maxHp*DEAD); u.dead=true; u.again=trick('rise'); }
   }
 };
-const damage=FO.damage, pull=FO.preyPull;
+const damage=FO.damage, pull=FO.preyPull, kill=FO.kill;
 let bursting=false;
 FO.damage=function (t,amount,src,o) {
   const foes=!bursting && src && src!==t && src.side!==t.side && t.alive;
+  if (foes && t.dead && tough(src.kin)) amount*=HIDE;
+  if (foes && src.dead && trick('rage')) amount*=1+RAGE*w.time;
+  if (foes && src.dead && trick('hunt') && t.def.id===R.hero?.id) amount*=PREY;
   const out=damage.call(this,t,amount,src,o);
   if (!foes) return out;
+  if (t.dead && src.alive && o?.direct && !o.shot && trick('barbs')) damage.call(this,src,out*BARBS,null,{quiet:true,pure:true});
   if (src.strikes) for (const [s,n] of src.strikes) if (t.alive && bears(t,s,src)) {
     delete t.signs[s];
-    const side=tally[src.side===1?'mine':'foe'], x=side[s]||(side[s]={n:0,hurt:0}), most=t.maxHp*BURST*(x.n+n)*n;
+    const side=tally[src.side===1?'mine':'foe'], x=side[s]||(side[s]={n:0,hurt:0}), all=x.n+n+(src.side===1&&grown[s]||0), most=t.maxHp*BURST*all*n;
     x.n+=n; x.hurt+=Math.min(t.hp,most);
-    FO.emit?.('sign',t,s,src,x.n);
+    FO.emit?.('sign',t,s,src,all);
     bursting=true; try { R.hurt.call(this,t,most,src,{pure:true,bonus:true}); } finally { bursting=false; }
   }
   if (src.leaves) for (const [s,n] of src.leaves) {
@@ -105,7 +125,12 @@ FO.damage=function (t,amount,src,o) {
   }
   return out;
 };
-FO.preyPull=(u,o)=>pull(u,o)+(u.strikes && o.signs && u.strikes.some(([s])=>bears(o,s,u))?DRAW:0);
+// The dead get up again once, unless a burst put them down.
+FO.kill=function (t,src,o) {
+  if (t.again && t.alive && !bursting) { t.again=false; t.hp=Math.round(t.maxHp*RISE); FO.emit?.('again',t); return; }
+  return kill.call(this,t,src,o);
+};
+FO.preyPull=(u,o)=>pull(u,o)+(u.dead && o.side===1 && o.def.id===R.hero?.id && trick('hunt')?HUNT:0)+(u.strikes && o.signs && u.strikes.some(([s])=>bears(o,s,u))?DRAW:0);
 
 /* ---------- a band ---------- */
 // For every sign, how many in a band leave it and how many strike it.
@@ -121,15 +146,23 @@ function links(band) {
   return list;
 }
 // How much a band does for itself: for every sign, those who leave it and those
-// who strike it have to come together, and nobody strikes their own.
-function engine(band) {
-  let sum=0;
+// who strike it have to come together, and nobody strikes their own. In foes put
+// down, more or less, with what has been counted so far.
+const OFTEN=3;
+function pairs(band,gate) {
+  const out={};
   for (const s in signs) {
     let l=0,k=0,self=0;
     for (const id of band) { const a=count(id,'+'+s), b=count(id,'!'+s); l+=a; k+=b; self+=a*b; }
-    if (l*k>self) { const e=2*(l*k-self)/(l+k); sum+=e*(1+e/4); }
+    out[s]=l*k>self&&!(gate&&numb(s))?OFTEN*2*(l*k-self)/(l+k):0;
   }
+  return out;
+}
+function engine(band,gate,later=0) {
+  // Of all the signs, only one goes on growing.
+  const n=pairs(band,gate), far=s=>(grown[s]||0)+n[s]*later, main=Object.keys(n).sort((a,b)=>far(b)*n[b]-far(a)*n[a])[0]; let sum=0;
+  for (const s in n) sum+=n[s]*Math.min(1,BURST*((grown[s]||0)+n[s]*(.5+(s===main?later:0))));
   return sum;
 }
-FO.signs={signs,engine,lesson,lines,has,count,sides,links,bears,get book(){return book;},set book(b){book=b||{};},get tally(){return tally;}};
+FO.signs={signs,tough,numb,pairs,engine,lesson,lines,has,count,sides,links,bears,get book(){return book;},set book(b){book=b||{};},get grown(){return grown;},set grown(n){grown=n||{};},get vale(){return vale;},set vale(v){vale=v||plain;},get tally(){return tally;}};
 })(typeof window==='undefined'?global.FO:window.FO);

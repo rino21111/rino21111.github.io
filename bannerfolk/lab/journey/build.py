@@ -33,6 +33,6 @@ changes = [c for c in CHANGES if c[1] != FIELD] + [
 ]
 
 if __name__ == '__main__':
-    build(Path(sys.argv[1]), changes, ('rules.js', 'signs.js', 'journey.js', 'stage.js', 'places.js', 'road.js', 'screen.js', 'screen.css', 'journey.css'),
+    build(Path(sys.argv[1]), changes, ('rules.js', 'abilities.js', 'signs.js', 'journey.js', 'stage.js', 'places.js', 'road.js', 'screen.js', 'screen.css', 'journey.css'),
           (here, here.parent / 'draft'), 'Bannerfolk journey',
           'A rough playable adventure for the game Bannerfolk. You choose a banner and a hero, travel from a burning mill through a gaol, drowned graves and snow to the gate of the necromancer Vale, and at every place take turns with one of his lieutenants to call fighters to your side. Fighters set each other up in combinations, the hero grows, and Vale raises whoever you pass up. Pixel art. Also called an auto battler, a draft or a roguelite.')
