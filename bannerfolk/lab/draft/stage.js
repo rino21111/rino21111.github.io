@@ -7,7 +7,7 @@ const {min,max,hypot,sin,PI,round}=Math;
 const still=matchMedia('(prefers-reduced-motion: reduce)');
 const layer=document.createElement('div'); layer.className='d-layer';
 const web=document.createElementNS('http://www.w3.org/2000/svg','svg'); web.setAttribute('class','d-web'); web.setAttribute('aria-hidden','true');
-let threads=[];
+let threads=[], painted=[];
 const actors=new Map(), marks=[];
 let cam, aim, area, size='', onsize;
 const tall=()=>v.vw<v.vh*1.05;
@@ -48,8 +48,11 @@ function stand(list) {
   }
   w.rebuildGrid();
 }
-// Places on the ground and words between them, fixed to the field.
-function mark(list) {
+// Places on the ground and words over it, fixed to the field. A tint is
+// painted under everyone's feet, a look is an element above them.
+function mark(all) {
+  painted=all.filter(p=>p.tint);
+  const list=all.filter(p=>p.look);
   while (marks.length>list.length) marks.pop().el.remove();
   list.forEach((p,i)=>{
     const m=marks[i]||(marks[i]={el:layer.insertBefore(document.createElement('i'),web)});
@@ -61,6 +64,20 @@ function link(list) {
   threads=list; web.replaceChildren();
   for (const t of threads) { t.el=document.createElementNS(web.namespaceURI,'path'); t.el.setAttribute('class',t.look); web.append(t.el); }
 }
+const under=FO.fine.shadows;
+FO.fine.shadows=function (c,...rest) {
+  if (D.frame) {
+    c.save();
+    for (const p of painted) {
+      const {x,y,w,h}=p; c.strokeStyle=c.fillStyle=p.tint; c.beginPath();
+      if (p.zone) c.roundRect(x-w/2,y-h/2,w,h,14); else c.ellipse(x,y,w/2,h/2,0,0,2*PI);
+      if (!p.zone) c.setLineDash([5,4]);
+      c.lineWidth=p.zone?2.5:1.5; c.globalAlpha=p.zone?.3:.2; c.fill(); c.globalAlpha=p.zone?.9:.6; c.stroke(); c.setLineDash([]);
+    }
+    c.restore();
+  }
+  return under.call(this,c,...rest);
+};
 const look=(rect,now)=>{ area=rect; aim=null; if (now) cam=null; };
 function target() {
   const top=box.querySelector('.d-head')?.offsetHeight||0, low=box.querySelector('.d-foot')?.offsetHeight||0;

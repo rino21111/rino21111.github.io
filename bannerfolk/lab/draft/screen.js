@@ -98,11 +98,13 @@ function show(h,f) {
 const tag=(id,more='')=>`<small>${text(name(id))}${shine(id)}</small><span class="d-vs">${icon(R.kind(id))}<u></u>${icon(R.prey(id))}</span>${more}`;
 const look=id=>()=>{ picked=id; refresh(); };
 const hover=id=>on=>{ over=on?id:over===id?null:over; clearTimeout(hover.t); hover.t=setTimeout(refresh,on?0:60); };
+// Phones show more to the sides the shorter they are, so everyone spreads out.
+const span=()=>v.vw/Math.min(v.vw/376,(v.vh-290)/598), step=()=>Math.min(70,(span()-14)/7);
 // Seven places a side. Wide screens fight left to right, phones top to bottom.
 function place(side,i) {
-  const s=side==='mine'?-1:1, row=i%3, col=Math.floor(i/3);
-  if (S.tall()) return {x:700+(i-3)*51,y:side==='mine'?650:232};
-  return {x:700+s*(232+col*72+(row===1?22:0)),y:352+row*92};
+  const s=side==='mine'?-1:1, col=Math.floor(i/4);
+  if (S.tall()) return {x:700+(i-3)*step(),y:side==='mine'?676:206};
+  return {x:700+s*(412-col*76),y:330+(i%4)*74+col*37};
 }
 function sides(m) {
   const list=[];
@@ -112,15 +114,23 @@ function sides(m) {
   });
   return list;
 }
-const seats=m=>['mine','foe'].flatMap(side=>Array.from({length:R.SQUAD},(_,i)=>({...place(side,i),y:place(side,i).y+13,look:'d-spot '+side})));
-const area=()=>S.tall()?{x0:512,x1:888,y0:192,y1:690}:{x0:262,x1:1198,y0:282,y1:606};
+// Each side has its own ground, well clear of everyone still to be picked.
+const tint={mine:'#2f86ff',foe:'#ff4a3a'};
+const spot=(side,p)=>({x:p.x,y:p.y+13,w:44,h:19,tint:tint[side]});
+const seats=m=>['mine','foe'].flatMap(side=>{
+  const mine=side==='mine', long=S.tall(), y=long?place(side,0).y-3:446, x=long?700:mine?326:1074;
+  return [{x,y,w:long?step()*7+6:176,h:long?88:334,tint:tint[side],zone:true},
+    {x,y:long?y+(mine?57:-57):y-181,look:'d-name '+side,text:mine?'Your squad':m.captain.name+'’s squad'},
+    ...Array.from({length:R.SQUAD},(_,i)=>spot(side,place(side,i)))];
+});
+const area=()=>S.tall()?{x0:512,x1:888,y0:140,y1:738}:{x0:222,x1:1240,y0:252,y1:622};
 // The captain waits at the edge, on phones just out of sight, and fights too.
-const boss=m=>[{key:'captain',id:m.captain.id,...(S.tall()?{x:700,y:90}:{x:1132,y:436}),team:0,look:'d-boss',words:''}];
+const boss=m=>[{key:'captain',id:m.captain.id,...(S.tall()?{x:700,y:-30}:{x:1204,y:446}),team:0,look:'d-boss',words:''}];
 
 /* ---------- the draft ---------- */
 // Everyone waiting to be picked, those of a kind next to each other.
 function crowd(m) {
-  const n=game.order.length, across=S.tall()?4:5, rows=Math.ceil(n/across), dx=S.tall()?92:80, dy=S.tall()?86:98, list=[];
+  const n=game.order.length, across=S.tall()?4:5, rows=Math.ceil(n/across), dx=S.tall()?Math.min(128,(span()-8)/4):80, dy=S.tall()?86:98, list=[];
   game.order.forEach((id,i)=>{
     const row=Math.floor(i/across), size=Math.min(across,n-row*across);
     list.push({id,x:700+(i%across-(size-1)/2)*dx,y:436+(row-(rows-1)/2)*dy+(i%2)*(S.tall()?14:9)});
@@ -227,17 +237,18 @@ const top=ids=>ids.filter(id=>game.kos?.[id]).sort((a,b)=>game.kos[b]-game.kos[a
 
 /* ---------- who stays ---------- */
 // The four who stay stand apart enough for their names to fit.
-const seat=i=>S.tall()?{x:700+(i-1.5)*88,y:556}:place('mine',i);
+const seat=i=>S.tall()?{x:700+(i-1.5)*Math.min(120,span()/4.1),y:598}:{x:352+(i%2)*116,y:366+Math.floor(i/2)*126};
 function keep() {
   const m=game.match, price=id=>R.cost(stars(id)), left=R.BUDGET-sum(kept.map(price)), id=over||picked, squad=m.mine;
-  const dx=S.tall()?88:104, list=[];
+  const dx=S.tall()?Math.min(120,span()/4.1):104, list=[];
   squad.forEach((x,i)=>{
     const on=kept.includes(x), row=i<4?0:1, n=row?squad.length-4:4, j=row?i-4:i;
-    const at=on?seat(kept.indexOf(x)):{x:(S.tall()?700:790)+(j-(n-1)/2)*dx,y:(S.tall()?296:385)+row*120+(S.tall()?j%2*18:0)};
-    list.push({key:x,id:x,...at,team:1,hop:on,words:tag(x,`<em class="cost">${on?'Stays':'Costs '+price(x)}</em>`),look:'free'+(x===picked?' on':'')+(!on&&price(x)>left?' shut':''),over:hover(x),say:name(x)+(on?', staying':', costs '+price(x)),
+    const at=on?seat(kept.indexOf(x)):{x:(S.tall()?700:830)+(j-(n-1)/2)*dx,y:(S.tall()?296:385)+row*120+(S.tall()?j%2*18:0)};
+    list.push({key:x,id:x,...at,team:1,hop:on,words:tag(x,on?'':`<em class="cost">Costs ${price(x)}</em>`),look:'free'+(x===picked?' on':'')+(!on&&price(x)>left?' shut':''),over:hover(x),say:name(x)+(on?', staying':', costs '+price(x)),
       go:()=>{ picked=x; if (on) kept=kept.filter(y=>y!==x); else if (price(x)<=left) { kept.push(x); FO.audio.play('raise'); } keep(); }});
   });
-  S.stand(list); S.mark(Array.from({length:4},(_,i)=>({...seat(i),y:seat(i).y+13,look:'d-spot mine'}))); S.look(area()); S.link([]);
+  S.stand(list); S.mark([S.tall()?{x:700,y:612,w:span()-16,h:138,tint:tint.mine,zone:true}:{x:410,y:440,w:270,h:300,tint:tint.mine,zone:true},
+    {...(S.tall()?{x:700,y:694}:{x:410,y:276}),look:'d-name mine',text:'Staying with you'},...Array.from({length:4},(_,i)=>spot('mine',seat(i)))]); S.look(area()); S.link([]);
   const next=R.captain(game.wins+1), star=top(m.mine);
   const purse=el('div','d-purse',`<b>${left}</b> of ${R.BUDGET} left`);
   show(head('You beat '+m.captain.name,'Next is Captain '+next.name+', who '+next.tell[0].toLowerCase()+next.tell.slice(1)+'.',null,purse),
