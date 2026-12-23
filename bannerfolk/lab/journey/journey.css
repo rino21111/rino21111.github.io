@@ -90,7 +90,7 @@
   .plain .j-b {flex-wrap:wrap;width:104px} .j-m.small {margin-left:3px;padding:2px 4px;gap:1px} .j-m.small i {width:4.5px;height:4.5px;border-width:1.2px}
   .in.foe .j-t {display:none} #draft .in.foe :is(.j-b,.d-vs) {flex-wrap:nowrap;width:max-content}
   #draft .d-say p {font-size:13px} #draft .hint p {font-size:15px} .j-does .j-t {width:16px;height:16px}
-  .less :is(.j-say,.d-now),.little .j-do small {display:none!important} #draft .least .d-say p {font-size:12px;line-height:1.25} .least .d-say h3 {font-size:20px} #draft .least .j-do,#draft .least .j-dull,#draft .least .d-who {font-size:12px;line-height:1.2} .least .j-does {gap:0 10px;margin-bottom:0!important} .least .j-t {width:14px;height:14px} #draft .least .d-grow {font-size:11.5px!important} .least .d-hero {width:72px;height:72px} .least .d-hero img {width:88px;height:88px}
+  .less :is(.j-say,.d-now),.little .j-do small {display:none!important} #draft .least .d-say p {font-size:12px;line-height:1.25} .least .d-say h3 {font-size:20px} #draft .least .d-go {min-height:42px} #draft .least .j-do,#draft .least .j-dull,#draft .least .d-who {font-size:12px;line-height:1.2} .least .j-does {gap:0 10px;margin-bottom:0!important} .least .j-t {width:14px;height:14px} #draft .least .d-grow {font-size:11.5px!important} .least .d-hero {width:72px;height:72px} .least .d-hero img {width:88px;height:88px}
   .j-does {gap:2px 12px} .j-m {margin-left:5px;padding:2px 5px} .j-m i {width:6px;height:6px;border-width:1.500px}
 }
 @media (max-height:690px) and (max-width:759px) { #draft .j-way {min-height:0} .j-art {width:122px;height:70px} .j-folk img {width:25px;height:25px} }

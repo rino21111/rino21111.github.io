@@ -190,8 +190,8 @@ function meter(band,more) {
   const all=add.length+sum(Object.values(n).map(x=>x.leave+x.strike));
   return Object.keys(n).map(s=>{
     const dots=(k,c,t)=>`<i class="${c}"></i>`.repeat(n[s][k])+`<i class="${c} new"></i>`.repeat(add.filter(x=>x===t+s).length);
-    const d=dots('leave','l','+')+dots('strike','k','!');
-    return d?`<span class="j-m s-${s}${all>11?' small':''}${useless('+'+s)?' no':''}">${glyph(s)}${counted(s)>1?`<b>×${counted(s)}</b>`:''}${d}</span>`:'';
+    const d=dots('leave','l','+')+dots('strike','k','!'), no=useless('+'+s);
+    return d?`<span class="j-m s-${s}${all>11?' small':''}${no?' no':''}">${glyph(s)}${no?'':(counted(s)>1?`<b>×${counted(s)}</b>`:'')+d}</span>`:'';
   }).join('');
 }
 // Who they beat, then what they have learned. A coin is dim until someone in
@@ -490,7 +490,7 @@ function ahead() {
 }
 const tired=id=>game.rest.includes(key(id)) && R.next(id).length>0 && !isHero(id);
 function camp(first) {
-  const m=game.match, H=game.hero, long=S.tall(), forms=J.can(game,H.id), room=J.room(game,game.won), one_=n=>n===1?'One':n===2?'Two':n===3?'Three':n===4?'Four':'Five';
+  const m=game.match, H=game.hero, long=S.tall(), forms=J.can(game,H.id), room=J.room(game,game.won), one_=n=>['No one','One','Two','Three','Four','Five','Six','Seven'][n];
   if (first) {
     kept=new Map(); heroTo=forms.length?null:H.id; box.classList.add('camp'); scenery={id:here().id,y:long?130:258};
     if (!heroTo) { picked=H.id; aim=forms.length===1?forms[0]:null; }
@@ -527,7 +527,7 @@ function camp(first) {
   rest.forEach((x,i)=>{
     const n=picked?rest.length:i<4?Math.min(4,rest.length):rest.length-4, j=picked||i<4?i:i-4, off=j-(n-1)/2;
     const at=picked?{x:mid+off*Math.min(long?80:92,width/(n+.3)),y:feet(x,lay.at[0])}:{x:mid+off*Math.min(120,width/4.3),y:long?feet(x,lay.at[i<4?0:1]):400+(i<4?0:124)};
-    list.push({key:key(x),id:x,...at,team:1,words:long&&picked&&isHero(x)?'':tag(x,'',band),look:'free'+(picked?' row':'')+(x===picked?' on':'')+(!isHero(x)&&seats<1?' shut':''),over:hover(x),say:called(x),go:goTo(x)});
+    list.push({key:key(x),id:x,...at,team:1,words:picked&&isHero(x)?'':tag(x,'',band),look:'free'+(picked?' row':'')+(x===picked?' on':'')+(!isHero(x)&&seats<1?' shut':''),over:hover(x),say:called(x),go:goTo(x)});
   });
   ways.forEach((x,i)=>{
     const to='to '+x;
