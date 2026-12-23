@@ -195,7 +195,7 @@ function meter(band,more) {
   return Object.keys(n).map(s=>{
     const dots=(k,c,t)=>`<i class="${c}"></i>`.repeat(n[s][k])+`<i class="${c} new"></i>`.repeat(add.filter(x=>x===t+s).length);
     const d=dots('leave','l','+')+dots('strike','k','!'), no=useless('+'+s);
-    return d?`<span class="j-m s-${s}${all>11?' small':''}${no?' no':''}">${glyph(s)}${no?'':(counted(s)>1?`<b>×${counted(s)}</b>`:'')+d}</span>`:'';
+    return d?`<span class="j-m s-${s}${all>15?' small tiny':all>11?' small':''}${no?' no':''}">${glyph(s)}${no?'':(counted(s)>1?`<b>×${counted(s)}</b>`:'')+d}</span>`:'';
   }).join('');
 }
 // Who they beat, then what they have learned. A coin is dim until someone in

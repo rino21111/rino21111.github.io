@@ -98,6 +98,7 @@
 @media (max-width:389px) { .j-m {margin-left:3px;padding:2px 4px;gap:1px} .j-m i {width:4.5px;height:4.5px;border-width:1.2px} .j-m b {font-size:11px;margin-right:1px} #draft .hint .j-beat {font-size:14px;line-height:1.28} .j-beat+.j-beat {margin-top:4px!important} .d-tag small.long {font-size:9.5px} }
 @media (min-width:760px) { .j-score {left:24px;top:78px} }
 #draft :is(p,.j-do,.hint,.j-learn) .j-t {vertical-align:middle;top:-1px} #draft :is(.j-note,.d-grow) .j-t.leave {margin:0 4px 0 2px} #draft :is(p,.j-do,.hint p,.j-learn) .j-t.strike {margin:0 6px 0 4px}
+@media (max-width:759px) { .j-m.tiny {margin-left:2px;padding:2px 3px;gap:.5px} .j-m.tiny i {width:4px;height:4px;border-width:1px} .j-m.tiny b {font-size:10.5px} }
 /* How to play, over whichever screen asked. */
 #draft .j-help {font-size:19px;font-weight:800;padding:0;width:48px;color:var(--gold)} .j-panel .d-acts {align-self:stretch}
 .j-guide {position:absolute;inset:0;z-index:9;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:#050a14c8;pointer-events:auto}
