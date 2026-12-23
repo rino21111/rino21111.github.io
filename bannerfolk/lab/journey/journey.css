@@ -109,3 +109,14 @@
 #draft .j-kinds {display:flex;flex-wrap:wrap;gap:4px 14px;margin:14px 0;padding-top:12px;border-top:1px solid #37476a;font-size:13px;color:var(--ink)} .j-kinds svg {width:14px;height:14px;margin-right:5px;vertical-align:-2px}
 @media (min-width:760px) { .j-panel .d-acts {width:min(100%,420px);align-self:center} #draft .j-help {width:58px;min-height:58px} }
 @media (max-height:690px) { .j-page {padding:12px 14px} .j-page h2 {font-size:20px;margin-bottom:8px!important} .j-page ul {gap:6px} .j-page li p {font-size:13px;line-height:1.28} #draft .j-kinds {margin:9px 0;padding-top:8px;font-size:12px;gap:2px 12px} }
+/* Chapters: a trail for each, quick stops smaller than battles, and what a boss leaves you. */
+#draft .j-trail .name {width:auto;height:auto;border:0;background:none;font:700 15px/1 Georgia,serif;color:var(--ink);white-space:nowrap;margin-right:2px} .j-trail .name+li::before {display:none} .j-trail .name+li {margin-left:8px}
+.j-trail .stop {width:16px;height:16px;font-size:10px} #draft .j-trail .stop b {font-size:0} .j-trail .stop.won,.j-trail .stop.been {background:var(--gold)} .j-trail .stop.lost {background:var(--them)}
+.j-trail .now b {color:#0a1220} .j-trail .been {border-color:var(--gold)} .j-trail .boss.now {background:var(--vale)}
+.j-vale.far {display:block;opacity:.86} #draft .j-get {font-size:14px;line-height:1.35;margin-top:5px;max-width:58%;text-shadow:0 1px 2px #000,0 0 6px #0d1626} #draft .j-learn {max-width:74%} #draft .j-way.quick {min-height:112px;box-sizing:border-box} .j-way.quick .j-folk img {width:38px;height:38px}
+#draft .j-pick {flex:1;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;padding:0 6px} .j-pick>svg {width:17px;height:17px;color:#0a1220!important;fill:#0a1220} .j-pick .j-t svg {width:11px;height:11px} #draft .j-ask {color:var(--ink);font-weight:700}
+.j-big {font:700 34px/1 Georgia,serif!important;color:var(--gold)} .j-t.large {transform:scale(2.4)}
+@media (max-width:759px) { .j-trail li+li {margin-left:12px} .j-trail li+li::before {width:12px} }
+@media (min-width:760px) { .d-foot:has(.j-pick) {grid-template-columns:auto minmax(0,440px) 440px} #draft .j-pick {min-height:58px;font-size:16px} .in:has(.hero) .j-b {max-width:124px;flex-wrap:wrap} }
+@media (max-width:389px) { #draft .d-tag:not(.plain) small {font-size:11px} #draft .d-tag:not(.plain) small.long {font-size:10px} }
+@media (min-width:760px) { #draft .j-way.quick {min-height:126px} }

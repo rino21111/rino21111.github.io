@@ -7,8 +7,8 @@
 const R=FO.draftRules, w=FO.world, env=typeof process!=='undefined'&&process.env||{};
 const set=(k,v)=>env[k]?JSON.parse(env[k]):v;
 // Who beats whom decides less here than in the draft, and never grows. A star
-// is worth much more.
-Object.assign(R.law,{beat:set('BEAT',2),take:set('TAKE',.6),step:set('STEP',.2),few:true});
+// is worth much more. Everyone has more health, so there is time for combinations.
+Object.assign(R.law,{beat:set('BEAT',2),take:set('TAKE',.6),step:set('STEP',.2),hp:set('HP',1.35),few:true});
 // Each sign has a banner. Under it, the hero leaves that sign from the start.
 const signs={
   fire:{banner:'phoenix',word:'fire',color:'#ff8a3c'},
@@ -43,8 +43,24 @@ const lessons={
   ghost_possessor:'!curse +curse +cold', ghost_wraith:'+cold !fire !cold',
   slime_ooze:'+held !held !fire', slime_acid:'!cold +held +fire',
   mino_bull:'!cold +held +fire', mino_keeper:'+blood !held +curse',
-  dryad_briar:'!fire +held !blood', dryad_blossom:'+curse !fire +held',
+  dryad_briar:'!fire !curse +held', dryad_blossom:'+curse !fire +held',
   alch_firebrand:'+fire +fire !fire', alch_acid:'+curse !cold +curse',
+  peasant_torch:'+fire !blood +fire', peasant_mudlark:'+held !curse !held', builder:'!cold +blood !held',
+  bomber_potato:'+curse !fire +fire', sapper:'!held +fire !cold', grenadier:'+blood !fire +fire',
+  catapult_trebuchet:'!cold !held +held', catapult_flinger:'!blood +curse !fire',
+  snake_viper:'!curse +curse !blood', snake_python:'+held !held +held',
+  frog:'!curse +curse !held', tadpole_dart:'+curse !curse +curse',
+  lizard_caiman:'!blood +blood !held', lizard_frill:'!fire +curse +fire',
+  hog_porcupine:'+blood !held +blood', hog_armadillo:'!curse +cold !blood',
+  skunk_stinker:'+curse !fire +curse', skunk_badger:'!fire !curse +blood',
+  monkey_chimp:'!curse +held !blood', monkey_baboon:'!blood +curse !curse',
+  gob_glue:'+held !fire +held', gob_underdog:'+curse !held +blood',
+  wolf_howler:'!curse +curse +cold', wolf_scent:'+blood !curse !blood',
+  cerb_hound:'!fire +fire !curse', cerb_gate:'+cold !cold +held',
+  drg_scorcher:'+fire !fire +fire', drg_frostling:'+cold !cold +cold', drg_spark:'!cold +fire !held', drg_hoarder:'!held +curse !blood',
+  hydra:'+blood !blood +blood', hydra_venom:'!blood +cold !curse',
+  medusa_gazer:'+held !held +cold', medusa_viper:'!curse +blood +curse',
+  ogre_glutton:'!blood +blood !cold', ogre_hurler:'!held +held !fire',
 };
 const lesson={}, lines={};
 for (const [first,line] of Object.entries(lessons)) {
@@ -58,20 +74,20 @@ const has=id=>book[R.family(id)]||lines[id]||[];
 const count=(id,t)=>{ let n=0; for (const x of has(id)) if (x===t) n++; return Math.min(2,n); };
 
 /* ---------- in a fight ---------- */
-// Every burst of a sign makes the next one stronger. The sign that burst the most
-// in a battle keeps what it gained for the next one, and the others lose theirs.
-// So a combination is worth little at first, and a lot to whoever keeps at it.
-const DEAD=set('DEAD',6), BURST=set('BURST',.012), LASTS=set('LASTS',6), WIDE=set('WIDE',80), DRAW=set('DRAW',160);
+// A burst takes a share of a foe's full health, in hundredths: START at first, one
+// more for every burst of that sign in the battle, and what the sign has gained in
+// the battles before. One who has learned it twice does it twice as well. Bosses
+// feel only a part of it.
+const START=set('START',15), BIG=set('BIG',.3), LASTS=set('LASTS',6), WIDE=set('WIDE',80), DRAW=set('DRAW',160);
 let grown={};
 let tally;
 const fresh=()=>{ tally={mine:{},foe:{}}; };
 fresh();
 
-/* ---------- Vale ---------- */
-// Vale's dead are different on every journey, and what they are like is known
-// from the start. Some signs do not hold on them, and some kinds of fighter can
-// hardly hurt them, however good both are on the way there. Whoever has beaten
-// Vale before meets him with a trick or two:
+/* ---------- bosses ---------- */
+// What a boss's people are like is known from the start of a run. One sign does
+// not hold on them, and some kinds of fighter can hardly hurt them, however good
+// both are on the way there. After a run that was won, the last boss has more:
 //   rise     they get up again once, unless a burst puts them down
 //   rage     they hit harder the longer it takes
 //   hunt     they all go for the hero, and hit them harder
@@ -91,15 +107,19 @@ const begin=R.rally;
 R.rally=(units,m={})=>{
   begin(units,m); fresh();
   for (const u of units) {
-    u.signs=null; u.leaves=u.strikes=null; u.dead=u.again=false;
-    if (m.even || !R.table[u.def.id]) continue;
+    u.signs=null; u.leaves=u.strikes=null; u.dead=u.again=u.boss=false;
+    if (m.last && u.team===0) {
+      u.dead=true;
+      if (u.def.id===m.captain.id) { u.boss=true; u.hp=u.maxHp=Math.round(u.maxHp*(m.captain.body||1)); }
+    }
+    if (m.even || !R.table[u.def.id] || u.boss) continue;
     const l=[...new Set(has(u.def.id))];
     u.leaves=l.filter(t=>t[0]==='+').map(t=>[t.slice(1),count(u.def.id,t)]);
     u.strikes=l.filter(t=>t[0]==='!').map(t=>[t.slice(1),count(u.def.id,t)]);
-    // The dead at the gate have no weakness, but for what the hero has learned.
-    // They have forgotten all they knew, and they are very hard to put down.
+    // A boss's people have no weakness, but for what the hero has learned. They
+    // have forgotten all they knew, and they are hard to put down.
     if (m.last && !(u.team===1 && m.hero && u.def.id===m.hero.id)) u.prey=[];
-    if (m.last && u.team===0 && m.foe?.includes(u.def.id)) { u.leaves=u.strikes=null; u.hp=u.maxHp=Math.round(u.maxHp*DEAD); u.dead=true; u.again=trick('rise'); }
+    if (u.dead && m.foe?.includes(u.def.id)) { u.leaves=u.strikes=null; u.hp=u.maxHp=Math.round(u.maxHp*(m.hard||1)); u.again=trick('rise'); }
   }
 };
 const damage=FO.damage, pull=FO.preyPull, kill=FO.kill;
@@ -114,7 +134,7 @@ FO.damage=function (t,amount,src,o) {
   if (t.dead && src.alive && o?.direct && !o.shot && trick('barbs')) damage.call(this,src,out*BARBS,null,{quiet:true,pure:true});
   if (src.strikes) for (const [s,n] of src.strikes) if (t.alive && bears(t,s,src)) {
     delete t.signs[s];
-    const side=tally[src.side===1?'mine':'foe'], x=side[s]||(side[s]={n:0,hurt:0}), all=x.n+n+(src.side===1&&grown[s]||0), most=t.maxHp*BURST*all*n;
+    const side=tally[src.side===1?'mine':'foe'], x=side[s]||(side[s]={n:0,hurt:0}), all=(START+x.n+(src.side===1&&grown[s]||0))*n, most=t.maxHp*all/100*(t.boss?BIG:1);
     x.n+=n; x.hurt+=Math.min(t.hp,most);
     FO.emit?.('sign',t,s,src,all);
     bursting=true; try { R.hurt.call(this,t,most,src,{pure:true,bonus:true}); } finally { bursting=false; }
@@ -125,7 +145,7 @@ FO.damage=function (t,amount,src,o) {
   }
   return out;
 };
-// The dead get up again once, unless a burst put them down.
+// Some get up again once, unless a burst put them down.
 FO.kill=function (t,src,o) {
   if (t.again && t.alive && !bursting) { t.again=false; t.hp=Math.round(t.maxHp*RISE); FO.emit?.('again',t); return; }
   return kill.call(this,t,src,o);
@@ -161,8 +181,8 @@ function pairs(band,gate) {
 function engine(band,gate,later=0) {
   // Of all the signs, only one goes on growing.
   const n=pairs(band,gate), far=s=>(grown[s]||0)+n[s]*later, main=Object.keys(n).sort((a,b)=>far(b)*n[b]-far(a)*n[a])[0]; let sum=0;
-  for (const s in n) sum+=n[s]*Math.min(1,BURST*((grown[s]||0)+n[s]*(.5+(s===main?later:0))));
+  for (const s in n) sum+=n[s]*Math.min(1,(START+(grown[s]||0)+n[s]*(.5+(s===main?later:0)))/100);
   return sum;
 }
-FO.signs={signs,tough,numb,pairs,engine,lesson,lines,has,count,sides,links,bears,get book(){return book;},set book(b){book=b||{};},get grown(){return grown;},set grown(n){grown=n||{};},get vale(){return vale;},set vale(v){vale=v||plain;},get tally(){return tally;}};
+FO.signs={START,signs,tough,numb,pairs,engine,lesson,lines,has,count,sides,links,bears,get book(){return book;},set book(b){book=b||{};},get grown(){return grown;},set grown(n){grown=n||{};},get vale(){return vale;},set vale(v){vale=v||plain;},get tally(){return tally;}};
 })(typeof window==='undefined'?global.FO:window.FO);

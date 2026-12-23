@@ -7,7 +7,7 @@ const SQUAD=7, env=typeof process!=='undefined'&&process.env||{};
 const kinds={foot:'Foot',armour:'Armour',fast:'Fast',flyer:'Flyers',shooter:'Shooters',caster:'Casters',giant:'Giants'};
 // Everyone goes for the kinds they beat first, hits them this much harder and
 // takes this much of what they deal.
-const law={beat:+(env.BEAT||3),pull:+(env.PULL||260),take:+(env.TAKE||.4),step:+(env.STEP||.08),few:false};
+const law={beat:+(env.BEAT||3),pull:+(env.PULL||260),take:+(env.TAKE||.4),step:+(env.STEP||.08),hp:1,few:false};
 // With `few`, evolving never adds to who somebody beats.
 // id: [what they are, who they beat, strength]. A fighter, then a
 // row for each path's three steps, as the game's own trees have them. A path
@@ -104,6 +104,8 @@ const prey=id=>hero&&family(id)===hero.family?[...new Set([...own(id),...hero.le
 const beats=(a,b)=>prey(a).includes(kind(b));
 const family=id=>FO.units[id].tree.base, step=id=>FO.units[id].tree.tier||0;
 const families={}; for (const id of all) (families[family(id)]??=[]).push(id);
+// More rows for the table, from a mode that has more fighters.
+const add=rows=>{ for (const id in rows) { table[id]=rows[id]; all.push(id); (families[family(id)]??=[]).push(id); } };
 // What they can become next: the start of every path, or the end of theirs.
 const paths=id=>families[family(id)].filter(x=>step(x)===step(id)+1 && (!step(id) || FO.units[x].tree.branch===FO.units[id].tree.branch));
 // Or, where paths are open, any of their forms with one more star.
@@ -225,7 +227,7 @@ function crew(squad) {
   return list;
 }
 // What someone has to lose in a fight, before a hero's might.
-const health=id=>FO.units[id].hp*table[id][2]*(1+law.step*step(id));
+const health=id=>FO.units[id].hp*table[id][2]*(1+law.step*step(id))*law.hp;
 // At the start of a fight, on both sides alike.
 function rally(units,{captain:lead,aides=[],even,hero:first}={}) {
   const leaders=[lead,...aides].filter(Boolean);
@@ -235,7 +237,7 @@ function rally(units,{captain:lead,aides=[],even,hero:first}={}) {
     u.fit=row?row[2]*(1+(even?0:law.step*step(u.def.id))):boss.might;
     const chosen=first && u.team===1 && u.def.id===first.id;
     if (chosen) { u.fit*=first.might; u.size=first.size||1; }
-    u.hp=u.maxHp=chosen&&first.hp||Math.max(1,Math.round(u.maxHp*u.fit));
+    u.hp=u.maxHp=chosen&&first.hp||Math.max(1,Math.round(u.maxHp*u.fit*(even?1:law.hp)));
     if (row) { u.kin=row[0]; u.prey=u.team===1?prey(u.def.id):own(u.def.id); }
   }
 }
@@ -246,5 +248,5 @@ FO.damage=function (t,amount,src,o) {
 };
 FO.preyPull=(u,o)=>pull(u,o)+(u.prey?.includes(o.kin)?law.pull:0);
 const leads=id=>FO.units[id].ai==='fighter' && FO.units[id].attack.dmg>0;
-FO.draftRules={hurt:damage,next,get hero(){return hero;},set hero(h){hero=h;},form,grown,most,SQUAD,law,SEATS,cost,budget,kinds,table,all,families,family,step,paths,kind,prey,beats,edge,captain,captains,match,answer,pick,take,ranks,crew,health,rally,leads,dice,shuffle};
+FO.draftRules={add,hurt:damage,next,get hero(){return hero;},set hero(h){hero=h;},form,grown,most,SQUAD,law,SEATS,cost,budget,kinds,table,all,families,family,step,paths,kind,prey,beats,edge,captain,captains,match,answer,pick,take,ranks,crew,health,rally,leads,dice,shuffle};
 })(typeof window==='undefined'?global.FO:window.FO);

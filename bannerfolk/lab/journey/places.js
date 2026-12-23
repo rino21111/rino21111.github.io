@@ -29,6 +29,7 @@ function finish(c) {
 /* ---------- building blocks ---------- */
 const stone=list('3a3f52 575d70 7b8190 a3a8ae c9cbc4'), cold=list('2c3a56 45587a 6b83a3 9bb3c8 d2e2ea'), dark=list('16182a 25273d 393a54 555573 78789a');
 const wood=list('3b2331 5d3636 845040 ad7449 d59d5f'), thatch=list('5a3a2e 8a5a36 b98544 deb35c f6d98a'), tile=list('4a1f33 7a2f3c a8443e d16a45 ee9a58');
+const dirt=list('33292c 54403a 7a5c46 9b7b55 bb9c6b');
 const snow=list('7d9cc0 a9c6dd d3e6f0 ffffff ffffff'), plaster=list('6d5860 96786f c4a283 e5c89a f8e4b8'), slate=list('242c48 36436a 4e6190 6f86b4 98aed2');
 // Courses of stone or planks, lighter to the left.
 function wall(c,x,y,w,h,k,{course=4,brick=6}={}) {
@@ -130,10 +131,10 @@ const art={
       for (let j=0;j<24;j++) { const w=j<8?14+j*1.1:23; for (let i=-w;i<w;i++) { const rib=(q(i+40)%9)===0; r(c,x+i,G-40+j+q(i*tilt*.05),1,1,cream[rib?0:i<w*.1?2:1]); } }
       for (let i=-25;i<25;i++) { r(c,x+i,G-16+q(i*tilt*.05),1,7,wood[i%6===0?1:i<0?3:2]); r(c,x+i,G-16+q(i*tilt*.05),1,1,wood[4]); }
       wheel(c,x-15,G-6+q(-15*tilt*.05),7,wood); wheel(c,x+15,G-6+q(15*tilt*.05),7,wood);
-      for (let i=-18;i<16;i++) r(c,x+i,G-42+q(i*tilt*.05),1,2+q(2*hash(i,x)),snow[i<0?3:2]);
+      for (let i=-18;i<16;i++) r(c,x+i,G-42+q(i*tilt*.05),1,2+q(2*hash(i,x)),dirt[i<0?3:2]);
     }
     wheel(c,80,G-7,8,wood); r(c,72,G-3,6,6,wood[3]);
-    for (let x=6;x<162;x++) { const h=4+7*Math.pow(sin(x*.043+1),2)+2.5*sin(x*.21); for (let j=0;j<h;j++) r(c,x,G+5-j,1,1,snow[j>h-2?3:j>h*.5?2:1]); }
+    for (let x=6;x<162;x++) { const h=4+7*Math.pow(sin(x*.043+1),2)+2.5*sin(x*.21); for (let j=0;j<h;j++) r(c,x,G+5-j,1,1,dirt[j>h-2?3:j>h*.5?2:1]); }
     pole(c,80,G-10,26,reds);
   },
   hall(c,on) {
@@ -171,6 +172,66 @@ const art={
     for (let i=-14;i<16;i+=5) { r(c,84+i,G-36,1,36,'#120f22'); } r(c,68,G-20,32,1,'#120f22'); r(c,68,G-10,32,1,'#120f22');
     r(c,79,G-52,11,8,cream[2]); r(c,81,G-44,7,3,cream[1]); r(c,81,G-49,2,3,'#7a3cff'); r(c,86,G-49,2,3,'#7a3cff'); r(c,78,G-55,2,3,golds[1]); r(c,83,G-56,3,4,golds[2]); r(c,89,G-55,2,3,golds[1]);
     on.glow.push([84,G-12,30,'#8a4dff'],[44,G-46,11,'#8a4dff'],[124,G-46,11,'#8a4dff']); on.torch.push([62,G-14],[106,G-14]);
+  },
+  quarry(c,on) {
+    // Three cut steps of rock, a crane over them and blocks waiting below.
+    for (const [x,y,w,h] of [[46,64,72,22],[24,46,118,22],[3,28,162,28]]) { for (let j=0;j<h;j++) { const lean=q((h-j)*.18); for (let i=lean;i<w-lean;i++) { const n=(j<2?4:i<w*.35?3:i<w*.72?2:1)-(j>1&&(hash((x+i)>>2,(y-j)>>3)>.8||(i+j*3)%23===0)?1:0); r(c,x+i,G-y+j,1,1,stone[max(0,n)]); } } }
+    for (let j=0;j<20;j++) { const w=j<5?6+j:11; r(c,84-w,G-20+j,2*w,1,'#12141f'); } r(c,72,G-22,24,3,wood[3]); r(c,72,G-22,3,22,wood[2]); r(c,93,G-22,3,22,wood[1]);
+    line(c,136,G-28,136,G-80,wood[3],3); line(c,136,G-78,102,G-72,wood[3],2); line(c,136,G-64,118,G-75,wood[2],2); line(c,105,G-72,105,G-58,wood[1],1); r(c,99,G-58,13,9,cold[3]); r(c,99,G-58,13,2,cold[4]); r(c,108,G-56,4,7,cold[1]);
+    for (const [x,w,h] of [[22,17,13],[40,12,9],[140,18,14],[124,11,8]]) { r(c,x-w/2,G-h,w,h,stone[2]); r(c,x-w/2,G-h,w,2,stone[4]); r(c,x-w/2,G-h+2,3,h-2,stone[3]); r(c,x+w/2-3,G-h+2,3,h-2,stone[1]); }
+    wheel(c,56,G-4,5,wood); wheel(c,64,G-4,5,wood); r(c,50,G-13,20,6,wood[3]); r(c,50,G-13,20,1,wood[4]);
+  },
+  crater(c,on) {
+    // A broken rim with fire at the bottom.
+    for (let x=0;x<168;x++) { const d=abs(x-84)/84, h=26+24*Math.pow(1-abs(d-.55)/.55,2)*(d<1.1?1:0)+4*sin(x*.33)+3*sin(x*.9); for (let j=0;j<h;j++) { const n=(j>h-2?4:j>h*.7?3:j>h*.35?2:1)-(hash(x>>1,j>>1)>.82?1:0)-(x>84&&j<h-2?1:0); r(c,x,G-j,1,1,dark[max(0,n)]); } }
+    for (let j=0;j<16;j++) { const w=30+j*1.1; r(c,84-w,G-30+j*1.9,2*w,2,j<3?'#ffd873':j<7?'#ff9a3c':j<11?'#d9502c':'#8a2a2c'); }
+    for (const [x,y,l] of [[30,-12,14],[46,-6,20],[122,-8,22],[140,-16,12],[14,-6,10]]) { line(c,x,G+y,x+l*.5,G+y-4,'#ff7a34',1); line(c,x+l*.5,G+y-4,x+l,G+y-1,'#ffb347',1); }
+    for (const [x,h] of [[20,16],[150,14],[38,10],[132,9]]) for (let j=0;j<h;j++) { const w=(h-j)*.4+1; r(c,x-w,G-j,w,1,dark[3]); r(c,x,G-j,w,1,dark[1]); }
+    on.fire.push([58,G-26,52,14]); on.glow.push([84,G-22,46,'#ff6a28']); on.smoke.push([70,G-34],[98,G-36]);
+  },
+  den(c,on) {
+    // The first boss's cave, with what is left of whoever came before.
+    for (let x=2;x<166;x++) { const u=(x-84)/82, h=68*Math.sqrt(max(0,1-u*u))+4*sin(x*.4)+2*sin(x*1.1); for (let j=0;j<h;j++) { const v=(x/168)+(1-j/h)*.35, n=(j>h-2?4:v<.45?3:v<.8?2:1)-((j%9===8)||hash(x>>2,j>>2)>.86?1:0); r(c,x,G-j,1,1,stone[max(0,n)]); } }
+    for (let j=0;j<46;j++) { const w=j<18?8+j*1.05:27+sin(j)*1; r(c,84-w-2,G-46+j,2*w+4,1,stone[0]); r(c,84-w,G-46+j,2*w,1,'#0d0f1a'); }
+    for (const [x,h] of [[64,9],[74,6],[93,7],[103,10]]) for (let j=0;j<h;j++) r(c,x-(h-j)*.25,G-41+j+abs(x-84)*.42,max(1,(h-j)*.5),1,stone[3]);
+    for (const [x,y] of [[30,0],[142,1],[52,2]]) { r(c,x-4,G+y-7,8,6,cream[2]); r(c,x-3,G+y-1,6,2,cream[1]); r(c,x-3,G+y-5,2,2,'#1b1526'); r(c,x+1,G+y-5,2,2,'#1b1526'); }
+    for (const [x,l] of [[18,9],[40,7],[122,10],[152,8]]) { line(c,x,G,x+l,G-2,cream[2],2); r(c,x-1,G-1,3,3,cream[2]); r(c,x+l-1,G-3,3,3,cream[2]); }
+    bare(c,14,G-20,30,'#2a2030','#5a4a52'); bare(c,154,G-22,26,'#2a2030','#5a4a52');
+    r(c,76,G-24,5,3,'#ffcf62'); r(c,88,G-24,5,3,'#ffcf62'); on.glow.push([84,G-22,18,'#ff9a3c']); on.torch.push([46,G-14],[122,G-14]);
+  },
+  peak(c,on) {
+    // The second boss's: a horned mountain on fire inside.
+    for (let x=0;x<168;x++) { const d=abs(x-84), h=(d<14?80-d*.2:max(0,84-d*1.02))+3*sin(x*.5)+2*sin(x*1.3); for (let j=0;j<h;j++) { const n=(j>h-2?4:x<78?3:x<100?2:1)-((q(j+x*.4)%11===0)||hash(x>>1,j>>2)>.84?1:0); r(c,x,G-j,1,1,dark[max(0,n)]); } }
+    for (const s of [-1,1]) for (let i=0;i<26;i++) r(c,84+s*(13+i*.75+(i>14?(i-14)*.5:0))-2,G-74-i*.75+(i>20?(i-20):0),5-i*.13,2,cream[s<0?2:1]);
+    for (let j=0;j<44;j++) { const w=j<16?4+j*1.1:21; r(c,84-w-2,G-44+j,2*w+4,1,dark[0]); r(c,84-w,G-44+j,2*w,1,j<14?'#5a1c26':j<26?'#a83a2a':j<36?'#f07a34':'#ffd873'); }
+    for (const x of [70,79,88,97]) for (let j=0;j<8;j++) r(c,x-(8-j)*.3,G-38+j+abs(x-84)*.4,max(1,(8-j)*.6),1,cream[2]);
+    for (const [x,y,l] of [[38,-14,16],[52,-34,12],[112,-28,14],[124,-10,18]]) { line(c,x,G+y,x+l*.4,G+y-6,'#ff7a34',1); line(c,x+l*.4,G+y-6,x+l,G+y-3,'#ffb347',1); }
+    on.glow.push([84,G-14,40,'#ff6a28']); on.fire.push([66,G-1,36,13]); on.smoke.push([84,G-78]);
+  },
+  inn(c,on) {
+    wall(c,40,G-22,84,22,stone,{course:5,brick:9}); wall(c,40,G-42,84,20,plaster,{course:99,brick:99}); for (const x of [40,54,68,82,96,110,121]) r(c,x,G-42,3,20,wood[2]); r(c,40,G-24,84,3,wood[2]); r(c,40,G-24,84,1,wood[4]);
+    slope(c,32,G-66,100,25,tile,9); r(c,108,G-76,9,16,stone[2]); r(c,108,G-76,9,2,stone[4]); r(c,114,G-74,3,14,stone[1]);
+    door(c,76,G-17,12,17,'#ffb347'); for (const x of [47,60,100,112]) { r(c,x-2,G-15,9,8,wood[1]); r(c,x-1,G-14,7,6,'#ffd873'); r(c,x+2,G-14,1,6,wood[1]); } for (const x of [59,87,101]) { r(c,x,G-37,7,8,'#ffce5a'); r(c,x+3,G-37,1,8,wood[1]); }
+    r(c,129,G-52,2,52,wood[3]); r(c,129,G-52,18,2,wood[3]); r(c,134,G-49,12,10,wood[2]); r(c,135,G-48,10,8,golds[1]); r(c,138,G-46,4,5,cream[2]); r(c,142,G-45,1,3,cream[2]);
+    for (const x of [24,150]) { r(c,x-6,G-11,11,11,wood[2]); r(c,x-5,G-11,4,11,wood[3]); r(c,x-6,G-9,11,1,stone[1]); r(c,x-6,G-3,11,1,stone[1]); }
+    on.glow.push([82,G-10,20,'#ffb84d']); on.smoke.push([112,G-78]);
+  },
+  yard(c,on) {
+    for (let x=8;x<160;x+=9) { r(c,x,G-19,3,19,wood[3]); r(c,x+2,G-19,1,19,wood[1]); r(c,x,G-21,2,2,wood[4]); } r(c,8,G-14,152,2,wood[2]); r(c,8,G-7,152,2,wood[1]);
+    slope(c,56,G-52,56,14,slate,5); r(c,60,G-38,3,38,wood[3]); r(c,105,G-38,3,38,wood[1]); r(c,60,G-26,48,2,wood[2]);
+    for (const [x,k] of [[68,3],[76,4],[84,3],[92,4],[100,3]]) { line(c,x,G-2,x,G-30,wood[k],1); r(c,x-1,G-35,3,6,stone[4]); r(c,x+1,G-34,1,5,stone[2]); }
+    for (const x of [26,42]) { r(c,x,G-34,3,34,wood[2]); r(c,x-9,G-26,21,3,wood[3]); r(c,x-5,G-29,13,14,golds[1]); r(c,x-5,G-29,4,14,golds[2]); r(c,x+5,G-29,3,14,golds[0]); r(c,x-3,G-39,9,9,cream[2]); r(c,x+3,G-38,3,8,cream[1]); r(c,x-5,G-23,13,1,wood[1]); }
+    for (const x of [126,146]) { line(c,x-7,G,x-2,G-32,wood[2],2); line(c,x+8,G,x+3,G-32,wood[1],2); for (let j=-11;j<=11;j++) for (let i=-11;i<=11;i++) { const d=hypot(i,j); if (d<11.3) r(c,x+i,G-24+j,1,1,d<3?golds[2]:d<6?reds[i<0?2:1]:d<9?cream[i<0?2:1]:reds[i<0?1:0]); } }
+    pole(c,84,G-51,18,blues); on.torch.push([56,G-20],[112,G-20]);
+  },
+  shrine(c,on) {
+    for (const [y,w] of [[0,96],[-4,80],[-8,64]]) { r(c,84-w/2,G+y-4,w,5,cold[2]); r(c,84-w/2,G+y-4,w,1,cold[4]); r(c,84+w/2-6,G+y-3,6,4,cold[1]); }
+    for (const x of [56,112]) { round(c,x,G-54,4,43,cold); r(c,x-7,G-57,14,4,cold[3]); r(c,x-7,G-57,14,1,cold[4]); r(c,x-6,G-14,12,3,cold[3]); }
+    r(c,48,G-63,72,6,cold[3]); r(c,48,G-63,72,1,cold[4]); r(c,48,G-58,72,1,cold[0]); roof(c,50,G-79,68,16,cold,3);
+    r(c,74,G-24,20,13,cold[2]); r(c,74,G-24,6,13,cold[3]); r(c,71,G-27,26,4,cold[3]); r(c,71,G-27,26,1,cold[4]);
+    for (let j=-7;j<=7;j++) for (let i=-7;i<=7;i++) { const d=hypot(i,j); if (d<7.4) r(c,84+i,G-36+j,1,1,d<3?'#ffffff':d<5.5?'#c8f4ff':'#7fd8ff'); }
+    bush(c,26,G-6,9,['#1d3a34','#2c5a48','#4a8460','#7fb57a']); bush(c,144,G-6,10,['#1d3a34','#2c5a48','#4a8460','#7fb57a']); for (const x of [38,130]) { r(c,x-3,G-13,7,13,cold[2]); r(c,x-3,G-13,2,13,cold[3]); r(c,x-4,G-15,9,3,cold[3]); }
+    on.glow.push([84,G-36,30,'#7fd8ff']); on.rune.push([56,G-34],[112,G-34]); on.fire.push([35,G-15,7,8],[127,G-15,7,8]);
   },
 };
 const sheets={};
