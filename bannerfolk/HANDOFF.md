@@ -18,12 +18,20 @@ Ryan's decision: the game is just **Bannerfolk**. "The March" is not a name anyo
 - A sandbox battle pauses while you are in the menu. Starting or continuing a game puts it back to how it was set up.
 - `node tests/home.js` checks what each address opens and that the old name stays off the screen. The Playwright tests (`tests/*.cjs`) had `home=off` (and `answers=off` where they test the older rules) added to their addresses, but **have not been run**: Playwright is not installed here.
 
+## One raise a fight (23 December)
+
+Ryan: the banner is "basically activate as soon as you can". [What was tried and measured](lab/reports/banner.md).
+
+- **The company's banner has one raise a fight**, and it also saves every fighter in reach at half health or less (`save` in `js/standards.js`). Raise it early for the call or hold it for the wounded. The button counts who it would save and never says when: that is the player's to judge. If the leader falls first, it raises itself. Sandbox bearers keep the ten-second banner. `?oneRaise=off`.
+- **"Easy win + sudden wipeout" is still open.** Resizing the enemy by a hidden trial fight made the game easier and did not help. A warning before the cards was accurate, and Ryan called it pointless: "when the game is hard, we give them the answer". The next try should give the player a choice, not a hint.
+- `node tests/one-raise.js`, `node tests/one-raise.cjs`.
+
 ## Raising the banner lands like a blow (22 December)
 
 The banner was worth using and easy to miss: a small button that said Ready. `js/fine/banner-moment.js` and `css/banner-moment.css` change how it looks and sounds, and **nothing about the battle** (`js/standards.js` is untouched). `?bannerMoment=off` is the old version.
 
 - **Ryan called the first try "too corny"**: a giant flag overhead, the order shouted in big letters, light rays, a fanfare. Do not bring those back. The moment comes from the fighters and the ground.
-- **The button** says what the call would reach ("4 to charge") and fills with the cloth's colour when the time is right, by much the same signs the company uses on Auto (the Storm also waits for some charge). On fields 1 to 3 the hint line says how, until the first raise of a fight.
+- **The button** says what the call would reach ("4 to charge") and, with `?oneRaise=off`, fills with the cloth's colour when the time is right, by much the same signs the company uses on Auto (the Storm also waits for some charge). On fields 1 to 3 the hint line says how, until the first raise of a fight.
 - **The raise**: the page stops for a beat (about a third of a second in all), the bearer's own flag swings up larger, and a wave crosses the ground and lights each fighter it reaches. One low drum. On Auto it is fainter and nothing slows. Reduced motion skips the slowing, wave and camera push.
 - **Afterwards** the button says what it won: damage blocked, foes felled, health given back.
 - `node tests/banner-moment.cjs` raises all seven at the same step in both versions and checks every fighter ends in the same place with the same health. The older experiments (`marchCommander`, `marchRally`) keep their own button.

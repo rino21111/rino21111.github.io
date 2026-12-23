@@ -84,6 +84,13 @@ function ground(c,z) {
   FO.bannerMoment?.ground(c,z);
   const m=FO.march;
   const preview=m?.active && (m.phase==='ready' && (!FO.objectives?.active || FO.bannerFx.aiming) || m.phase==='fight' && FO.bannerFx.aiming);
+  // Once someone could be saved, show how far the one raise reaches.
+  const bearer=FO.flags.oneRaise && !preview && m?.active && m.phase==='fight' && w.units.find(u=>u.tag && u.alive && u.banner);
+  if(bearer && FO.banners.ready(bearer) && FO.banners.hurt(bearer).length) {
+    const {radius,color}=FO.banners.get(bearer.banner.id);
+    c.save();c.lineWidth=2/z;c.strokeStyle=color+'d0';c.setLineDash([8/z,7/z]);
+    c.beginPath();c.arc(bearer.x,bearer.y,radius,0,tau);c.stroke();c.restore();
+  }
   const rally=FO.flags.marchRally && m?.active && (m.phase==='fight' || m.phase==='paused');
   if(preview || rally) {
     const carrier=w.units.find(u=>u.tag && u.alive && u.banner);
@@ -185,9 +192,9 @@ function bolt(c,x,y,X,Y,k,i) {
 function secondWind(c,z) {
   const m=FO.march;
   if(!m?.active || (m.phase!=='fight' && m.phase!=='paused'))return;
-  const carrier=FO.marchLeader?.actor;
+  const carrier=FO.flags.oneRaise?w.units.find(u=>u.tag && u.alive && u.banner):FO.marchLeader?.actor;
   const ready=carrier?.banner && !FO.banners.reason(carrier,m.phase==='paused');
-  const waiting=ready?FO.banners.wounded(carrier):[];
+  const waiting=ready?FO.flags.oneRaise?FO.banners.hurt(carrier):FO.banners.wounded(carrier):[];
   c.save();
   for(const u of w.units) {
     if(!u.tag || !u.alive || u.under || u.untargetable)continue;
@@ -195,7 +202,7 @@ function secondWind(c,z) {
     if(!active && !waiting.includes(u))continue;
     const elapsed=active?3+w.time-u.secondWind:0;
     const lift=active&&!reduced.matches?6*sat(elapsed/.4):0;
-    const unit=max(1,1.7/z),x=u.x,y=u.y-u.def.r*2.2-(u.z||0)-7-lift;
+    const unit=FO.flags.oneRaise?max(1.5,2.4/z):max(1,1.7/z),x=u.x,y=u.y-u.def.r*2.2-(u.z||0)-(FO.flags.oneRaise?12:7)-lift;
     c.globalAlpha=active?sat((u.secondWind-w.time)*2):.98;
     if(active && elapsed<.5 && !reduced.matches)halo(c,x,y,15,'#ffcb69');
     for(let j=0;j<=(active?1:0);j++){
@@ -210,7 +217,7 @@ function secondWind(c,z) {
   c.restore();
 }
 function over(c,z) {
-  if(FO.flags.marchCommander)secondWind(c,z);
+  if(FO.flags.marchCommander || FO.flags.oneRaise && w.mode!=='edit')secondWind(c,z);
   for(const e of live) {
     const {x,y,u,hits,d}=e, a=w.time-e.at;
     if(a<0 || a>e.dur) continue;

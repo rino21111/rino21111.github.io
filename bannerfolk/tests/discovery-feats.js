@@ -70,7 +70,7 @@ const cases={
   heads:[[{kos:row(3,0,.1)}],[{kos:[[0,1],[0,1.1],[1,1.1],[0,1.4]]}]],
   graves:[[{foes:many(50,'skeleton'),kos:row(50)}],[{foes:many(49,'skeleton').concat('goblin'),kos:row(50)}]],
   hunger:[Array(10).fill({kos:row(100)}),[...Array(9).fill({kos:row(100)}),{kos:row(99)}]],
-  chorus:[[{calls:60},{calls:40}],[{calls:60},{calls:39}]]
+  chorus:[[{calls:25},{calls:15}],[{calls:25},{calls:14}]]
 };
 const {feats}=F.featBook;
 assert.equal(feats.length,27);

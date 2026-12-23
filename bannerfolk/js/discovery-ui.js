@@ -161,7 +161,7 @@ function show(id) {
     if (!won) {
       const n=book.bannerNeeds(profile,FO.banners.list.indexOf(d));
       notes.append(el('h3',null,'Not found yet'),el('p',null,'Meet '+n+' more '+(n===1?'fighter':'fighters')+' to unlock it.'));
-    } else notes.append(el('h3',null,d.name),el('p',null,d.passive),el('b',null,'When raised'),el('p',null,d.active));
+    } else notes.append(el('h3',null,d.name),el('p',null,d.passive),el('b',null,'When raised'),el('p',null,FO.banners.says(d)));
   } else if (!met(id) && book.gift(id)) {
     // Nobody meets these. A feat brings them, and the guide says which.
     const feat=book.gift(id),all=kinOf(feat.unit);

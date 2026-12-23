@@ -55,8 +55,9 @@ const state=page=>page.evaluate(()=>JSON.stringify([FO.world.time.toFixed(4),FO.
       assert.ok(got[0].frames>got[1].frames,id+' never slowed the page');
       console.log(id,'raised, same battle');
     }
-    // The invitation, the call and the way back, on a phone.
-    const page=await open(browser,{phone:true,id:'oak'});
+    // The invitation, the call and the way back, on a phone, with a raise every
+    // ten seconds. tests/one-raise.cjs has the button for one raise a fight.
+    const page=await open(browser,{phone:true,id:'oak',flags:'&oneRaise=off'});
     const button=()=>page.evaluate(()=>{const r=mbCall.getBoundingClientRect(),o=marchLead.getBoundingClientRect();return {state:mbOrder.dataset.state,text:mbStatus.textContent,hint:marchHint.textContent,in:r.x>=0&&r.right<=innerWidth&&mbStatus.scrollWidth<=mbStatus.clientWidth+1,clear:o.right<=r.x};});
     let b;
     for(let i=0;i<200;i++){await page.evaluate(()=>FO.march.frame(1/30));b=await button();if(b.state==='hot')break;}

@@ -13,6 +13,10 @@
 #march.banner-moment #mbOrder[data-state=hot] #mbStatus {font-weight:800}
 #march.banner-moment #mbOrder[data-state=hot] kbd {background:#1f1a1826}
 #march.banner-moment #mbOrder[data-state=hot] i {display:none}
+/* One raise a fight: the count of who it would save. */
+#march.banner-moment #mbOrder[data-state=save] #mbPortrait {transform:scale(1.1)}
+#march.banner-moment #mbOrder[data-state=save] #mbCall {border-color:#ffca55}
+#march.banner-moment #mbOrder[data-state=save] #mbStatus {color:#ffd978;font-weight:800}
 #march.banner-moment #mbOrder:is([data-state=live],[data-state=won]) #mbCall {
   border-color:var(--cloth);background:color-mix(in srgb,var(--cloth) 26%,#141e2b)}
 #march.banner-moment #mbOrder[data-state=won] #mbStatus {color:#fff3c9;font-weight:800}
