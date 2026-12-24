@@ -677,7 +677,7 @@ function reasons() {
     if (idle.length) out.push(chip(idle.slice(0,5).map(x=>mug(x)).join(''),'No partner'));
   }
   const s=Object.keys(game.grown).sort((a,b)=>power(b)-power(a))[0], n=s&&game.bursts?.[s]||0;
-  if (s) out.push(chip(coin('!'+s,1,'plain'),`${n}× ${power(s)}%`,'s-'+s));
+  if (n) out.push(chip(coin('!'+s,1,'plain'),`${n}× ${power(s)}%`,'s-'+s));
   return out;
 }
 const watch='M8 0a8 8 0 1 0 .01 0zM8 2a6 6 0 1 1-.01 0zM7 4h2v3.500l3 2-1 1.500L7 8.500z';
