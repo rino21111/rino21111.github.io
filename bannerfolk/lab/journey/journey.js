@@ -29,13 +29,13 @@ const HARD=set('HARD',[1.5,6,8]), KEEP=set('KEEP',.25), PRIZE=set('PRIZE',8);
 
 const lieutenants=[
   {name:'Rook',id:'viking_frost',at:1,style:'armour',might:1.1,tell:'Picks armour'},
-  {name:'Tusk',id:'mino_lord',at:1,style:'fast',might:.25,tell:'Picks fast fighters'},
+  {name:'Tusk',id:'mino_lord',at:1,style:'fast',might:.25,tell:'Picks runners'},
   {name:'Gorm',id:'troll_flood',at:1,style:'foot',might:.35,tell:'Picks foot soldiers'},
   {name:'Sable',id:'archer_deadeye',at:1,style:'shooter',might:.5,tell:'Picks shooters'},
   {name:'Brack',id:'knight_warden',at:2,style:'giant',might:1,tell:'Picks giants'},
   {name:'Kestra',id:'valk_queen',at:2,style:'flyer',might:.18,tell:'Picks flyers'},
   {name:'Morrow',id:'mummy_tomb',at:2,style:'caster',might:.4,tell:'Picks casters'},
-  {name:'Garm',id:'wolf_moonmad',at:2,style:'fast',might:.5,tell:'Picks fast fighters'},
+  {name:'Garm',id:'wolf_moonmad',at:2,style:'fast',might:.5,tell:'Picks runners'},
 ];
 // The bosses there can be at the end of every chapter. `might` is for what they
 // deal and `body` for their health on top of it.

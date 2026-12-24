@@ -27,7 +27,7 @@ FO.abilities={
   axeman:'Hits everyone around its target',
   viking_seawolf:'Fast and strong in water and on ice',
   viking_frost:'Freezes the ground it crosses',
-  archer:'Long range. Shoots lit-up enemies first.',
+  archer:'Shoots from a long way off',
   firearcher:'Arrows set enemies on fire',
   firearcher_flare:'Lights up burning enemies for shooters',
   firearcher_firerain:'Rains burning arrows',
