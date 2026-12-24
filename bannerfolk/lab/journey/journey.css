@@ -227,3 +227,5 @@
 @media (max-height:690px) { .j-page {padding:10px 12px} #draft .j-page li {padding:3px 0 5px;gap:1px} #draft .j-page li p {font-size:13px;line-height:1.25} .j-page h3 {font-size:19px} .j-page h2 {font-size:26px;margin:0!important} .j-page :is(.j-scene,.j-pics) img {width:36px!important;height:36px!important} #draft .j-page .d-go {min-height:42px} .j-page .j-scene {padding-top:16px} }
 @media (max-width:759px) { .j-tree {gap:6px} .j-tree span {flex:1 1 0;min-width:0} .j-panel:not(.end):not(:has(.j-ways))::before {content:"";position:absolute;inset:-18px 0 0;z-index:-1;background:linear-gradient(#0a122000,#0a1220b8 30px,#0a1220e0)} }
 @media (max-width:759px) { .j-tree:has(span:nth-child(4)) b {font-size:15px} #draft .j-tree:has(span:nth-child(4)) small {font-size:11.500px;letter-spacing:-.2px} .j-tree:has(span:nth-child(4)) {gap:2px;margin:0 -6px} }
+@media (max-width:759px) { .in.thin .j-l {font-size:12.500px;padding:1px 2px 2px} .little>.j-facts p {white-space:nowrap;overflow:hidden;text-overflow:ellipsis} }
+@media (max-width:389px) { .in.thin .j-l {font-size:11.500px;padding:1px} }
