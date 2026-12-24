@@ -108,7 +108,7 @@ const begin=(seed,wins=0)=>({seed,wins,bosses:meet(seed,wins),grown:{},n:1,sign:
 function carry(g,sign) { g.sign=sign; }
 function choose(g,{id,name}) {
   g.hero={id,name,family:family(id),learned:[],seen:[],body:R.health(id)};
-  g.has={[g.hero.family]:['+'+g.sign]}; R.hero=g.hero; fit(g);
+  g.has={[g.hero.family]:[g.sign]}; R.hero=g.hero; fit(g);
 }
 const fit=g=>{ const h=g.hero, n=h.learned.length, might=BASE+MIGHT*n; Object.assign(h,{might,size:1+SIZEUP*n,hp:Math.round(h.body*might)}); };
 const mix=(g,salt)=>dice(g.seed^Math.imul(g.n,0x5bd1e995)^salt), salt=s=>s.length*977+s.charCodeAt(0)*31+s.charCodeAt(1);
@@ -177,7 +177,7 @@ function stop(g,t) {
   const n=g.n, rand=mix(g,salt(t)), mine=[g.hero.id,...g.band], has={}, m={n,type:t,place:places.find(p=>p.stop===t).id,mine,foe:[],pool:[],aides:[],from:{},has,turn:null};
   for (const id of mine) has[family(id)]=g.has[family(id)]||[];
   if (t==='shrine') {
-    const l=g.has[g.hero.family], all=Object.keys(G.signs).flatMap(s=>['+'+s,'!'+s]).filter(x=>!boss(g).signs.includes(x.slice(1)) && l.filter(y=>y===x).length<2);
+    const l=g.has[g.hero.family], all=Object.keys(G.signs).filter(x=>!boss(g).signs.includes(x) && l.filter(y=>y===x).length<2);
     m.teaches=shuffle(all,rand)[0];
   }
   if (t==='recruit') {
