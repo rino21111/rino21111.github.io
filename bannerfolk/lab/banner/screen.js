@@ -303,7 +303,7 @@ function give(first) {
 // The band, with room above for the banner.
 function under(first) { const n=all().length, x=wideOf(n); S.look({x0:700-x,x1:700+x,y0:MID-low(n)-hangs(x),y1:MID+low(n)},first); }
 // How much of the field the banner covers, in the field's own measure.
-const hangs=x=>{ const h=box.querySelector('.b-banner')?.offsetHeight||0; return S.tall()?h*2*x/v.vw*.93:150; };
+const hangs=x=>{ const h=(box.querySelector('.b-banner')?.offsetHeight||0)+6, {h:room}=S.room(), n=all().length; return h/Math.min(v.vw/(2*x),Math.max(60,room-h)/(2*low(n)),2.6); };
 function record(id) {
   const n=game.n+1-(game.since[key(id)]||game.n), k=game.kos[key(id)]||0;
   return `${n===1?'One battle':n+' battles'} with you, ${k||'no'} ${k===1?'enemy':'enemies'} beaten.`;
