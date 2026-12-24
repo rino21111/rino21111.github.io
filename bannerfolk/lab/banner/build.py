@@ -20,6 +20,7 @@ changes = theirs.changes + [
     (STANDARDS, 'function activate(u) {', 'function activate(u) {\n  return false;'),
     (STANDARDS, 'function lastCall(u) {', 'function lastCall(u) {\n  return;'),
     (RING, 'function range(c,z,u) {', 'function range(c,z,u) {\n  return;'),
+    (RING, 'const bearer=FO.flags.oneRaise &&', 'const bearer=false &&'),
 ]
 
 if __name__ == '__main__':
