@@ -9,7 +9,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms*(D.pace??1)));
 const el=(tag,cls,html)=>{ const n=document.createElement(tag); if (cls) n.className=cls; if (html!=null) n.innerHTML=html; return n; };
 const text=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const button=(cls,words,go)=>{ const b=el('button',cls,text(words)); b.type='button'; b.onclick=go; return b; };
-const name=id=>FO.units[id].name, say=id=>(FO.abilities[id]||'').replace(/\.$/,''), sum=l=>l.reduce((n,x)=>n+x,0);
+const name=id=>FO.units[id].name, say=id=>(FO.abilities[id]||'').replace(/\.$/,'');
 const and=l=>l.length>2?l.slice(0,-1).join(', ')+' and '+l.at(-1):l.join(' and ');
 const icons={
   foot:'M12 1l3 3-7 7 2 2-1.500 1.500-2-2L3 16l-3-3 3.500-3.500-2-2L3 6l2 2z',
@@ -83,7 +83,7 @@ function card(id,o={}) {
   const b=el(o.go?'button':'div',`card t${R.step(id)}${o.on?' on':''}${o.off?' off '+o.off:''}${o.eye?' eye':''}${o.in_?' in':''}`), prey=R.prey(id), last=gate()&&!isHero(id), hot=!!o.foes?.some(x=>R.beats(id,x)), title=text(o.as||called(id));
   const own=all_.filter(s=>known(id).includes(s)).map(s=>gem(s,often(id,s),gate()&&useless(s)?'no':o.band&&mates(id,s,o.band).length?'lit':'')).join('');
   const line=last?dull(id)?'<small class="vs bad">Resisted</small>':'':prey.length>1?`<small class="vs${hot?' hot':''}">2× ${prey.map(k=>icon(k)).join('')}</small>`:`<small class="vs k-${prey[0]}${hot?' hot':''}">2× ${kinds[prey[0]]}</small>`;
-  b.innerHTML=`<span class="c-art">${mug(id)}</span><span class="c-gems">${own}</span>${shine(id)}<strong${title.length>11?' class="long"':''}>${title}</strong>${o.under??line}`;
+  b.innerHTML=`<span class="c-art">${mug(id)}</span><span class="c-gems">${own}</span>${shine(id)}<strong${title.length>13?' class="long longer"':title.length>9?' class="long"':''}>${title}</strong>${o.under??line}`;
   if (o.go) { b.type='button'; b.onclick=()=>{ FO.audio.unlock(); o.go(); }; b.setAttribute('aria-label',`${called(id)}, ${one[R.kind(id)]}, double damage to ${beaten(id)}${known(id).length?', '+[...new Set(known(id))].map(word).join(', '):''}`); if (o.off) b.disabled=true; }
   return b;
 }
