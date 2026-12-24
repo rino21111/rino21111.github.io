@@ -5,21 +5,20 @@
 
 /* The road: the picture above, what you can do about it below. */
 .j-panel {position:absolute;inset:auto 0 0;z-index:3;box-sizing:border-box;padding:0 12px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:flex-end;gap:9px;max-width:980px;margin:0 auto}
-.j-title {text-align:center;text-shadow:0 1px 3px #000,0 0 12px #0a1220} .j-title h1 {font:700 25px/1.12 Georgia,serif;text-wrap:balance}
+.j-title {text-align:center;text-shadow:0 1px 3px #000,0 0 12px #0a1220} .j-title h1 {font:700 25px/1.12 var(--type);text-wrap:balance}
 #draft .j-title p {font-size:15px;line-height:1.35;margin-top:5px;text-wrap:balance} .j-title span {color:var(--gold)}
 .j-trail {display:flex;justify-content:center;align-items:center;gap:0;margin-bottom:7px!important}
 .j-trail li {width:26px;height:26px;border-radius:50%;background:#0c1424d0;border:2px solid #7f8aa0;box-sizing:border-box;display:grid;place-items:center;position:relative;font-size:13px;line-height:1}
 .j-trail li+li {margin-left:15px} .j-trail li+li::before {content:"";position:absolute;right:100%;top:50%;width:15px;margin-right:2px;border-top:2px dotted #c9cfd699}
 .j-trail .won {border-color:var(--gold);color:var(--gold)} .j-trail .lost {border-color:var(--them);color:var(--them)} .j-trail .now {border-color:#fff;background:var(--gold);box-shadow:0 0 0 4px #ffce7e44}
 .j-trail li:last-child {border-color:var(--vale);color:var(--vale);width:32px;height:32px;font-size:18px}
-.j-note {text-align:center;font-size:14px;color:var(--soft);text-shadow:0 1px 2px #000;min-height:38px;text-wrap:balance}
-.j-note.home {min-height:74px} .j-note .j-dull {color:#d3bcff}
+
 .j-title.sky::before {content:"";position:absolute;inset:-14px -12px -26px;z-index:-1;background:linear-gradient(#0a1220d0,#0a122090 60%,#0a122000)}
 .j-title.sky {position:absolute;z-index:4;inset:max(14px,env(safe-area-inset-top)) 12px auto;pointer-events:none}
 
 .j-heroes {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #draft .j-hero {display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px 10px;border-radius:8px;background:#0d1626e0;border:2px solid #ffffff1f;min-width:0}
-.j-hero img {width:72px;height:72px;object-fit:contain;image-rendering:pixelated} .j-hero b {display:block;font:700 19px/1.1 Georgia,serif}
+.j-hero img {width:72px;height:72px;object-fit:contain;image-rendering:pixelated} .j-hero b {display:block;font:700 19px/1.1 var(--type)}
 .j-hero span {font-size:13px;color:var(--soft)} #draft .j-hero p {font-size:13px;line-height:1.3;margin-top:3px} .j-hero svg {width:13px;height:13px;margin-right:3px;vertical-align:-2px}
 #draft :is(.j-hero,.j-way):is(.on,:hover) {border-color:#ffce7e88} #draft :is(.j-hero,.j-way).on {border-color:var(--gold);background-color:#17243a;box-shadow:0 0 0 3px #ffce7e33}
 
@@ -28,9 +27,8 @@
 .j-way[data-land="3"] {--land:linear-gradient(#a7b377 55%,#7e9158 56%)} .j-way[data-land="0"] {--land:linear-gradient(#e0975a 55%,#b8864e 56%)} .j-way[data-land="1"] {--land:linear-gradient(#31606a 55%,#234a52 56%)}
 .j-way[data-land="2"] {--land:linear-gradient(#b8cfdf 55%,#8fb0c8 56%)} .j-way[data-land="4"] {--land:linear-gradient(#22415a 55%,#1b3545 56%)} .j-way[data-land="5"] {--land:linear-gradient(#8a4538 55%,#54302f 56%)}
 .j-art {position:absolute;right:-6px;top:0;width:184px;height:105px;image-rendering:pixelated;-webkit-mask:linear-gradient(90deg,#0000,#000 28%);mask:linear-gradient(90deg,#0000,#000 28%)}
-.j-way>:not(.j-art) {position:relative} .j-way h2 {font:700 20px/1.1 Georgia,serif;margin:0;text-shadow:0 1px 3px #000}
-.j-foe {display:flex;gap:6px;align-items:center;margin-top:5px} .j-foe img {width:30px;height:30px;object-fit:contain;image-rendering:pixelated;transform:scaleX(-1)}
-#draft .j-foe p {font-size:13px;line-height:1.25;text-shadow:0 1px 2px #000,0 0 6px #0d1626} .j-foe b {color:var(--them)} .j-ways.one .j-foe p {max-width:190px}
+.j-way>:not(.j-art) {position:relative} .j-way h2 {font:700 20px/1.1 var(--type);margin:0;text-shadow:0 1px 3px #000}
+
 .j-folk {display:flex;margin-top:5px;gap:1px} .j-folk img {width:28px;height:28px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 1px 1px #000c)}
 
 /* On the field. */
@@ -38,7 +36,7 @@
 .d-tag.raised small {color:#d9c6ff} .d-tag.friend small {color:#a8f0c0}
 .d-tag.plain small {font-size:16px!important;display:block!important} .d-tag.plain .d-vs {top:26px!important}
 .d-vs.many {flex-wrap:wrap;justify-content:center;width:74px;box-sizing:border-box}
-.d-say h3 small {font:600 15px/1 var(--body,system-ui,sans-serif);color:var(--soft);margin-left:8px} #draft .d-from {color:#cfe3ff;font-style:italic}
+.d-say h3 small {font:600 15px/1 var(--body,system-ui,sans-serif);color:var(--soft);margin-left:8px}
 #draft .d-boss small {color:var(--them)}
 .j-beat {opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s} :is(.one,.told) .j-beat:not(.two),.told .j-beat {opacity:1;transform:none} .j-beat+.j-beat {margin-top:7px!important}
 .j-beat svg {width:16px;height:16px;margin-right:5px;vertical-align:-3px} .j-beat b {color:var(--gold)} .j-beat.two {color:#d9c6ff}
@@ -58,16 +56,15 @@
 @media (min-width:760px) { #draft .d-name.mine {width:auto;margin-left:-104px;text-align:left;white-space:nowrap} }
 .d-web .sign {stroke-width:3.500}
 .j-does {display:flex;flex-wrap:wrap;gap:3px 14px} #draft .j-does {color:var(--ink);margin-bottom:3px} .j-do .j-t {margin-right:5px} .j-do small {font-size:inherit;color:var(--good);margin-left:5px} .j-do.alone {color:var(--soft)}
-#draft .j-tired {color:var(--gold)} .hint .j-t,.j-note .j-t,.j-grow .j-t,.d-grow .j-t {margin:0 2px} .j-beat .j-t {margin-right:5px}
-.j-cloth {width:72px;height:72px;display:grid;place-items:center} .j-cloth :is(img,canvas,svg) {max-width:84px;max-height:84px;image-rendering:pixelated} .j-hero .j-t {margin-right:4px} .j-hero .j-t svg,.j-note .j-t svg {margin:0}
-#draft .j-prize {max-width:none;font-size:13px;font-weight:700;color:var(--gold);margin-top:4px;text-shadow:0 1px 2px #000,0 0 6px #0d1626} .j-prize svg {width:14px;height:14px;margin-right:4px;vertical-align:-2px}
-#draft .j-learn {display:flex;align-items:center;gap:5px;font-size:13px;line-height:1.25;font-weight:700;margin-top:3px;text-shadow:0 1px 2px #000,0 0 6px #0d1626} .j-learn img {width:30px;height:30px;object-fit:contain;image-rendering:pixelated} .j-learn .j-t {margin:0 4px 0 2px}
+ .hint .j-t,.d-grow .j-t {margin:0 2px} .j-beat .j-t {margin-right:5px}
+.j-cloth {width:72px;height:72px;display:grid;place-items:center} .j-cloth :is(img,canvas,svg) {max-width:84px;max-height:84px;image-rendering:pixelated} .j-hero .j-t {margin-right:4px} .j-hero .j-t svg {margin:0}
+
 .j-score {position:fixed;z-index:20;left:14px;top:62px;display:flex;gap:6px;pointer-events:none} .j-score[hidden] {display:none} .j-score span {display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:12px;background:#0a1220d0;color:var(--s);font:800 15px/1.2 var(--body,system-ui,sans-serif)} .j-score svg {width:14px;height:14px;fill:currentColor}
 
-/* What Vale can do this time, and what will be worth little against it. */
-#draft .j-can {white-space:normal;color:#d3bcff} .j-can svg {width:14px;height:14px;vertical-align:-2.5px;margin:0 2px} #draft .j-vale {color:#d3bcff} #draft .j-beat[class*="s-"] b {color:var(--s)} .hint .j-vale {display:block;margin-top:5px} #draft :is(.j-title p,.hint,.j-why) svg {width:14px;height:14px;margin-right:3px;vertical-align:-2px} #draft :is(.j-title p,.hint,.j-why) .j-t {margin:0 4px 0 2px;vertical-align:middle} #draft :is(.j-title p,.hint,.j-why) .j-t svg {width:10px;height:10px;margin:0}
-.j-title.sky .j-vale {display:block;margin-top:3px} .j-chip {display:inline-flex;align-items:center;gap:3px;margin:2px 4px 0 0;padding:1px 7px;min-height:20px;border-radius:10px;background:#2a1a4ad8;color:#e2d3ff;font-size:12.5px;font-weight:650;vertical-align:middle} .j-chip svg {width:13px;height:13px} #draft .j-dull {color:#c9aaff}
-.j-t.no::before,.j-k.no::before,.j-m.no::before {content:"";position:absolute;left:50%;top:50%;width:120%;height:2px;margin:-1px 0 0 -60%;background:#b98aff;transform:rotate(-42deg);border-radius:2px;box-shadow:0 0 0 1px #0a1220;z-index:1}
+/* What will be worth little against the boss. */
+   #draft .j-beat[class*="s-"] b {color:var(--s)}  #draft :is(.j-title p,.hint,.j-why) svg {width:14px;height:14px;margin-right:3px;vertical-align:-2px} #draft :is(.j-title p,.hint,.j-why) .j-t {margin:0 4px 0 2px;vertical-align:middle} #draft :is(.j-title p,.hint,.j-why) .j-t svg {width:10px;height:10px;margin:0}
+   #draft .j-dull {color:#c9aaff}
+.j-t.no::before,.j-k.no::before,.j-m.no::before {content:"";position:absolute;left:50%;top:50%;width:120%;height:2px;margin:-1px 0 0 -60%;background:#ff6a5c;transform:rotate(-42deg);border-radius:2px;box-shadow:0 0 0 1px #0a1220;z-index:1}
 .j-k {position:relative;display:inline-grid;font-style:normal} .j-m {position:relative} .j-m.no::before {transform:none;width:100%;margin-left:-50%;opacity:.8} .j-m b {font:800 12px/1 var(--body,system-ui,sans-serif);margin-right:3px;color:var(--s)}
 .j-score .old {opacity:.6}
 
@@ -78,8 +75,8 @@
   .j-panel {padding:0 24px 20px;gap:12px} .j-title h1 {font-size:36px} #draft .j-title p {font-size:18px}
   .j-ways {grid-template-columns:1fr 1fr;gap:14px} .j-ways.one {grid-template-columns:minmax(0,600px);justify-content:center}
   .j-heroes {gap:14px;max-width:720px;margin:0 auto;width:100%} #draft .j-hero {flex-direction:row;text-align:left;gap:10px;padding:10px 14px}
-  .j-panel .d-go {max-width:420px;align-self:center} .j-note {font-size:16px;min-height:0} 
-  #draft :is(.j-foe p,.j-prize) {font-size:14px} .j-way h2 {font-size:23px} .j-art {width:210px;height:120px}
+  .j-panel .d-go {max-width:420px;align-self:center}
+   .j-way h2 {font-size:23px} .j-art {width:210px;height:120px}
   .d-head {background:linear-gradient(#0a1220d8,#0a122070 60%,#0a122000)} .d-vs.many {width:auto;flex-wrap:nowrap}
 }
 @media (max-width:759px) {
@@ -91,32 +88,103 @@
   .plain .j-b {flex-wrap:wrap;width:104px} .j-m.small {margin-left:3px;padding:2px 4px;gap:1px} .j-m.small i {width:4.5px;height:4.5px;border-width:1.2px}
   .in.foe .j-t {display:none} #draft .in.foe :is(.j-b,.d-vs) {flex-wrap:nowrap;width:max-content}
   #draft .d-say p {font-size:13px} #draft .hint p {font-size:15px} .j-does .j-t {width:16px;height:16px}
-  .less :is(.j-say,.d-now),.little .j-do small {display:none!important} #draft .least .d-say p {font-size:12px;line-height:1.25} .least .d-say h3 {font-size:20px} #draft .least .d-go {min-height:42px} #draft .least .j-do,#draft .least .j-dull,#draft .least .d-who {font-size:12px;line-height:1.2} .least .j-does {gap:0 10px;margin-bottom:0!important} .least .j-t {width:14px;height:14px} #draft .least .d-grow {font-size:11.5px!important} .least .d-hero {width:72px;height:72px} .least .d-hero img {width:88px;height:88px}
   .j-does {gap:2px 12px} .j-m {margin-left:5px;padding:2px 5px} .j-m i {width:6px;height:6px;border-width:1.500px}
 }
 @media (max-height:690px) and (max-width:759px) { #draft .j-way {min-height:0} .j-art {width:122px;height:70px} .j-folk img {width:25px;height:25px} }
 @media (max-width:389px) { .j-m {margin-left:3px;padding:2px 4px;gap:1px} .j-m i {width:4.5px;height:4.5px;border-width:1.2px} .j-m b {font-size:11px;margin-right:1px} #draft .hint .j-beat {font-size:14px;line-height:1.28} .j-beat+.j-beat {margin-top:4px!important} .d-tag small.long {font-size:9.5px} }
 @media (min-width:760px) { .j-score {left:24px;top:78px} }
-#draft :is(p,.j-do,.hint,.j-learn) .j-t {vertical-align:middle;top:-1px} #draft :is(.j-note,.d-grow) .j-t.leave {margin:0 4px 0 2px} #draft :is(p,.j-do,.hint p,.j-learn) .j-t.strike {margin:0 6px 0 4px}
+#draft :is(p,.j-do,.hint) .j-t {vertical-align:middle;top:-1px} #draft :is(.d-grow) .j-t.leave {margin:0 4px 0 2px} #draft :is(p,.j-do,.hint p) .j-t.strike {margin:0 6px 0 4px}
 @media (max-width:759px) { .j-m.tiny {margin-left:2px;padding:2px 3px;gap:.5px} .j-m.tiny i {width:4px;height:4px;border-width:1px} .j-m.tiny b {font-size:10.5px} }
 /* How to play, over whichever screen asked. */
 #draft .j-help {font-size:19px;font-weight:800;padding:0;width:48px;color:var(--gold)} .j-panel .d-acts {align-self:stretch}
 .j-guide {position:absolute;inset:0;z-index:9;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:#050a14c8;pointer-events:auto}
 .j-page {box-sizing:border-box;width:min(100%,460px);max-height:100%;overflow:auto;padding:18px 16px 16px;border-radius:8px;background:#121c2f;border:2px solid #37476a;box-shadow:0 12px 40px #000a}
-.j-page h2 {font:700 23px/1.1 Georgia,serif;margin-bottom:12px!important} .j-page ul {list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.j-page h2 {font:700 23px/1.1 var(--type);margin-bottom:12px!important} .j-page ul {list-style:none;margin:0;padding:0;display:grid;gap:9px}
 .j-page li {display:grid;grid-template-columns:70px minmax(0,1fr);gap:12px;align-items:center} .j-page li>span {display:grid;justify-items:center} .j-page li p {font-size:14px;line-height:1.35;color:var(--soft)} .j-page li p b {color:var(--ink)}
 .j-page .d-vs {position:static;transform:none} .j-page .j-m {margin:0} .j-page .d-star {font-size:20px;margin:0} .crown {color:#c79bff;font-size:22px;line-height:1}
 #draft .j-kinds {display:flex;flex-wrap:wrap;gap:4px 14px;margin:14px 0;padding-top:12px;border-top:1px solid #37476a;font-size:13px;color:var(--ink)} .j-kinds svg {width:14px;height:14px;margin-right:5px;vertical-align:-2px}
 @media (min-width:760px) { .j-panel .d-acts {width:min(100%,420px);align-self:center} #draft .j-help {width:58px;min-height:58px} }
 @media (max-height:690px) { .j-page {padding:12px 14px} .j-page h2 {font-size:20px;margin-bottom:8px!important} .j-page ul {gap:6px} .j-page li p {font-size:13px;line-height:1.28} #draft .j-kinds {margin:9px 0;padding-top:8px;font-size:12px;gap:2px 12px} }
 /* Chapters: a trail for each, quick stops smaller than battles, and what a boss leaves you. */
-#draft .j-trail .name {width:auto;height:auto;border:0;background:none;font:700 15px/1 Georgia,serif;color:var(--ink);white-space:nowrap;margin-right:2px} .j-trail .name+li::before {display:none} .j-trail .name+li {margin-left:8px}
+#draft .j-trail .name {width:auto;height:auto;border:0;background:none;font:700 15px/1 var(--type);color:var(--ink);white-space:nowrap;margin-right:2px} .j-trail .name+li::before {display:none} .j-trail .name+li {margin-left:8px}
 .j-trail .stop {width:16px;height:16px;font-size:10px} #draft .j-trail .stop b {font-size:0} .j-trail .stop.won,.j-trail .stop.been {background:var(--gold)} .j-trail .stop.lost {background:var(--them)}
 .j-trail .now b {color:#0a1220} .j-trail .been {border-color:var(--gold)} .j-trail .boss.now {background:var(--vale)}
-.j-vale.far {display:block;opacity:.86} #draft .j-get {font-size:14px;line-height:1.35;margin-top:5px;max-width:58%;text-shadow:0 1px 2px #000,0 0 6px #0d1626} #draft .j-learn {max-width:74%} #draft .j-way.quick {min-height:112px;box-sizing:border-box} .j-way.quick .j-folk img {width:38px;height:38px}
-#draft .j-pick {flex:1;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;padding:0 6px} .j-pick>svg {width:17px;height:17px;color:#0a1220!important;fill:#0a1220} .j-pick .j-t svg {width:11px;height:11px} #draft .j-ask {color:var(--ink);font-weight:700}
-.j-big {font:700 34px/1 Georgia,serif!important;color:var(--gold)} .j-t.large {transform:scale(2.4)}
+   #draft .j-way.quick {min-height:112px;box-sizing:border-box} .j-way.quick .j-folk img {width:38px;height:38px}
+#draft .j-pick {flex:1;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;padding:0 6px} .j-pick>svg {width:17px;height:17px;color:#0a1220!important;fill:#0a1220} .j-pick .j-t svg {width:11px;height:11px}
+.j-big {font:700 34px/1 var(--type)!important;color:var(--gold)} .j-t.large {transform:scale(2.4)}
 @media (max-width:759px) { .j-trail li+li {margin-left:12px} .j-trail li+li::before {width:12px} }
 @media (min-width:760px) { .d-foot:has(.j-pick) {grid-template-columns:auto minmax(0,440px) 440px} #draft .j-pick {min-height:58px;font-size:16px} .in:has(.hero) .j-b {max-width:124px;flex-wrap:wrap} }
 @media (max-width:389px) { #draft .d-tag:not(.plain) small {font-size:11px} #draft .d-tag:not(.plain) small.long {font-size:10px} }
 @media (min-width:760px) { #draft .j-way.quick {min-height:126px} }
+
+/* Pictures first. Everything is set in the pixel letters, and words are labels. */
+#draft {--type:"Jersey 20",Georgia,serif;--body:"Jersey 20",system-ui,sans-serif;--no:#ff6a5c;font-size:18px;line-height:1.1}
+#draft :is(h1,h2,h3,b) {font-weight:400;letter-spacing:.2px} #draft :is(.d-go,.d-back,.j-pick) {font-weight:400;font-size:21px;letter-spacing:.3px}
+.d-head :is(h1,h2) {font:400 30px/1 var(--type)} .d-say h3 {font:400 29px/1 var(--type)} .j-title h1 {font:400 36px/1 var(--type)} .j-way h2 {font:400 25px/1 var(--type)} .j-hero b {font:400 24px/1 var(--type)}
+.d-tag small,.d-tag .hero {font-weight:400!important;font-size:16px;letter-spacing:.2px;line-height:.9} .d-tag small.long {font-size:14px} .j-m b {font-weight:400;font-size:15px} .j-t.two::after {font:400 13px/11px var(--type)}
+.j-to,.d-vs u {display:inline-block;width:0;height:0;border:5px solid transparent;border-left-color:#fff9;border-right:0;margin:0 7px;vertical-align:1px} .d-vs u {border-width:4px;margin:0}
+/* A badge: a picture and a word or two. */
+.j-cs {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px} .j-way .j-cs,.d-you .j-cs {justify-content:flex-start}
+.j-c {display:inline-flex;align-items:center;gap:7px;min-height:34px;box-sizing:border-box;padding:3px 11px;border-radius:5px;background:#0a1220d8;box-shadow:inset 0 0 0 2px #ffffff1c;color:var(--ink);font-size:19px;line-height:1;white-space:nowrap}
+#draft .j-c svg {width:18px;height:18px;margin:0} #draft .j-c .j-t {width:24px;height:24px;margin:0;top:0} #draft .j-c .j-t svg {width:16px;height:16px} #draft .j-c .j-t.strike {margin:0 3px} #draft .j-c .j-t.strike svg {width:31px!important;height:31px!important;margin:-4px!important}
+.j-c img {width:36px;height:36px;margin:-7px -4px -3px;object-fit:contain;image-rendering:pixelated} img.foe,.j-plate img,.j-loom img,.j-rival img,.j-scene .them img {transform:scaleX(-1)} .j-c .j-to {margin:0 5px;border-width:6px;border-right:0;vertical-align:0}
+.j-c em {font-style:normal;color:var(--s,var(--gold))} .j-c.good b {color:var(--gold)} .j-c.vale {background:#2a1a4ae0;box-shadow:inset 0 0 0 2px #b48cff66} .j-c.done {opacity:.5} .j-c i {font-style:normal;color:var(--gold)} .or {font-style:normal;color:var(--soft);font-size:17px}
+.j-beat+.j-beat {margin-top:0!important} .crown {font-style:normal;color:#c79bff}
+/* No use here: a red ring with a line through it. */
+.j-never {position:relative;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#0a1220e0;color:var(--s);box-shadow:inset 0 0 0 2.5px var(--no);flex:none;font-style:normal}
+.j-never::after {content:"";position:absolute;left:3px;right:3px;top:50%;height:2.5px;margin-top:-1.250px;background:var(--no);transform:rotate(-45deg)} #draft .j-never svg {width:14px;height:14px;margin:0} .j-nots {display:inline-flex;gap:5px}
+/* A boss, on the road, in the draft and at camp. */
+#draft .j-plate {display:inline-flex;align-items:center;gap:10px;text-align:left;pointer-events:auto;padding:4px 14px 4px 6px;border-radius:6px;background:linear-gradient(90deg,#2a1a4af0,#2a1a4a90);box-shadow:inset 0 0 0 2px #b48cff55} .j-plate img {width:58px;height:58px;object-fit:contain;image-rendering:pixelated;margin:-8px 0 -2px}
+.j-plate b {display:block;font-size:25px;line-height:1;color:#e6d8ff;margin-bottom:4px} #draft .j-plate.far {opacity:.82;padding:2px 10px 2px 4px} .far img {width:36px;height:36px;margin:-4px 0 0} .far b {display:none} .far .j-never {width:22px;height:22px}
+.j-title.sky {display:flex;flex-direction:column;align-items:flex-start;gap:8px} .hint {display:flex;justify-content:center;align-items:center}
+/* The road's cards: the place, who is waiting there, and what there is to win. */
+#draft .j-way {min-height:148px;background:linear-gradient(100deg,#0d1626 34%,#0d162600 82%),var(--land,#33475c)} #draft .j-way.quick {min-height:112px} .j-art {width:240px;height:137px;right:-10px;-webkit-mask:linear-gradient(90deg,#0000,#000 34%);mask:linear-gradient(90deg,#0000,#000 34%)}
+.j-way .j-cs {margin-top:9px;gap:6px} .j-way .j-c {min-height:31px;padding:2px 9px 2px 6px;font-size:18px} .j-way>.j-folk {margin-top:9px;gap:0;max-width:76%} .j-folk img {margin-right:-2px} .j-way.quick .j-folk img {width:44px;height:44px} .j-way.quick .j-folk {margin-top:4px}
+#draft .j-way>.j-rival {position:absolute;right:8px;bottom:4px;display:flex;flex-direction:row;align-items:flex-end;justify-content:flex-end;width:170px;flex-wrap:wrap} .j-rival img {width:78px;height:78px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 3px 1px #0006)} .j-rival .aide {width:52px;height:52px;margin-right:-10px}
+.j-rival b {flex-basis:100%;text-align:right;display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:21px;line-height:1;color:#ffb3a8;text-shadow:0 1px 0 #000,0 0 6px #000,0 0 6px #000} #draft .j-rival svg {width:18px;height:18px;filter:drop-shadow(0 1px 1px #000)}
+/* Small scenes that play over and over. */
+.j-under {min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px}
+.j-scene {display:flex;align-items:flex-end;justify-content:center;gap:26px;height:74px;padding-top:12px} .j-scene>span {position:relative;display:grid;justify-items:center;width:56px} .j-scene img {width:56px;height:56px;object-fit:contain;image-rendering:pixelated} .j-scene .them img {animation:j-hit 3.4s infinite} .j-scene .two img {transform:scaleX(-1)}
+.j-scene>span>:is(.j-t,i[class^="k-"]) {position:absolute;top:-12px;z-index:1} #draft .j-scene .j-t {width:22px;height:22px;margin:0} #draft .j-scene .j-t svg {width:14px;height:14px} #draft .j-scene .j-t.strike svg {width:29px!important;height:29px!important;margin:-4px!important} #draft .j-scene i[class^="k-"] svg {width:19px;height:19px;filter:drop-shadow(0 1px 1px #000)}
+.j-scene .hp {width:54px;height:6px;border-radius:2px;background:#ff8a7c55;box-shadow:0 0 0 1.500px #0a1220;margin-top:3px;overflow:hidden} .j-scene .hp u {display:block;height:100%;width:100%;background:#ff8a7c;animation:j-drop 3.4s infinite}
+.j-scene .them b {position:absolute;top:-18px;left:calc(50% + 6px);font-size:24px;line-height:1;color:var(--s,var(--gold));text-shadow:0 2px 0 #000,0 0 5px #000;z-index:2;animation:j-pop 3.4s infinite}
+.j-scene .one {animation:j-lunge 3.4s infinite} .j-scene .two {animation:j-back 3.4s infinite} .j-scene .them>.j-t {animation:j-mark 3.4s infinite}
+.duel .one {animation-name:j-late}
+@keyframes j-lunge {0%,8%,22%,100%{transform:none} 14%{transform:translateX(24px)}} @keyframes j-back {0%,42%,56%,100%{transform:none} 48%{transform:translateX(-24px)}} @keyframes j-late {0%,42%,56%,100%{transform:none} 48%{transform:translateX(24px)}}
+@keyframes j-mark {0%,14%{opacity:0;transform:translateY(-10px)} 18%,46%{opacity:1;transform:none} 52%{opacity:0;transform:scale(2.4)} 100%{opacity:0}}
+@keyframes j-pop {0%,48%{opacity:0;transform:none} 52%{opacity:1;transform:scale(1.25)} 58%,82%{opacity:1;transform:none} 92%,100%{opacity:0;transform:translateY(-6px)}}
+@keyframes j-drop {0%,48%{width:100%} 54%,96%{width:calc(100% - var(--n))} 100%{width:100%}} @keyframes j-hit {0%,47%,55%,100%{transform:scaleX(-1)} 50%{transform:scaleX(-1) translateX(-5px)}}
+.j-tree {display:flex;align-items:center;justify-content:center;gap:12px} .j-tree img {width:58px;height:58px;object-fit:contain;image-rendering:pixelated} .j-tree span {position:relative;display:grid;justify-items:center} .j-tree .j-t {position:absolute;right:-6px;top:0} .j-tree small {font-size:17px;line-height:1} .j-tree .j-to {margin:0;border-width:9px;border-right:0}
+/* Who is being looked at. */
+.d-say .d-who {display:flex;align-items:center;gap:5px;font-size:19px!important;margin:5px 0 4px} #draft .d-who svg {width:17px;height:17px;margin:0} .d-who .j-to {margin:0 3px} .j-does {align-items:center;gap:5px 14px} .j-do {display:inline-flex;align-items:center;font-size:18px} .j-do img {width:26px;height:26px;margin:-6px 0 -4px 3px;object-fit:contain;image-rendering:pixelated}
+#draft .d-say .j-say {font-size:18px;line-height:1.05;color:var(--soft)} #draft .j-dull {display:inline-flex;align-items:center;gap:2px;margin-left:10px;vertical-align:-4px} .j-dull img {width:34px;height:34px;object-fit:contain;margin:-8px 0 -4px;transform:scaleX(-1);image-rendering:pixelated} .j-dull .j-never {width:22px;height:22px}
+#draft .d-grow {display:flex;align-items:center;gap:12px;margin-top:3px} .d-grow span {position:relative;margin:0} .d-grow img {width:34px;height:34px;object-fit:contain;image-rendering:pixelated;display:block} #draft .d-grow .j-t {position:absolute;right:-8px;bottom:0;margin:0;transform:scale(.9)} .d-star {letter-spacing:-1px}
+.d-you .j-cs {margin-top:6px;gap:6px} .d-you .j-c {min-height:28px;padding:2px 9px} .d-cap .j-cs {justify-content:flex-end;margin-top:5px;gap:5px} #draft .d-cap svg {width:20px;height:20px} #draft .d-cap .j-never svg {width:14px;height:14px} #draft .d-next p {display:flex;flex-direction:column;align-items:center;gap:3px;font-size:18px} .d-next b {font:400 21px/1 var(--type)} #draft .d-next svg {width:17px;height:17px;margin:0} .d-next div {align-items:flex-start}
+.d-head.big h1 {font-size:52px} .d-head.won h1 {color:var(--gold)} .d-head.lost h1 {color:var(--them)} .d-tag.plain small {font-size:21px!important}
+/* A boss, close up. */
+.j-guide.tap {background:radial-gradient(ellipse 90% 60% at 50% 36%,#3a2466f2,#0a0a18f8 75%);cursor:pointer}
+.j-meet {display:grid;justify-items:center;gap:12px;width:min(100%,420px)} .j-loom {animation:j-loom .5s ease-out} .j-loom img {width:250px;height:250px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 10px 4px #0007);animation:j-breathe 2.6s ease-in-out infinite alternate} .j-meet h2 {font:400 64px/.9 var(--type);color:#e6d8ff;margin-bottom:6px!important;text-shadow:0 3px 0 #000}
+.j-meet li {display:flex;align-items:center;gap:13px;font-size:24px;line-height:1.1} .j-meet ul {display:grid;gap:11px;margin-bottom:14px!important} .j-power {display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#b48cff;color:#1a0f33;flex:none} #draft .j-power svg {width:21px;height:21px} .j-meet .j-never {width:38px;height:38px} #draft .j-meet .j-never svg {width:20px;height:20px} .j-meet .d-go {max-width:300px}
+@keyframes j-loom {from{opacity:0;transform:scale(.8)}} @keyframes j-breathe {from{transform:scaleX(-1)}to{transform:scaleX(-1) translateY(-5px)}}
+/* How to play. */
+.j-page {width:min(100%,420px)} .j-page h2 {font:400 32px/1 var(--type);text-align:center;margin-bottom:4px!important} .j-page ul {gap:4px} .j-page li {display:grid;grid-template-columns:none;justify-items:center;gap:7px;padding:8px 0 10px;border-bottom:2px solid #ffffff12;font-size:21px;line-height:1;text-align:center} .j-page li>span {display:block} .j-pics {display:flex;align-items:center;justify-content:center;gap:10px;min-height:40px} .j-pics img {width:52px;height:52px;object-fit:contain;image-rendering:pixelated;margin:-6px 0} .j-pics .d-star,.j-pics .crown {font-size:28px}
+#draft .j-kinds {border:0;justify-content:center;font-size:18px;gap:7px 16px;padding:0;margin:13px 0 15px} #draft .j-kinds svg {width:17px;height:17px}
+/* Rewards and the end. */
+.j-crowd {display:inline-flex} #draft .j-crowd svg {width:26px;height:26px;color:var(--us);margin-right:4px} .j-big {font:400 38px/1 var(--type)!important;white-space:nowrap} .d-star.j-big {font-size:27px!important;margin:0} .j-hero em {font-style:normal;color:var(--s)} .j-hero .j-to {margin:0 5px} .j-why {margin:4px 0 8px;gap:8px}
+.end .j-title h1 {font-size:56px}
+@media (max-width:759px) { .d-head h1 {font-size:28px} .d-cap h2 {font-size:28px} .j-trail li:last-child {margin-left:12px} #draft .d-say p {font-size:18px} #draft .d-say .j-say {font-size:17px} .d-foot {height:calc(226px + env(safe-area-inset-bottom));padding-top:20px} .d-hero {width:98px} .d-tag small {font-size:15px} .d-tag small.long {font-size:13px} .d-tag small.long {top:3px} #draft .j-hero p {font-size:18px} .less .j-say,.little .j-do img,.least .d-grow {display:none!important} }
+@media (min-width:760px) { .d-head :is(h1,h2) {font-size:42px} .j-title h1 {font-size:48px} .j-way h2 {font-size:30px} .d-say h3 {font-size:36px} #draft .d-say p {font-size:21px} #draft .d-go {font-size:25px} .d-tag small {font-size:17px} .j-title.sky {align-items:center;flex-direction:row;flex-wrap:wrap;justify-content:center} .j-title.sky .j-trail {flex-basis:100%} .d-say.hint {justify-content:center} .j-under {min-height:96px} #draft .j-hero p {font-size:19px} }
+@media (max-width:389px) { .j-title h1 {font-size:30px} .d-head h1 {font-size:24px} .d-cap h2 {font-size:24px} #draft .d-tag:not(.plain) small {font-size:14px} #draft .d-tag:not(.plain) small.long {font-size:12px} .j-c {font-size:17px;padding:3px 8px} }
+@media (max-height:690px) and (max-width:759px) { #draft .j-way {min-height:122px} .j-art {width:190px;height:108px} .j-rival img {width:62px;height:62px} .j-loom img {width:180px;height:180px} .j-under {min-height:90px} .j-page li {padding:4px 0 6px;font-size:18px} .j-scene {height:62px} #draft .d-foot {height:calc(206px + env(safe-area-inset-bottom));padding-top:16px} }
+@media (prefers-reduced-motion:reduce) { .j-loom img {animation:none} }
+/* The battle's own words, in the same letters. */
+#march {--body:"Jersey 20",system-ui,sans-serif;--display:"Jersey 20",Georgia,serif} #march :is(#marchName,h1,h2,h3,b,strong,button) {font-family:"Jersey 20",Georgia,serif;font-weight:400;letter-spacing:.2px} #march #marchName {font-size:27px} #march #marchField {display:none}
+#march.j-knows #marchHint {visibility:hidden}
+@media (max-width:759px) { #march :is(#marchHint,#marchOrders,#moBar button) {font-size:16px!important} }
+.j-scene.duel .them b {left:calc(50% + 20px)}
+.j-score span {font:400 19px/1.1 "Jersey 20",system-ui,sans-serif} #march #marchFoot~*,#march :is(#marchLead,#mbOrder) * {font-weight:400!important} #march :is(#marchLead,#mbCall) :is(small,span) {font-size:16px}
+@media (max-width:759px) { #march :is(#marchLead b,#marchLeadName,#mbOrder .mb-copy b) {font-size:18px} }
+.quick .j-art {width:200px;height:114px} @media (max-height:690px) and (max-width:759px) { .quick .j-art {width:190px;height:108px} }
+@media (max-width:389px) { .d-say h3 {font-size:25px} .d-hero {width:82px;height:82px} .d-hero img {width:96px;height:96px} .j-do {font-size:16px} #draft .d-tag:not(.plain) small {font-size:13px} #draft .d-tag:not(.plain) small.long {font-size:11.500px} #draft .j-dull {margin-left:5px} .j-dull img {width:28px;height:28px} }
+/* One weight only: a browser's own bold blurs the pixels. */
+#draft,#march,.j-score {font-synthesis:none} .d-say h3 .d-star {font-size:23px;vertical-align:2px}

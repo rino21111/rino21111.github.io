@@ -9,7 +9,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms*(D.pace??1)));
 const el=(tag,cls,html)=>{ const n=document.createElement(tag); if (cls) n.className=cls; if (html!=null) n.innerHTML=html; return n; };
 const text=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const button=(cls,words,go)=>{ const b=el('button',cls,text(words)); b.type='button'; b.onclick=go; return b; };
-const name=id=>FO.units[id].name, say=id=>FO.abilities[id]||'', sum=l=>l.reduce((n,x)=>n+x,0);
+const name=id=>FO.units[id].name, say=id=>(FO.abilities[id]||'').replace(/\.$/,''), sum=l=>l.reduce((n,x)=>n+x,0);
 const and=l=>l.length>2?l.slice(0,-1).join(', ')+' and '+l.at(-1):l.join(' and ');
 const icons={
   foot:'M12 1l3 3-7 7 2 2-1.500 1.500-2-2L3 16l-3-3 3.500-3.500-2-2L3 6l2 2z',
@@ -22,8 +22,8 @@ const icons={
 };
 const icon=k=>`<svg class="k-${k}" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="${icons[k]}"/></svg>`;
 const hue={foot:'#f0b27a',armour:'#a9c3dd',fast:'#ffd95e',flyer:'#8ff0dc',shooter:'#a5e07a',caster:'#d3a8ff',giant:'#ff9d8a'};
-const kinds={foot:'foot soldiers',armour:'armour',fast:'fast fighters',flyer:'flyers',shooter:'shooters',caster:'casters',giant:'giants'};
-const one={foot:'Foot soldier',armour:'Armour',fast:'Fast',flyer:'Flyer',shooter:'Shooter',caster:'Caster',giant:'Giant'};
+const kinds={foot:'soldiers',armour:'armour',fast:'fast fighters',flyer:'flyers',shooter:'shooters',caster:'casters',giant:'giants'};
+const one={foot:'Soldier',armour:'Armour',fast:'Fast',flyer:'Flyer',shooter:'Shooter',caster:'Caster',giant:'Giant'};
 // The five signs. A round disc adds the mark, a bright burst sets it off.
 const glyphs={
   fire:'M9 0c1 4 5 5 5 10a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 2 2 3 3 1-2 2-4 2-7z',
@@ -34,19 +34,44 @@ const glyphs={
 };
 const glyph=s=>`<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="${glyphs[s]}"/></svg>`;
 const word=s=>G.signs[s].word, banner=()=>FO.banners.get(G.signs[game.sign].banner);
-const does=(t,twice)=>`${t[0]==='+'?'adds':'sets off'} ${word(t.slice(1))} marks${twice?' ×2':''}`, todo=t=>does(t).replace(/^adds/,'add').replace(/^sets/,'set'), big=s=>s[0].toUpperCase()+s.slice(1);
+const does=(t,twice)=>`${t[0]==='+'?'adds':'sets off'} ${word(t.slice(1))} marks${twice?' ×2':''}`, big=s=>s[0].toUpperCase()+s.slice(1);
+// On the page a picture does the talking, and has two or three words at most.
+const short=t=>`${t[0]==='+'?'Add':'Set off'} ${word(t.slice(1))}`;
 const BANG='M12 0.6L14.8 5.16L20.1 3.94L18.8 9.17L23.4 12L18.8 14.8L20.1 20.1L14.8 18.8L12 23.4L9.17 18.8L3.94 20.1L5.16 14.8L0.6 12L5.16 9.17L3.94 3.94L9.17 5.16z';
 const bang=s=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path class="bang" d="${BANG}"/><path class="sign" transform="translate(6 6) scale(.75)" fill-rule="evenodd" d="${glyphs[s]}"/></svg>`;
 const coin=(t,n=1,cls='')=>`<i class="j-t ${t[0]==='+'?'leave':'strike'} s-${t.slice(1)}${n>1?' two':''}${useless(t)?' no':''} ${cls}">${t[0]==='+'?glyph(t.slice(1)):bang(t.slice(1))}</i>`;
-// What a boss brings this time: in full for a first run, and in a few words once
-// there is more of it, or for one who is still far off.
-const tricks={rise:['It gets up once unless a mark kills it','Gets up once'],rage:['It hits harder over time','Hits harder over time'],hunt:['It goes for your hero','Goes for your hero'],barbs:['It hurts whoever hits it up close','Hurts melee']};
+// What a boss does, and what it has gained since you last won.
+const powers={
+  Medusa:['M8 3C4 3 1 6 0 8c1 2 4 5 8 5s7-3 8-5c-1-2-4-5-8-5zM8 5a3 3 0 1 1-.01 0z','Turns you to stone'],
+  'The Ogre':['M6 0h4v6h4L8 12 2 6h4zM0 13h16v3H0z','Knocks everyone down'],
+  'The Hydra':['M6.500 16V10L1 6V0h3v4.500l4 3 4-3V0h3v6L9.500 10v6z','Lose a head, grow two'],
+  'The Dragon':[glyphs.fire,'Burns the ground'],
+  Vale:[glyphs.curse,'Raises the dead'],
+};
+const tricks={rise:['M8 0l6 7h-4v5H6V7H2zM1 14h14v2H1z','Gets up once'],rage:['M9 0 2 9h5l-1 7 8-10H9z','Hits harder and harder'],hunt:['M8 0a8 8 0 1 0 .01 0zM8 2.500a5.500 5.500 0 1 1-.01 0zM7 4h2v3h3v2H9v3H7V9H4V7h3z','Goes for your hero'],barbs:['M8 0l2 5 6-1-4 4 4 4-6-1-2 5-2-5-6 1 4-4-4-4 6 1z','Hurts who hits it']};
+const draw=(d,cls='')=>`<svg class="${cls}" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="${d}"/></svg>`;
 const ahead_=()=>game.stage==='camp'||game.stage==='prize'?1:0, bossOf=(c=J.chapter(Math.min(J.LAST,game.n+ahead_())))=>game.bosses[c-1];
 const the=n=>n.replace(/^The /,'the '), whose=b=>J.who(b.name).id;
-const dead=b=>`<b>Boss: ${b.name}.</b> ${J.who(b.name).does} The whole army ignores ${and(b.signs.map(s=>coin('+'+s)+word(s)))} marks, and takes little damage from ${and(b.kinds.map(k=>`<span>${icon(k)}${kinds[k]}</span>`))}.${b.tricks.map(x=>` ${tricks[x][0]}.`).join('')}`;
-const brief=(b,first)=>`<b>${first}: ${b.name}</b> `+['Ignores '+b.signs.map(s=>coin('+'+s,1,'plain')).join(''),'Little damage from '+b.kinds.map(k=>icon(k)).join(''),...b.tricks.map(x=>tricks[x][1])].map(x=>`<span class="j-chip">${x}</span>`).join('');
-const reminder=short=>{ const b=bossOf(); return `<span class="j-vale">${game.wins<1&&!short?dead(b):brief(b,'Boss')}</span>`; };
-const later=()=>game.bosses.slice(game.bosses.indexOf(bossOf())+1).map((b,i)=>`<span class="j-vale far">${brief(b,'Chapter '+(J.CHAPTERS-game.bosses.length+game.bosses.indexOf(b)+1))}</span>`).join('');
+// A ring with a line through it: this does nothing, or next to nothing.
+const never=(pic,cls='')=>`<i class="j-never ${cls}">${pic}</i>`;
+const nots=b=>b.signs.map(s=>never(glyph(s),'s-'+s)).join('')+b.kinds.map(k=>never(icon(k),'k-'+k)).join('');
+const mug=(id,team=1,cls='')=>{ const i=face(id,team); i.className=cls; return i.outerHTML; };
+const chip=(pic,words='',cls='')=>`<span class="j-c ${cls}">${pic}${words?`<b>${words}</b>`:''}</span>`;
+const arrow='<u class="j-to"></u>';
+// A boss in brief: their face, and what is no use against them. All of it in
+// words is a tap away.
+function plate(b,cls='') {
+  const p=button('j-plate '+cls,'',()=>meetBoss(b)); p.setAttribute('aria-label',b.name+', the boss of chapter '+(J.CHAPTERS-game.bosses.length+game.bosses.indexOf(b)+1));
+  p.innerHTML=`${mug(whose(b),0)}<span><b>${b.name}</b><span class="j-nots">${nots(b)}</span></span>`; return p;
+}
+// Who waits at the end of a chapter, once when it begins and whenever they are tapped.
+function meetBoss(b) {
+  const row=(pic,words)=>`<li>${pic}<span>${words}</span></li>`, all=over_page('j-meet',b.name,
+    `<div class="j-loom">${mug(whose(b),0)}</div><h2>${b.name}</h2><ul>`+
+    [powers[b.name],...b.tricks.map(x=>tricks[x])].map(([d,t])=>row(`<i class="j-power">${draw(d)}</i>`,t)).join('')+
+    b.signs.map(s=>row(never(glyph(s),'s-'+s),'Immune to '+word(s))).join('')+b.kinds.map(k=>row(never(icon(k),'k-'+k),kinds[k].replace(/^./,c=>c.toUpperCase())+(k==='armour'?' barely hurts':' barely hurt'))).join('')+'</ul>');
+  return all;
+}
 // Which of somebody's gifts will be worth little against the boss.
 const useless=t=>bossOf().signs.includes(t.slice(1)), dull=id=>bossOf().kinds.includes(R.kind(id));
 // The share of an enemy's health that setting off a mark takes, in hundredths.
@@ -76,7 +101,7 @@ function save() { clock(); try { localStorage.setItem(KEY,JSON.stringify(game));
 // How long this run has been played, without the time it was left alone.
 let last=Date.now();
 function clock() { const now=Date.now(); if (game) game.time=(game.time||0)+Math.min(now-last,120000); last=now; }
-const minutes=()=>{ const n=Math.max(1,Math.round((game.time||0)/60000)); return n+(n===1?' minute':' minutes'); };
+const minutes=()=>{ const n=Math.max(1,Math.round((game.time||0)/60000)); return n+' min'; };
 function load() {
   try {
     const g=JSON.parse(localStorage.getItem(KEY)), all=l=>l.every(id=>R.table[id]);
@@ -145,48 +170,40 @@ FO.on('sign',(u,s,by,n)=>{
 
 /* ---------- parts the field's screens use ---------- */
 function head(title,line,m,extra) {
-  const h=el('header','d-head'); h.append(el('div','d-you',`<h1>${text(title)}</h1><p>${text(line)}</p>`));
+  const h=el('header','d-head'); h.append(el('div','d-you',`<h1>${text(title)}</h1>${line?`<div class="j-cs">${line}</div>`:''}`));
   if (m?.captain) {
-    const c=el('div','d-cap'); c.append(el('div',null,`<h2>${m.captain.name}</h2><p>${text(m.captain.tell)}</p>`),face(m.captain.id,0)); h.append(c);
+    const c=el('div','d-cap'); c.append(el('div',null,`<h2>${m.captain.name}</h2><div class="j-cs">${m.last?nots(bossOf()):icon(m.captain.style)}</div>`),face(m.captain.id,0)); h.append(c);
   }
   if (extra) h.append(extra);
   return h;
 }
-const names=l=>l.length>3?l.slice(0,2).map(called).join(', ')+' and '+(l.length-2)+' more':and(l.map(called));
-// Two forms are spelled out. More than that would not fit, so they get their signs.
-const becomes=id=>{ const l=R.next(id); return l.length>2?next(id).join(' '):l.map(x=>`<span>${text(name(x))}</span> (${does(G.lesson[x]).replace(/ (?=\S+ marks)/,' '+coin(G.lesson[x]))})`).join(' or ')+'.'; };
-const next=id=>R.next(id).map(x=>`<span>${text(name(x))} ${coin(G.lesson[x])}</span>`);
-const future=id=>{ const l=next(id); return l.length?`<p class="d-grow">Can become ${l.join(' ')}</p>`:''; };
+// Those somebody can become, each with the mark they would learn.
+const future=id=>{ const l=R.next(id); return l.length?`<p class="d-grow"><i class="d-star">★</i>${l.map(x=>`<span>${mug(x)}${coin(G.lesson[x])}</span>`).join('')}</p>`:''; };
 // What they do for the band, and who does the other half.
 function deeds(id,band) {
-  const l=split(known(id));
-  // The hero learns too much for a line each.
-  if (l.length>3) return ['+','!'].map(k=>{ const all=l.filter(([t])=>t[0]===k); return all.length?`<span class="j-do">${k==='+'?'Adds':'Sets off'} ${all.map(([t,n])=>`${coin(t,n)}${word(t.slice(1))}`).join(' ')} marks</span>`:''; }).join('');
-  return split(known(id)).map(([t,n])=>{
-    const l=band?partners(id,t,band):[], say=big(does(t,n>1));
-    return `<span class="j-do${band&&!l.length?' alone':''}">${coin(t,n)}${say}${l.length?`<small>${t[0]==='+'?'for':'from'} ${text(called(l[0]))}${l.length>1?' +'+(l.length-1):''}</small>`:''}</span>`;
+  const l=split(known(id)), tight=l.length>2;
+  return l.map(([t,n])=>{
+    const l=band?partners(id,t,band):[];
+    return `<span class="j-do${band&&!l.length?' alone':''}">${coin(t,n)}${tight?'':short(t)+(n>1?' ×2':'')+l.slice(0,3).map(x=>mug(x)).join('')}</span>`;
   }).join('');
 }
-const kindly=id=>{ const l=R.prey(id); if (l.length>2 && S.tall()) return `Beats <span>${l.map(p=>icon(p)).join('')}</span>`; const miss=Object.keys(R.kinds).filter(k=>!l.includes(k)); return miss.length<3?(miss.length?`Beats all but ${and(miss.map(k=>`<span>${icon(k)}${kinds[k]}</span>`))}`:'Beats every kind there is'):`Beats ${and(l.map(p=>`<span>${icon(p)}${kinds[p]}</span>`))}`; };
+const kindly=id=>{ const l=R.prey(id); return `${icon(R.kind(id))}${one[R.kind(id)]}${arrow}${l.length>1?l.map(icon).join(''):icon(l[0])+kinds[l[0]]}`; };
 // The one being looked at, large, with who they beat and who beats them.
 function foot(id,hint,...buttons) {
   const f=el('footer','d-foot'), m=game.match, camping=game.stage==='camp', grow=id && game.stage==='draft' && !m.last && !m.foe.includes(id) && R.step(id)<3 && !isHero(id);
   if (id) {
-    const theirs=m.foe.includes(id), bare=gate()&&!isHero(id), others=camping||bare||gate()&&theirs?[]:theirs?m.mine:m.foe, k=R.kind(id), pic=el('div','d-hero k-'+k);
-    const good=others.filter(x=>R.beats(id,x)), bad=gate()?[]:others.filter(x=>R.beats(x,id)), do_=gate()&&theirs?'':deeds(id,camping?[heroTo||game.hero.id,...kept.values()]:theirs?m.foe:m.mine);
+    const theirs=m.foe.includes(id), bare=gate()&&!isHero(id), k=R.kind(id), pic=el('div','d-hero k-'+k);
+    const do_=gate()&&theirs?'':deeds(id,camping?[heroTo||game.hero.id,...kept.values()]:theirs?m.foe:m.mine);
     pic.append(face(id,theirs?0:1));
-    f.append(pic,el('div','d-say',`<h3>${isHero(id)?text(lead())+'<small>'+text(name(id))+'</small>':text(name(id))}${shine(id)}</h3>`+
-      (bare?theirs?`<p class="d-who">On ${text(the(m.captain.name))}’s side</p>`:'':`<p class="d-who"><span class="d-is">${icon(k)}${one[k]}</span>${kindly(id)}</p>`)+
-      (!theirs&&dull(id)?`<p class="j-dull">Barely hurts ${text(the(bossOf().name))}</p>`:'')+
-      (do_?`<p class="j-does">${do_}</p>`:'')+
-      (good.length||bad.length?`<p class="d-now">${good.length?`<span class="up">Beats ${text(names(good))}.</span> `:''}${bad.length?`<span class="down">${text(names(bad))} beat${bad.length>1?'':'s'} them.</span>`:''}</p>`:`<p class="j-say">${text(say(id))}</p>`)+(grow?future(id):'')));
-  } else f.append(el('div','d-say hint',`<p>${hint}</p>`));
+    f.append(pic,el('div','d-say',`<h3>${text(called(id))}${shine(id)}${!theirs&&dull(id)?`<span class="j-dull">${mug(whose(bossOf()),0)}${never(icon(k),'k-'+k)}</span>`:''}</h3>`+
+      (bare?'':`<p class="d-who">${kindly(id)}</p>`)+(do_?`<p class="j-does">${do_}</p>`:'')+`<p class="j-say">${text(say(id))}</p>`+(grow?future(id):'')));
+  } else { const d=el('div','d-say hint'); d.append(...[hint].flat().filter(Boolean)); f.append(d); }
   f.append(acts(...buttons));
   return f;
 }
 function show(h,f) { box.querySelector('.d-head')?.remove(); box.querySelector('.d-foot')?.remove(); if (h) box.append(h); if (!f) return; box.append(f);
   // On a small screen, the least important words go first.
-  for (const c of ['less','little','least']) if (f.scrollHeight>f.clientHeight+1) f.classList.add(c);
+  for (const c of ['less','little','least']) if (f.lastChild.getBoundingClientRect().bottom>f.getBoundingClientRect().bottom-8) f.classList.add(c);
 }
 function threads(id) {
   const m=game.match;
@@ -269,7 +286,7 @@ const ground=(first,last,words,col)=>{ const y0=first-50, y1=last+words/lay.z+4;
 const seats=m=>['mine','foe'].flatMap(side=>{
   const mine=side==='mine', long=S.tall(), n=deep(m,side), x=mine?336:1064, a=long&&lay.at.at(mine?-1-n:1), b=long&&lay.at.at(mine?-2:n), col=mine||!m.last?tint[side]:tint.vale;
   return [long?ground(a,b,WORDS[side],col):{x,y:446,w:206,h:334,tint:col,zone:true},
-    {...(long?{x:700,y:mine?b+4+(WORDS.mine+13)/lay.z:a-52-8/lay.z}:{x,y:265}),look:'d-name '+side,html:mine?`<b>${text(lead())}’s band</b>${meter(m.mine,m.pool.includes(over||picked)?over||picked:null)}`:m.captain?m.captain.name+'’s side':'Enemies'},
+    {...(long?{x:700,y:mine?b+4+(WORDS.mine+13)/lay.z:a-52-8/lay.z}:{x,y:265}),look:'d-name '+side,html:mine?meter(m.mine,m.pool.includes(over||picked)?over||picked:null):''},
     ...Array.from({length:m.size},(_,i)=>({...spot(side,place(side,i)),tint:col}))];
 });
 const area=()=>S.tall()?{x0:700-span()/2,x1:700+span()/2,y0:TOP,y1:TOP+lay.h/lay.z}:{x0:222,x1:1240,y0:252,y1:622};
@@ -277,26 +294,48 @@ const area=()=>S.tall()?{x0:700-span()/2,x1:700+span()/2,y0:TOP,y1:TOP+lay.h/lay
 const boss=m=>[m.captain,...m.aides].filter(Boolean).map((c,i)=>({key:i?'aide '+c.name:'captain',id:c.id,...(S.tall()?{x:700+i*60,y:-60}:{x:1204,y:446+(i%2?-1:1)*Math.ceil(i/2)*(m.aides.length>3?64:82)}),team:0,look:'d-boss',words:i?`<small>${c.name}</small>`:''}));
 
 /* ---------- who sets out ---------- */
+// What each banner does when it is raised, once in a battle.
+const raise={phoenix:'Raise 3 fallen',storm:'Blast enemies back',wolf:'Hunt one enemy',oak:'Half damage for 3s',raven:'Scare enemies away'};
 function home(first) {
-  const panel=el('div','j-panel'), row=el('div','j-heroes'), three=game.sign?J.heroes(game.seed):J.banners(game);
+  const panel=el('div','j-panel'), row=el('div','j-heroes'), all=J.heroes(game.seed), three=game.sign?all:J.banners(game), under=el('div','j-under');
   if (first) scenery=null;
   const card=(i,pic,words)=>{ const b=el('button','j-hero'+(picked===i?' on':'')); b.type='button'; b.append(pic,el('div',null,words)); b.onclick=()=>{ picked=i; FO.audio.unlock(); FO.audio.play('click'); swap(home); }; row.append(b); };
-  let note, go_;
+  let go_;
   if (!game.sign) {
-    panel.append(el('div','j-title',`<h1>Choose a banner</h1><p>${['One chapter','Two chapters','Three chapters'][J.CHAPTERS-1]}. Build a team in each one, then beat its boss.${game.wins?` You’ve won ${game.wins===1?'once':game.wins+' times'}, so the last boss is harder now.`:''}</p>`));
-    three.forEach((s,i)=>{ const d=FO.banners.get(G.signs[s].banner); card(i,el('span','j-cloth',FO.bannerArt.icon(d.id,84,true)),`<b>${d.name}</b><p>${coin('+'+s)}${big(word(s))} marks</p>`); });
+    panel.append(el('div','j-title',`<h1>Choose a banner</h1>${game.wins?`<p class="j-cs">${chip('<i class="crown">♛</i>',game.wins)}</p>`:''}`));
+    three.forEach((s,i)=>{ const d=FO.banners.get(G.signs[s].banner); card(i,el('span','j-cloth',FO.bannerArt.icon(d.id,84,true)),`<b>${d.name}</b><p>${coin('+'+s)}${big(word(s))}</p>`); });
     const s=three[picked], d=s&&FO.banners.get(G.signs[s].banner);
-    note=`Your hero’s hits put ${s?coin('+'+s)+word(s)+' marks':'marks'} on enemies. A teammate who sets one off takes ${G.START}% of the enemy’s health.${d?`<br>Once per battle: ${text(FO.banners.says(d))}`:''}`;
-    go_=button('d-go',d?'Choose '+d.name:'Choose your banner',()=>{ J.carry(game,s); picked=null; save(); FO.audio.play('raise'); swap(home); });
+    under.append(combo(s||three[0],all[0].id));
+    if (d) under.append(el('div','j-cs',chip('<i>1×</i>',raise[d.id])));
+    go_=button('d-go',d?'Raise '+d.name:'Choose',()=>{ J.carry(game,s); picked=null; save(); FO.audio.play('raise'); swap(home); });
   } else {
-    panel.append(el('div','j-title','<h1>Choose a hero</h1><p>Your hero fights every battle. “Beats” means double damage.</p>'));
-    three.forEach((h,i)=>card(i,face(h.id,1),`<b>${h.name}</b><span>${text(name(h.id))}</span><p>Beats ${R.prey(h.id).map(k=>icon(k)+kinds[k]).join(' ')}</p>`));
+    panel.append(el('div','j-title','<h1>Choose a hero</h1>'));
+    three.forEach((h,i)=>card(i,face(h.id,1),`<b>${h.name}</b><p>Beats ${R.prey(h.id).map(k=>icon(k)+kinds[k]).join(' ')}</p>`));
     const h=three[picked];
-    note=h?`${text(say(h.id))}<br>Can become ${becomes(h.id)}${game.bosses.map((b,i)=>b.kinds.includes(R.kind(h.id))?`<br><span class="j-dull">Barely hurts the chapter ${i+1} boss</span>`:'').join('')}`:'';
-    go_=button('d-go',h?'Start as '+h.name:'Choose your hero',()=>{ J.choose(game,h); FO.audio.play('raise'); leaveRoad(()=>go(road,'road')); });
+    if (h) {
+      // Who they can become, and any boss they will hardly hurt.
+      under.append(el('div','j-tree',`${mug(h.id)}${arrow}${R.next(h.id).map(x=>`<span>${mug(x)}${coin(G.lesson[x])}<small>${text(name(x))}</small></span>`).join('')}`));
+      const no=game.bosses.filter(b=>b.kinds.includes(R.kind(h.id)));
+      if (no.length) under.append(el('div','j-cs',no.map(b=>chip(never(icon(R.kind(h.id)),'k-'+R.kind(h.id))+mug(whose(b),0,'foe'),'Weak against it')).join('')));
+    } else under.append(duel(three[0].id));
+    go_=button('d-go',h?'Start as '+h.name:'Choose',()=>{ J.choose(game,h); FO.audio.play('raise'); leaveRoad(()=>go(road,'road')); });
   }
-  go_.disabled=picked==null; panel.append(row,el('p','j-note home',note),acts(go_));
-  if (first) Road.open(box,{land:3,crew:J.heroes(game.seed).map(h=>h.id),...giant(1)},panel); else put(panel);
+  go_.disabled=picked==null; panel.append(row,under,acts(go_));
+  if (first) Road.open(box,{land:3,crew:all.map(h=>h.id),...giant(1)},panel); else put(panel);
+}
+
+/* ---------- short scenes that show how things work ---------- */
+// Somebody who does a thing with a mark, for the scenes to use.
+const partner=(t,not)=>Object.keys(R.table).find(id=>R.step(id)===1 && G.lesson[id]===t && key(id)!==key(not) && FO.units[id].r<18)||Object.keys(R.table)[0];
+// One adds a mark, another sets it off, and the enemy loses a share of their health.
+function combo(s,id,n=power(s)) {
+  const foe=R.table.gob_brute?'gob_brute':'goblin', bare=t=>coin(t,1,'plain').replace(' no','');
+  return el('div','j-scene s-'+s,`<span class="one">${bare('+'+s)}${mug(id)}</span><span class="them">${bare('+'+s)}<b>−${n}%</b>${mug(foe,0)}<i class="hp"><u style="--n:${n}%"></u></i></span><span class="two">${bare('!'+s)}${mug(partner('!'+s,id))}</span>`);
+}
+// One who beats the other's kind hits twice as hard.
+function duel(id) {
+  const k=R.prey(id)[0], foe=Object.keys(R.table).find(x=>!R.step(x)&&R.kind(x)===k), mine=R.kind(id);
+  return el('div','j-scene duel',`<span class="one"><i class="k-${mine}">${icon(mine)}</i>${mug(id)}</span><span class="them"><i class="k-${k}">${icon(k)}</i><b>2×</b>${mug(foe,0)}<i class="hp"><u style="--n:50%"></u></i></span>`);
 }
 // Change the panel without starting the picture again.
 const put=panel=>{ const old=box.querySelector('.j-panel'), same=old.offsetHeight; old.replaceWith(panel); if (panel.offsetHeight!==same) { panel.style.minHeight=same+'px'; } };
@@ -307,21 +346,21 @@ function leaveRoad(next) { const c=Road.fade(); D.frame=null; next(); if (c) { b
 // One page, open from any screen, with the same signs the game uses.
 const acts=(...buttons)=>{ const b=el('div','d-acts'), q=button('d-back j-help','?',guide); q.setAttribute('aria-label','How to play'); b.append(q,...buttons); return b; };
 function guide() {
-  const all=el('div','j-guide'), page=el('div','j-page'), was=document.activeElement, s=game.sign||'fire', row=(pic,words)=>`<li><span>${pic}</span><p>${words}</p></li>`;
-  const plain=t=>coin(t).replace(' no','');
-  const shut=()=>{ all.remove(); removeEventListener('keydown',keys,true); was?.isConnected&&was.focus(); }, keys=e=>{ if (e.key==='Escape') { e.stopPropagation(); shut(); } };
-  page.setAttribute('role','dialog'); page.setAttribute('aria-modal','true'); page.setAttribute('aria-label','How to play');
-  page.innerHTML=`<h2>How to play</h2><ul>`+
-    row('<b class="crown">♛</b>','<b>Each chapter ends with a boss.</b> Lose to it and the run is over. You can lose other battles, but whoever beats you joins the boss.')+
-    row(`<span class="d-vs">${icon('fast')}<u></u>${icon('caster')}</span>`,'<b>Each fighter beats one kind.</b> This one is fast, and does double damage to casters.')+
-    row(plain('+'+s),`<b>Adds a ${word(s)} mark</b> to enemies they hit.`)+
-    row(plain('!'+s),`<b>Sets off a ${word(s)} mark</b> that a teammate added. Big damage, but less to bosses.`)+
-    row(`<span class="j-m s-${s}">${glyph(s)}<b>20%</b><i class="l"></i><i class="k"></i></span>`,'<b>Your team’s marks.</b> Dots add, diamonds set off. Setting one off takes 20% of an enemy’s health, and more each time. Your most used mark keeps a quarter of the gain.')+
-    row(plain('+'+s).replace('leave','leave no'),'<b>Crossed out:</b> no use against this chapter’s boss.')+
-    row(plain('!'+s).replace('strike','strike dim'),'<b>Faded:</b> no teammate to combine with yet.')+
-    row('<i class="d-star">★</i>','<b>After a battle,</b> keep some fighters and evolve one. Each star teaches one mark. Chapter 1 allows one star, chapter 2 two.')+
-    `</ul><p class="j-kinds">${Object.keys(kinds).map(k=>`<span>${icon(k)}${one[k]}</span>`).join('')}</p>`;
-  const ok=button('d-go','Close',shut); page.append(ok); all.append(page); all.onclick=e=>{ if (e.target===all) shut(); };
+  const s=game.sign||'fire', id=game.hero?.id||J.heroes(game.seed)[0].id, row=(pic,words)=>`<li>${pic}<span>${words}</span></li>`, scene=e=>e.outerHTML;
+  over_page('j-page','How to play',`<h2>How to play</h2><ul>`+
+    row(scene(duel(J.heroes(game.seed)[0].id)),'Beat a kind: double damage')+
+    row(scene(combo(s,id,15)),'Add a mark, then set it off')+
+    row(`<div class="j-pics">${mug(id)}${arrow}${mug(R.next(id)[0]||id)}<i class="d-star">★</i></div>`,'Evolve at camp')+
+    row(`<div class="j-pics">${mug(whose(bossOf()),0)}<i class="crown">♛</i></div>`,'Lose to a boss and it’s over')+
+    row(`<div class="j-pics">${nots(bossOf())}</div>`,'Useless against this boss')+
+    `</ul><p class="j-kinds">${Object.keys(kinds).map(k=>`<span>${icon(k)}${one[k]}</span>`).join('')}</p>`,'Close');
+}
+// Something over the whole screen, gone at a tap or Escape.
+function over_page(cls,label,html,words) {
+  const all=el('div','j-guide '+(words?'':'tap')), page=el('div',cls,html), was=document.activeElement;
+  const shut=()=>{ all.remove(); removeEventListener('keydown',keys,true); was?.isConnected&&was.focus({preventScroll:true}); }, keys=e=>{ if (e.key==='Escape') { e.stopPropagation(); shut(); } };
+  page.setAttribute('role','dialog'); page.setAttribute('aria-modal','true'); page.setAttribute('aria-label',label);
+  const ok=button('d-go',words||'Continue',shut); page.append(ok); all.append(page); all.onclick=e=>{ if (!words||e.target===all) shut(); };
   addEventListener('keydown',keys,true); box.append(all); FO.audio.unlock(); FO.audio.play('click'); ok.focus({preventScroll:true});
 }
 
@@ -338,6 +377,7 @@ function trail(g) {
   }
   return t;
 }
+const swords=draw('M1 1l3 .5 8 8 1.500-1.500 1 1-2 2 2.500 2.500-1 1L11.500 12l-2 2-1-1L10 11.500l-8-8zM15 1l-.5 3-3.500 3.500L9 5.500 12.500 2zM5 8.500l2 2L5.500 12 7 13.500l-1 1-2-2L1.500 15l-1-1L3 11.500l-2-2 1-1L3.500 10z');
 // The boss ahead in the picture of the road, larger with every stop.
 const NEAR={ogre_stomper:1,medusa_gazer:1.7,hydra_great:.85,drg_comet:.85,necro_king:2.3};
 const giant=n=>{ const id=whose(game.bosses[J.chapter(n)-1]), k=NEAR[id]||1.2; return {boss:id,near:k*(1+.09*J.part(n))}; };
@@ -346,26 +386,26 @@ function road(first) {
   const ways=J.fork(game), panel=el('div','j-panel'), row=el('div','j-ways'+(ways.length<2?' one':'')), last=J.type(game.n)==='boss';
   if (first) scenery=null;
   if (ways.length<2) picked=0;
-  const t=el('div','j-title sky',`<p>${reminder(v.vh<700)}${later()}</p>`); t.prepend(trail(game));
+  const t=el('div','j-title sky'), at=game.bosses.indexOf(bossOf()); t.append(trail(game),...game.bosses.slice(at).map((b,i)=>plate(b,i?'far':'')));
   ways.forEach((m,i)=>{
     const p={land:J.landAt(game.n),...J.place(m.place)}, b=el('button','j-way'+(picked===i?' on':'')+(m.captain?'':' quick')), art=document.createElement('canvas'), l=m.captain;
     b.type='button'; art.className='j-art'; art.width=A.W; art.height=A.H; A.paint(art.getContext('2d'),p.id,A.W/2,A.G,1,2.4); b.dataset.land=p.land;
     b.append(art,el('h2',null,text(p.name)));
+    // The rival stands in front of the place, with those they like to pick.
+    if (l) b.append(el('div','j-rival',`${m.aides.map(a=>mug(a.id,0,'aide')).join('')}${mug(l.id,0)}<b>${l.name}${last?'':icon(l.style)}</b>`));
+    const t=m.teaches&&(l?G.lesson[m.teaches]:m.teaches), wins=[];
+    if (t) wins.push(chip(coin(t),short(t)));
+    if (t && l && !R.prey(game.hero.id).includes(l.style)) wins.push(chip(icon(l.style),'Beat '+kinds[l.style]));
+    if (m.type==='train') wins.push(chip('<i class="d-star">★</i>','Evolve one'));
+    if (wins.length) b.append(el('div','j-cs',wins.join('<i class="or">or</i>')));
     const folk=el('div','j-folk'); for (const id of (last?m.pool:m.pool.slice()).sort((a,b)=>R.step(b)-R.step(a)||(R.kind(a)<R.kind(b)?-1:1))) folk.append(face(id,1));
-    if (l) { const foes=el('div','j-foe'); foes.append(face(l.id,0),el('p',null,last?`<b>${l.name}</b>${m.aides.length?` with ${and(m.aides.map(a=>`<b>${a.name}</b>`))}`:''}`:`<b>${l.name}</b> ${text(l.tell.replace('Picks','picks'))}`)); b.append(foes); }
-    if (m.type==='recruit') b.append(el('p','j-get','Choose one of these. Win a small battle to keep them.'));
-    if (m.type==='train') b.append(el('p','j-get','One of your fighters evolves. No battle.'));
-    if (m.teaches) {
-      const t=l?G.lesson[m.teaches]:m.teaches, again=G.has(game.hero.id).includes(t), learn=el('p',l?'j-learn':'j-get'); if (l) learn.append(face(m.teaches,1));
-      learn.append(el('span',null,`${lead()} ${l?'can learn':'learns'} to ${coin(t)}${todo(t)}${again?' ×2':''}.${l?'':' No battle.'}`)); b.append(learn);
-      if (l) b.append(el('p','j-prize',R.prey(game.hero.id).includes(l.style)?`${lead()} already beats ${icon(l.style)}${kinds[l.style]}`:`Or, if you win, to beat ${icon(l.style)}${kinds[l.style]}`));
-    }
     if (m.pool.length) b.append(folk);
+    if (m.type==='recruit') b.append(el('div','j-cs',chip(swords,'Win one')));
     b.onclick=()=>{ if (picked===i) return; picked=i; FO.audio.unlock(); FO.audio.play('click'); swap(road); };
     row.append(b);
   });
   const p=ways[picked] && J.place(ways[picked].place);
-  const walk=button('d-go',last?'Fight '+the(ways[0].captain.name):p?'Go to '+the(p.name):'Which way?',()=>{
+  const walk=button('d-go',!p?'Choose':ways[picked].captain?'Fight '+the(ways[picked].captain.name):'Go to '+the(p.name),()=>{
     const m=game.match=J.open({...ways[picked],log:[]}), quick={train:[camp,'camp'],shrine:[after,'after']}[m.type];
     if (m.type==='shrine') { game.was=game.hero.hp; game.taken=[]; game.told=0; J.learn(game,m,'mark'); game.log.push({n:game.n,type:m.type,place:m.place}); }
     FO.audio.play('march'); leaveRoad(()=>field(...quick||[draft,'draft']));
@@ -374,6 +414,7 @@ function road(first) {
   if (first) {
     Road.open(box,{land:J.landAt(game.n),crew:[game.hero.id,...game.band],...giant(game.n),host:game.raised.map(x=>x.id)},panel);
     box.append(t);
+    if (J.part(game.n)===0 && game.met!==game.n) { game.met=game.n; save(); meetBoss(bossOf()); }
   } else put(panel);
 }
 
@@ -395,14 +436,12 @@ function draft() {
   scenery.y=S.tall()?130:258;
   const can=picked && m.pool.includes(picked), done=!m.turn, l=m.captain?.name;
   const next=done ? button('d-go','To battle',battle)
-    : button('d-go',!turn?l+' is choosing':can?'Pick '+name(picked):'Your pick',()=>choose(picked));
+    : button('d-go',!turn?l+' picks':can?'Pick '+name(picked):'Your pick',()=>choose(picked));
   next.disabled=!done && !(turn && can);
-  const hint=done ? 'Tap a fighter to see what they do.'
-    : m.type==='recruit' ? 'Choose one. If you win, they join you.'
-    : m.n===1 && !m.log.length ? `Take turns picking fighters. Each one beats one kind. Whoever ${l} picks fights against you.`
-    : m.last && !m.log.length ? 'Against a boss, only your hero beats a kind. Everyone else needs marks.'
-    : 'Tap a fighter to see what they do.';
-  show(head(here().name,done?'Ready to fight':m.captain?m.pool.length+' still to choose':'Choose one of three',m),foot(id,hint,next));
+  // With nobody picked out, the first battle shows how kinds work, and every
+  // later one who it is all for.
+  const hint=m.type==='recruit' ? el('div','j-cs',chip(swords,'Win and they join')) : m.n===1&&!m.last ? duel(game.hero.id) : plate(bossOf());
+  show(head(here().name,'',m),foot(id,hint,next));
   if (S.tall()) phone();
   const list=sides(m).concat(boss(m));
   for (const p of crowd(m)) {
@@ -443,7 +482,7 @@ async function battle() {
   busy=true; picked=over=null; scenery.y=262;
   FO.audio.unlock(); FO.audio.play('march');
   D.match={...m,hero:game.hero}; D.foes=R.ranks(m.foe,m.captain,m.aides); D.scene=p.land; D.name=p.name;
-  D.title=lead()+' against '+(m.captain?the(m.captain.name):m.foe.length+' enemies');
+  D.title='';
   const crew=R.crew(m.mine), spots=new Map([[m.captain?.id,'captain'],...m.aides.map(a=>[a.id,'aide '+a.name])]);
   // Both sides run to their lines, and the fight opens on that same field.
   stand([...crew.map(p=>({key:key(p.id),id:p.id,x:p.x,y:p.y,team:1})),...D.foes.map(p=>({key:!m.foe.includes(p.id)&&spots.get(p.id)||key(p.id),id:p.id,x:p.x,y:p.y,team:0}))]);
@@ -459,6 +498,8 @@ async function battle() {
   if (!FO.march.active) w.mode='edit';
   FO.march.play(now);
   G.tally.mine={}; count(); score.hidden=false;
+  // How to move is only told in the first battle.
+  document.getElementById('march').classList.toggle('j-knows',m.n>1||game.wins>0);
   const to={...v.cam}, t0=performance.now();
   (function glide(t) {
     const k=Math.min(1,(t-t0)/450), q=1-(1-k)**3;
@@ -467,9 +508,10 @@ async function battle() {
     if (k<1) requestAnimationFrame(glide);
   })(t0);
 }
+FO.on('dusk',()=>document.getElementById('march').classList.remove('j-knows'));
 FO.on('death',(u,killer)=>{ if (!D.frame && killer?.def) falls.push({id:u.def.id,team:u.team,by:killer.def.id,side:killer.team}); });
 // Three minutes, or a while with nobody hurt, and the game calls it off.
-const LATE='Nobody could finish the battle, which counts as a loss.';
+const LATE='Out of time';
 function over_(won,s) {
   const m=game.match, seen=new Set(); m.hero=game.hero;
   score.hidden=true; game.manual=!!s.leader; game.kos={}; game.bursts=Object.fromEntries(Object.entries(G.tally.mine).map(([k,x])=>[k,x.n]));
@@ -490,24 +532,21 @@ function after(first) {
   const m=game.match, h=game.hero, won=m.type==='shrine'||game.won, tall=S.tall(), l=m.captain, x=game.taken, quick=!l, boss=m.last, new_=m.type==='recruit'&&m.mine.at(-1);
   const at={x:tall?650:610,y:468}, them={x:tall?760:790,y:462}, on=()=>{ game.match=null; go(road,'road'); };
   const t=m.teaches&&(l?G.lesson[m.teaches]:m.teaches), offers=m.type==='draft'?J.offers(game,m,won):[], grew=m.type!=='shrine'&&game.log.at(-1).grew;
-  const learnt=t?`${coin(t)}<b>${todo(t)}</b>`:'', health=h.hp!==game.was?` Health ${game.was} <b>→ ${h.hp}</b>`:'';
-  const lines=[
-    ...(boss?[`<p class="j-beat">Chapter ${J.chapter(m.n)} is won. ${big(the(l.name))}’s army is gone.</p>`]:[]),
-    ...(!won&&m.type!=='shrine'&&game.late?[`<p class="j-beat">${LATE}</p>`]:[]),
-    ...(new_?[`<p class="j-beat">${won?`The <b>${text(name(new_))}</b> joins you.`:`The ${text(name(new_))} doesn’t join you.`}</p>`]:[]),
-    ...(m.type==='shrine'?[`<p class="j-beat">${lead()} learned to ${learnt}.</p>`]:[]),
-    ...(offers.length===1?[`<p class="j-beat">${lead()} learned to ${learnt}.${health}</p>`]:[]),
-    ...(grew?[`<p class="j-beat s-${grew[0]}">${coin('!'+grew[0])}${big(word(grew[0]))} marks take more health: ${power(grew[0])-grew[1]}% → <b>${power(grew[0])}%</b></p>`]:[]),
-    ...(x.length?[`<p class="j-beat two">${won?`The ${name(x[0].id)} you didn’t pick joins`:`${and([l.name,...x.map(t=>'the '+name(t.id))])} join`} ${text(the(bossOf().name))}’s army.</p>`]:[]),
-    ...(offers.length>1?[`<p class="j-beat two j-ask">What does ${lead()} learn?</p>`]:[])];
+  // What changed, one badge for each, in the order it happens on the field.
+  const beat_=(html,cls='')=>html.replace('class="j-c',`class="j-beat ${cls} j-c`), lines=[
+    ...(!won&&m.type!=='shrine'&&game.late?[beat_(chip('<i>⌛</i>',LATE))]:[]),
+    ...(new_?[beat_(chip(mug(new_),won?'Joined you':'Left'))]:[]),
+    ...(m.type==='shrine'||offers.length===1?[beat_(chip(coin(t),short(t),'good'))]:[]),
+    ...(grew?[beat_(chip(coin('!'+grew[0],1,'plain'),`${power(grew[0])-grew[1]}%${arrow}<em>${power(grew[0])}%</em>`,'s-'+grew[0]))]:[]),
+    ...(x.length?[beat_(chip((won?'':mug(l.id,0,'foe'))+x.map(t=>mug(t.id,0,'foe')).join('')+arrow+mug(whose(bossOf()),0,'foe'),'','vale'),'two')]:[])];
   const camping=what=>()=>{ J.learn(game,m,what); game.told=1; FO.audio.play('raise'); field(camp,'camp'); };
   const choice=(what,html)=>{ const b=button('d-go j-pick','',camping(what)); b.innerHTML=html; return b; };
-  const buttons=quick?[button('d-go','Continue',()=>{ J.onward(game); on(); })]:boss?[button('d-go','Choose a reward',()=>{ game.told=1; go(prize,'prize'); })]
-    :offers.length>1?[choice('mark',`${coin(t)}<span>${big(todo(t))}</span>`),choice('kind',`${icon(l.style)}<span>Beat ${kinds[l.style]}</span>`)]:[button('d-go','Make camp',camping('mark'))];
+  const buttons=quick?[button('d-go','Continue',()=>{ J.onward(game); on(); })]:boss?[button('d-go','Reward',()=>{ game.told=1; go(prize,'prize'); })]
+    :offers.length>1?[choice('mark',`${coin(t)}<span>${short(t)}</span>`),choice('kind',`${icon(l.style)}<span>Beat ${kinds[l.style]}</span>`)]:[button('d-go','Make camp',camping('mark'))];
   const seenAll=game.told||!first;
   const f=foot(null,'',...buttons);
-  f.querySelector('.hint').innerHTML=lines.join(''); f.classList.toggle('told',!!seenAll);
-  show(head(m.type==='shrine'?here().name:boss?l.name+' is beaten':won?'Battle won':'Battle lost',m.type==='shrine'?'':here().name,null),f);
+  f.querySelector('.hint').innerHTML=`<div class="j-cs">${lines.join('')}</div>`; f.classList.toggle('told',!!seenAll);
+  show(head(m.type==='shrine'?here().name:won?'Battle won':'Battle lost','',null),f); box.querySelector('.d-head').classList.add('big',won?'won':'lost');
   const gem=`<small class="hero">${text(lead())}</small>${badge(h.id)}`;
   const cast=stage=>[
     {key:key(h.id),id:h.id,...at,...(!won&&stage>1?{x:tall?600:480,y:500}:{}),team:1,words:stage||won===false?gem:'<small class="hero">'+text(lead())+'</small>',look:'plain'},
@@ -527,17 +566,18 @@ function after(first) {
 }
 
 /* ---------- a boss's reward ---------- */
+const person='M8 0a3.500 3.500 0 1 1-.01 0zM1 16c0-5 3-8 7-8s7 3 7 8z';
 function prize(first) {
   const panel=el('div','j-panel'), row=el('div','j-heroes'), m=game.match, s=J.top(game), three=J.prizes(game);
   if (first) scenery=null;
-  const what={
-    seat:['<b class="j-big">+1</b>','Bigger team','One more fighter can stay after every battle.'],
-    marks:[coin('!'+s,1,'large plain'),`Stronger ${word(s)}`,`Your ${word(s)} marks take ${power(s)+J.PRIZE}% of an enemy’s health, not ${power(s)}%.`],
-    stars:['<i class="d-star j-big">★★</i>','Two evolutions','Evolve three fighters tonight, not one.'],
+  const crowd=n=>`<span class="j-crowd">${draw(person).repeat(n)}</span>`, what={
+    seat:[crowd(1)+'<b class="j-big">+1</b>','Bigger team'],
+    marks:[coin('!'+s,1,'large plain'),`${power(s)}%${arrow}<em class="s-${s}">${power(s)+J.PRIZE}%</em>`],
+    stars:['<i class="d-star j-big">★★★</i>','Evolve three'],
   };
-  panel.append(el('div','j-title',`<h1>Choose a reward</h1><p>Your team goes on to chapter ${J.chapter(m.n)+1}.</p>`));
-  three.forEach((id,i)=>{ const [pic,title,line]=what[id], b=el('button','j-hero'+(picked===i?' on':'')); b.type='button'; b.append(el('span','j-cloth',pic),el('div',null,`<b>${title}</b><p>${line}</p>`)); b.onclick=()=>{ picked=i; FO.audio.unlock(); FO.audio.play('click'); swap(prize); }; row.append(b); });
-  const take=button('d-go',picked==null?'Choose one':'Take it',()=>{ J.prize(game,three[picked]); FO.audio.play('raise'); leaveRoad(()=>field(camp,'camp')); });
+  panel.append(el('div','j-title','<h1>Choose a reward</h1>'));
+  three.forEach((id,i)=>{ const [pic,title]=what[id], b=el('button','j-hero'+(picked===i?' on':'')); b.type='button'; b.append(el('span','j-cloth',pic),el('div',null,`<b>${title}</b>`)); b.onclick=()=>{ picked=i; FO.audio.unlock(); FO.audio.play('click'); swap(prize); }; row.append(b); });
+  const take=button('d-go',picked==null?'Choose':'Take it',()=>{ J.prize(game,three[picked]); FO.audio.play('raise'); leaveRoad(()=>field(camp,'camp')); });
   take.disabled=picked==null; panel.append(row,acts(take));
   if (first) Road.open(box,{land:J.landAt(m.n),crew:[game.hero.id,...m.mine.filter(id=>!isHero(id))],boss:null},panel); else put(panel);
 }
@@ -561,14 +601,14 @@ function wide(tiers) {
 // The two who could be next, so a path can be chosen with both in mind.
 function ahead() {
   const row=el('div','d-next'), n=game.n+(J.type(game.n+1)==='stop'?2:1), next=J.fork({...game,n});
-  if (next[0].last) { const b=next[0].captain, d=el('div',null,`<p>Next<b class="vale">${b.name}</b>${text(next[0].aides.length?'With '+and(next[0].aides.map(a=>a.name)):J.place(next[0].place).name)}</p>`); d.prepend(face(b.id,0)); row.append(d); return row; }
-  next.forEach((m,i)=>{ const c=m.captain, d=el('div',null,`<p>${i?'or':'Next battle'}<b>${c.name}</b>Picks ${icon(c.style)}<span>${kinds[c.style]}</span></p>`); d.prepend(face(c.id,0)); row.append(d); });
+  if (next[0].last) { const b=next[0].captain, d=el('div',null,`<p><b class="vale">${b.name}</b></p>`); d.prepend(face(b.id,0)); row.append(d); return row; }
+  next.forEach((m,i)=>{ const c=m.captain, d=el('div',null,`<p><b>${c.name}</b>${icon(c.style)}</p>`); d.prepend(face(c.id,0)); row.append(d); });
   return row;
 }
 // Nobody can have more stars than this chapter allows.
 const capped=id=>!isHero(id) && R.next(id).length>0 && R.step(id)>=J.cap(game.n);
 function camp(first) {
-  const m=game.match, H=game.hero, long=S.tall(), forms=J.can(game,H.id), room=J.room(game), yard=m.type==='train', one_=n=>['No one','One','Two','Three','Four','Five','Six','Seven','Eight'][n];
+  const m=game.match, H=game.hero, long=S.tall(), forms=J.can(game,H.id), room=J.room(game), yard=m.type==='train', full_=n=>n>0?'':'done';
   if (first) {
     kept=new Map(); heroTo=forms.length?null:H.id; box.classList.add('camp'); scenery={id:here().id,y:long?130:258};
     if (!heroTo) { picked=H.id; aim=forms.length===1?forms[0]:null; }
@@ -587,18 +627,17 @@ function camp(first) {
   const stay=()=>{ if (full || !aim || aim!==picked&&!mineNow&&!can) return; const up=aim!==picked; if (mineNow) heroTo=aim; else kept.set(picked,aim); FO.audio.play(up?'win':'raise'); picked=aim=over=null; camp(); };
   const who=over||aim||picked, buttons=[];
   if (picked) {
-    const same=!yard&&here_&&kept.get(picked)===aim, b=button('d-go',yard&&kept.get(picked)===aim?(ways.length?'Choose a form':'Can’t evolve now'):same?'Let them go':full?'No room for more':!aim?`What does ${lead()} become?`:aim===picked&&!mineNow?'Keep as is':!can&&!mineNow?'No one else can evolve':'Become '+name(aim),same?()=>{ kept.delete(picked); back(); }:stay);
+    const same=!yard&&here_&&kept.get(picked)===aim, b=button('d-go',yard&&kept.get(picked)===aim?(ways.length?'Choose a form':'Can’t evolve'):same?'Let them go':full?'No room':!aim?'Choose a form':aim===picked&&!mineNow?'Keep as is':!can&&!mineNow?'No ★ left':'Become '+name(aim),same?()=>{ kept.delete(picked); back(); }:stay);
     b.disabled=!!full||!aim||!same&&aim!==picked&&!mineNow&&!can||yard&&kept.get(picked)===aim; buttons.push(b); if (!mineNow||heroTo) buttons.push(button('d-back','Back',back));
-  } else buttons.push(button('d-go',heroTo?'Continue':`Choose what ${lead()} becomes`,()=>{
+  } else buttons.push(button('d-go',heroTo?'Continue':'Evolve '+lead(),()=>{
     if (!heroTo) { picked=H.id; return camp(); }
     if (yard) game.log.push({n:game.n,type:m.type,place:m.place});
     J.leave(game,m,heroTo,[...kept]); game.match=null; maybe={}; FO.audio.play('march'); go(road,'road');
   }));
-  const hint=yard?`${left>0?'Choose who evolves.':'Done.'} ${reminder()}`:game.n===1?`Evolving teaches one thing: to ${coin('+fire')}add a mark or to ${coin('!fire')}set one off. It takes two different fighters. Every mark set off makes the next one hit harder.`
-    :`${seats>0?`${one_(seats)} more can stay`:'Everyone has a place'}, and ${left>0?`${one_(left).toLowerCase()} more can evolve`:'nobody else can evolve'}. ${reminder()}`;
+  const hint=game.n===1&&!yard?combo(game.sign,H.id):plate(bossOf());
   const f=foot(who,hint,...buttons), d=f.querySelector('.d-say');
-  if (who && capped(who) && !ways.length) d.append(el('p','j-tired',`Can’t get a ${['','second','third'][R.step(who)]||'new'} star before the next chapter.`));
-  show(head(yard?here().name:'Camp',mineNow&&!heroTo?`Choose what ${lead()} becomes`:yard?'One fighter evolves':`${one_(room.seats)} can stay, ${one_(room.evolve).toLowerCase()} can evolve`,null,ahead()),f);
+  if (who && capped(who) && !ways.length) d.append(el('p','j-cs',chip(`<i class="d-star">${'★'.repeat(R.step(who)+1)}</i>`,'Next chapter')));
+  show(head(yard?here().name:'Camp',(yard?'':chip(draw(person),`${staying.length}/${room.seats}`,full_(seats)))+chip('<i class="d-star">★</i>',`${grew}/${room.evolve}`,full_(left)),null,ahead()),f);
   const tiers=ways.length?[ways]:[];
   if (long) phone2(rest,tiers); else wide(tiers);
   const width=long?span():600, mid=long?700:850, list=[], links=[], band=[heroTo||H.id,...kept.values()];
@@ -618,35 +657,34 @@ function camp(first) {
   });
   stand(list); S.look(area(),first); S.link(links);
   S.mark([long?ground(lay.at.at(-2),lay.at.at(-2),WORDS.seat,tint.camp):{x:410,y:446,w:many()>7?380:many()>5?312:270,h:334,tint:tint.camp,zone:true},
-    {...(long?{x:700,y:lay.at.at(-2)+4+(WORDS.seat+13)/lay.z}:{x:410,y:265}),look:'d-name mine',html:`<b>With ${text(lead())}</b>${meter(band,null)}`},...Array.from({length:many()},(_,i)=>({...spot('camp',seat(i)),tint:i?tint.camp:'#ffe08a'}))]);
+    {...(long?{x:700,y:lay.at.at(-2)+4+(WORDS.seat+13)/lay.z}:{x:410,y:265}),look:'d-name mine',html:meter(band,null)},...Array.from({length:many()},(_,i)=>({...spot('camp',seat(i)),tint:i?tint.camp:'#ffe08a'}))]);
 }
 // A form not taken yet, with what it would teach set apart.
 const tag2=(id,band,many_)=>{ const t=G.lesson[id]; return `<small${name(id).length>12||many_?' class="long"':''}>${text(name(id))}${stars(id)}</small><span class="j-b">${gate()&&!isHero(id)?'':`<span class="d-vs">${icon(R.kind(id))}<u></u>${prey(id)}</span>`}${isHero(id)&&game.hero.seen.includes(id)?'':'<b>+</b>'}${coin(t,1,partners(id,t,band).length?'':'dim')}</span>`; };
 
 /* ---------- the end ---------- */
 function reasons() {
-  const m=game.match, H=game.hero, out=[], k=game.kos||{}, L=text(the(m.captain.name)), by=[...m.foe,m.captain.id,...m.aides.map(a=>a.id)].filter(id=>k['their '+id]).sort((a,b)=>k['their '+b]-k['their '+a])[0];
+  const m=game.match, out=[], k=game.kos||{}, by=[...m.foe,m.captain.id,...m.aides.map(a=>a.id)].filter(id=>k['their '+id]).sort((a,b)=>k['their '+b]-k['their '+a])[0];
   if (game.won) {
     const best=top(m.mine);
-    if (k[H.id]) out.push(`${lead()} beat ${k[H.id]}.`);
-    if (best && !isHero(best)) out.push(`The ${name(best)} beat ${k[best]}, the most of anyone.`);
+    if (best) out.push(chip(mug(best),`${text(called(best))} beat ${k[best]}`));
   } else {
-    if (game.late) out.push(LATE);
-    if (by) out.push(`${by===m.captain.id?m.captain.name:m.aides.find(a=>a.id===by)?.name||'The '+name(by)} beat ${k['their '+by]} of yours${m.from[by]?`. You left them at ${m.from[by].replace(/^The /,'the ')}`:''}.`);
-    if (m.aides.length) out.push(`${and(m.aides.map(a=>a.name))} fought beside ${L}, because you lost to them.`);
-    const idle=m.mine.filter(x=>!split(known(x)).some(([t])=>partners(x,t,m.mine).length));
-    const weak=m.mine.filter(x=>!isHero(x)&&dull(x)).length;
-    if (weak) out.push(`${weak} of your ${m.mine.length} barely hurt ${L}’s army.`);
-    if (idle.length) out.push(`${idle.length} of your ${m.mine.length} had no teammate for their marks.`);
+    if (game.late) out.push(chip('<i>⌛</i>',LATE));
+    if (by) out.push(chip(mug(by,0,'foe'),`${m.aides.concat(m.captain).find(a=>a.id===by)?.name||text(name(by))} beat ${k['their '+by]}`,m.from[by]?'vale':''));
+    if (m.aides.length) out.push(chip(m.aides.map(a=>mug(a.id,0,'foe')).join(''),'Joined '+the(m.captain.name),'vale'));
+    const weak=m.mine.filter(x=>!isHero(x)&&dull(x)), idle=m.mine.filter(x=>!split(known(x)).some(([t])=>partners(x,t,m.mine).length));
+    if (weak.length) out.push(chip(weak.slice(0,5).map(x=>mug(x)).join(''),'Barely hurt it'));
+    if (idle.length) out.push(chip(idle.slice(0,5).map(x=>mug(x)).join(''),'No partner'));
   }
   const s=Object.keys(game.grown).sort((a,b)=>power(b)-power(a))[0], n=s&&game.bursts?.[s]||0;
-  out.push(s?`${big(word(s))} marks took ${power(s)}% of an enemy’s health. ${n===1?'One was':n?n+' were':'None were'} set off in the last battle.`:'You never set off a mark.');
+  if (s) out.push(chip(coin('!'+s,1,'plain'),`${n}× ${power(s)}%`,'s-'+s));
   return out;
 }
+const watch='M8 0a8 8 0 1 0 .01 0zM8 2a6 6 0 1 1-.01 0zM7 4h2v3.500l3 2-1 1.500L7 8.500z';
 function end(first) {
-  const m=game.match, H=game.hero, won=game.won, panel=el('div','j-panel end'), t=el('div','j-title',`<h1>${won?`You won ${J.CHAPTERS===2?'both':'all three'} chapters`:m.captain.name+' won'}</h1><p>${won?'Chapter 3 isn’t made yet. Next run, the last boss gets one more advantage. ':''}You played for ${minutes()}.</p>`);
+  const m=game.match, H=game.hero, won=game.won, panel=el('div','j-panel end'), t=el('div','j-title',`<h1>${won?'You won':m.captain.name+' won'}</h1>`);
   scenery=null; t.prepend(trail(game));
-  const list=el('ul','j-why',reasons().map(x=>`<li>${text(x)}</li>`).join(''));
+  const list=el('div','j-cs j-why',chip(draw(watch),minutes())+(won?chip('<i class="crown">♛</i>',game.wins+1):'')+reasons().join(''));
   panel.append(t,list,acts(button('d-go','Play again',()=>{ leaveRoad(start); })));
   if (first) {
     Road.open(box,won?{land:3,crew:m.mine,boss:null}:{land:J.landAt(m.n),crew:[],...giant(m.n),host:[...m.foe.slice(0,4),H.id]},panel);
