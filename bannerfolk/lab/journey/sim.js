@@ -1,7 +1,8 @@
 // Bots walk the rough journey: node lab/journey/sim.js PART PARTS RUNS WHO [SIGN]
 // WHO is what they think of at every choice (who to call, who stays, who evolves
 // into what, and where to go):
-//   today     who beats whom in the next battle, and stars
+//   today     who beats whom in the next battle, and stars. At the boss, nobody it
+//             resists
 //   now       the next battle, as well as it can be played: who beats whom, stars
 //             and what the band does for itself
 //   plan      the next battle, and what will still be worth something at the boss
@@ -20,6 +21,7 @@ F.on('death',(u,by)=>{ if (by?.def) falls.push([u.def.id,u.team,by.def.id,by.tea
 const fam=R.family, rnd=bot==='random';
 // Who they would meet next: the kinds each lieutenant ahead is after.
 const against=(id,next)=>next.reduce((sum,m)=>{
+  if (m.last) return sum+J.versus(m,id)/Math.max(1,m.foe.length)-G.tough(R.kind(id));
   if (m.type!=='draft') return sum;
   const there=[...m.foe,...m.pool].filter(x=>R.kind(x)===m.captain.style);
   return sum+there.reduce((k,x)=>k+R.beats(id,x)-R.beats(x,id),0)/Math.max(1,there.length);
@@ -56,7 +58,7 @@ for (let q=FROM+part;q<FROM+runs;q+=parts) {
     while (m.turn) {
       if (m.turn==='foe') { J.take(m,J.pick(m)); continue; }
       const base=could(m.mine), left=m.pool; picks++;
-      J.take(m,R.most(left,id=>rnd?rand():(m.last?0:care[0]*(R.edge([id],m.foe)+(m.captain?.3*R.edge([id],left.filter(x=>R.kind(x)===m.captain.style)):0)))+1.2*R.step(id)+could([...m.mine,id])-base+noise()));
+      J.take(m,R.most(left,id=>rnd?rand():(m.last?care[0]*J.versus(m,id)-(care[1]?0:TOUGH*G.tough(R.kind(id))):care[0]*(R.edge([id],m.foe)+(m.captain?.3*R.edge([id],left.filter(x=>R.kind(x)===m.captain.style)):0)))+1.2*R.step(id)+could([...m.mine,id])-base+noise()));
     }
     falls=[]; J.open(m);
     const won=fight(m.mine,m.foe,seed,G.signs[g.sign].banner,g.n,m), k={}, T=G.tally;
@@ -75,7 +77,7 @@ for (let q=FROM+part;q<FROM+runs;q+=parts) {
     G.grown=g.grown; G.vale=J.boss(g,g.n+1);
     const book={[g.hero.family]:g.has[g.hero.family]}, forms=J.can(g,g.hero.id);
     const value=stay=>{ if (rnd) return rand(); G.book={...book,...Object.fromEntries(stay.map(([id,to])=>[fam(id),to===id?J.has(m,id):[...J.has(m,id),G.lesson[to]]]))};
-      return stay.reduce((s,[,to])=>s+care[0]*(last?0:1.5*against(to,ahead))+1.2*R.step(to),0)+worth([heroTo,...stay.map(([,to])=>to)],last); };
+      return stay.reduce((s,[,to])=>s+care[0]*1.5*against(to,ahead)+1.2*R.step(to),0)+worth([heroTo,...stay.map(([,to])=>to)],last); };
     const heroTo=forms.length?R.most(forms,id=>rnd?rand():care[0]*against(id,ahead)-(care[2]&&G.tough(R.kind(id))?TOUGH:0)+noise()):g.hero.id;
     // Every way to keep and evolve them, one choice at a time, best first.
     let stay=[], used=0;

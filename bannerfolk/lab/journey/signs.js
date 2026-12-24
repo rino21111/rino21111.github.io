@@ -112,9 +112,7 @@ R.rally=(units,m={})=>{
     }
     if (m.even || !R.table[u.def.id] || u.boss) continue;
     u.knows=[...new Set(has(u.def.id))].map(s=>[s,count(u.def.id,s)]);
-    // A boss's people have no weakness, but for what the hero has learned. They
-    // have forgotten all they knew, and they are hard to put down.
-    if (m.last && !(u.team===1 && m.hero && u.def.id===m.hero.id)) u.prey=[];
+    // A boss's people have forgotten all they knew, and they are hard to put down.
     if (u.dead && m.foe?.includes(u.def.id)) { u.knows=null; u.hp=u.maxHp=Math.round(u.maxHp*(m.hard||1)); u.again=trick('rise'); }
   }
 };

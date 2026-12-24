@@ -193,11 +193,15 @@ function take(m,id) { if (!R.take(m,id)) return false; if (m.type==='recruit') {
 // The book of who has learned what goes with whichever match is being looked at.
 const open=m=>{ G.book=m?.has; G.grown=m?.grown; G.vale=m?.vale; R.hero=m?.hero||null; return m; };
 const has=(m,id)=>m.has[family(id)]||G.lines[id]||[];
-// The boss takes whoever would have done the most for you.
+// Whoever would have done the most for you: who they beat, less who beats them,
+// and what they add to your signs.
+const NEED=set('NEED',.5);
+const versus=(m,id)=>m.foe.reduce((n,x)=>n+(R.beats(id,x)&&!(m.last&&G.tough(kind(id)))?1:0)-(R.beats(x,id)?1:0),0);
+// The boss takes them.
 function pick(m) {
   if (!m.last) return R.pick(m.captain.style,m.pool,m.foe,m.mine,m.captain.style,m.size);
   open(m); const now=G.engine(m.mine,true);
-  return most(m.pool,id=>G.engine([...m.mine,id],true)-now+.3*step(id));
+  return most(m.pool,id=>G.engine([...m.mine,id],true)-now+.3*step(id)+NEED*versus(m,id));
 }
 // Up one star, to any form they could take.
 function raise(x,rand,top) {
@@ -260,5 +264,5 @@ function leave(g,m,hero,stay) {
 }
 // On without a camp, from a stop where everybody stays.
 const onward=g=>{ g.n++; fit(g); };
-FO.journeyRules={PLAN,PER,CHAPTERS,LAST,SIZE,PRIZE,chapter,part,type,cap,evolves,places,place,landAt,lieutenants,bosses,who,boss,local,banners,heroes,begin,carry,choose,lessons,fork,take,open,has,pick,after,offers,learn,prizes,prize,top,room,can,leave,onward,missed};
+FO.journeyRules={PLAN,PER,CHAPTERS,LAST,SIZE,PRIZE,chapter,part,type,cap,evolves,places,place,landAt,lieutenants,bosses,who,boss,local,banners,heroes,begin,carry,choose,lessons,fork,take,open,has,versus,pick,after,offers,learn,prizes,prize,top,room,can,leave,onward,missed};
 })(typeof window==='undefined'?global.FO:window.FO);

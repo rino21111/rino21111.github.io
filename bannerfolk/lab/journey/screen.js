@@ -80,11 +80,11 @@ const power=s=>G.START+(game.grown[s]||0);
 // here and now: a sign somebody else in the band has too, or a kind that the
 // other side has. o: go, on, band, foes, off (taken by), as (another name).
 function card(id,o={}) {
-  const b=el(o.go?'button':'div',`card t${R.step(id)}${o.on?' on':''}${o.off?' off '+o.off:''}${o.eye?' eye':''}${o.in_?' in':''}`), prey=R.prey(id), last=gate()&&!isHero(id), hot=!!o.foes?.some(x=>R.beats(id,x)), title=text(o.as||called(id));
+  const b=el(o.go?'button':'div',`card t${R.step(id)}${o.on?' on':''}${o.off?' off '+o.off:''}${o.eye?' eye':''}${o.in_?' in':''}`), prey=R.prey(id), hot=!!o.foes?.some(x=>R.beats(id,x)), title=text(o.as||called(id));
   const own=all_.filter(s=>known(id).includes(s)).map(s=>gem(s,often(id,s),gate()&&useless(s)?'no':o.band&&mates(id,s,o.band).length?'lit':'')).join('');
-  const line=last?dull(id)?'<small class="vs bad">Resisted</small>':'':prey.length>1?`<small class="vs${hot?' hot':''}">2× ${prey.map(k=>icon(k)).join('')}</small>`:`<small class="vs k-${prey[0]}${hot?' hot':''}">2× ${kinds[prey[0]]}</small>`;
+  const line=gate()&&dull(id)?'<small class="vs bad">Resisted</small>':prey.length>1?`<small class="vs${hot?' hot':''}">2× ${prey.map(k=>icon(k)).join('')}</small>`:`<small class="vs k-${prey[0]}${hot?' hot':''}">2× ${kinds[prey[0]]}</small>`;
   b.innerHTML=`<span class="c-art">${mug(id)}</span><span class="c-gems">${own}</span>${shine(id)}<strong${title.length>13?' class="long longer"':title.length>9?' class="long"':''}>${title}</strong>${o.under??line}`;
-  if (o.go) { b.type='button'; b.onclick=()=>{ FO.audio.unlock(); o.go(); }; b.setAttribute('aria-label',`${called(id)}, ${one[R.kind(id)]}, double damage to ${beaten(id)}${known(id).length?', '+[...new Set(known(id))].map(word).join(', '):''}`); if (o.off) b.disabled=true; }
+  if (o.go) { b.type='button'; b.onclick=()=>{ FO.audio.unlock(); o.go(); }; b.setAttribute('aria-label',`${called(id)}, ${one[R.kind(id)]}, ${gate()&&dull(id)?'resisted':'double damage to '+beaten(id)}${known(id).length?', '+[...new Set(known(id))].map(word).join(', '):''}`); if (o.off) b.disabled=true; }
   return b;
 }
 // The same card for a thing: a sign, a kind to beat, a prize.
@@ -114,8 +114,10 @@ let maybe={};
 const known=id=>maybe[id]||G.has(id), often=(id,s)=>Math.min(2,known(id).filter(x=>x===s).length), all_=Object.keys(G.signs);
 // Who else in a band has that sign.
 const mates=(id,s,band)=>band.filter(x=>key(x)!==key(id) && known(x).includes(s));
-// Only the hero has a use for who beats whom against a boss.
+// The next battle is a boss's. Whoever it resists is strong against nobody there.
 const gate=()=>!!game.match && game.match.n+ahead_()<=J.LAST && J.type(game.match.n+ahead_())==='boss';
+// Who does double damage to whom in the battle at hand.
+const strong=(a,b)=>R.beats(a,b)&&!(gate()&&dull(a)&&!game.match.foe.includes(a));
 const key=R.family, beaten=id=>and(R.prey(id).map(k=>kinds[k]));
 // A star for every step along a path. Phones write three as 3★.
 const shine=id=>R.step(id)?`<i class="d-star">${'★'.repeat(R.step(id))}</i>`:'';
@@ -219,7 +221,7 @@ const list_=l=>l.length>3?`${text(called(l[0]))}, ${text(called(l[1]))} and ${l.
 // What is worth saying about whoever is being looked at. The card says the rest.
 function about(id) {
   const m=game.match, d=el('div','say'), theirs=m.foe.includes(id), k=R.kind(id), others=game.stage!=='draft'?[]:theirs?m.mine:m.foe, last=gate();
-  const good=others.filter(x=>R.beats(id,x)&&(!last||isHero(id))), bad=others.filter(x=>R.beats(x,id)&&(!last||isHero(x)));
+  const good=others.filter(x=>strong(id,x)), bad=others.filter(x=>strong(x,id));
   d.innerHTML=`<p><b class="who">${text(called(id))}</b> <b class="w k-${k}">${icon(k)}${one[k]}</b> ${text(say(id))}.</p>`+
     (good.length||bad.length?`<p>${good.length?`<em class="up">▲&nbsp;Strong against ${list_(good)}.</em> `:''}${bad.length?`<em class="down">▼&nbsp;Weak&nbsp;to ${list_(bad)}.</em>`:''}</p>`:'')+
     (last&&!theirs&&dull(id)?`<p class="bad">${bossOf().name} resists ${kinds[k]}.</p>`:'');
@@ -253,8 +255,8 @@ function badge(x,id) {
   if (!id || key(x)===key(id)) return '';
   const m=game.match, foe=m.foe.includes(id), last=gate(), out=[];
   if (m.foe.includes(x)!==foe) {
-    if (R.beats(id,x)&&(!last||isHero(id))) out.push('<b class="up">▲</b>');
-    if (R.beats(x,id)&&(!last||isHero(x))) out.push('<b class="down">▼</b>');
+    if (strong(id,x)) out.push('<b class="up">▲</b>');
+    if (strong(x,id)) out.push('<b class="down">▼</b>');
   } else if (!(last&&foe)) for (const s of all_) if (known(id).includes(s)&&known(x).includes(s)&&!(last&&useless(s))) out.push(gem(s,1,'lit'));
   return out.length?`<span class="over">${out.join('')}</span>`:'';
 }
@@ -316,7 +318,7 @@ function guide() {
     row('Strong against',duel(first).outerHTML,`${one[R.kind(first)]==='Armour'?'This fighter':'The '+text(name(first))} does double damage to ${kw(k)}. Everybody is strong against somebody.`)+
     row('Signs',combo(s,id,G.START).outerHTML,`When two of your ${sw(s)} fighters hit the same enemy, it bursts for ${G.START}% of its health.`)+
     row('Camp',`<div class="j-pics">${mug(id)}<i class="d-star">★</i>${mug(R.next(id)[0]||id)}</div>`,'Some of your team stay, and one of them evolves and gains a sign.')+
-    row('Bosses',`<div class="j-pics">${mug(whose(bossOf()),0)}</div>`,'Beat the boss to finish the chapter. Lose to it and the run is over. Only your hero is strong against a boss’s army.')+
+    row('Bosses',`<div class="j-pics">${mug(whose(bossOf()),0)}</div>`,`Beat the boss to finish the chapter. Lose and the run is over. ${bossOf().name} is immune to ${and(bossOf().signs.map(sw))}, and your ${and(bossOf().kinds.map(k=>kw(k)))} barely hurt anyone there.`)+
     '</ul>','Close');
 }
 // Something over the whole screen, gone at a tap or Escape.
