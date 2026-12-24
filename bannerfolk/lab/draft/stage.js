@@ -23,10 +23,13 @@ function close() {
   D.frame=null; actors.clear(); layer.replaceChildren(web); marks.length=0; link([]);
   document.body.classList.remove('drafting');
 }
-// Send everyone on the list to their place. New arrivals simply stand there.
+// Send everyone on the list to their place. New arrivals simply stand there. The
+// `quiet` ones have no tag: they stand with somebody whose tag is for all, `at` the
+// middle of them.
 function stand(list) {
   const keep=new Set(list.map(p=>p.key));
-  for (const [key,a] of actors) if (!keep.has(key)) { w.units=w.units.filter(u=>u!==a.u); a.tag.remove(); actors.delete(key); }
+  for (const [key,a] of actors) if (!keep.has(key)) { a.gone=true; a.tag?.remove(); actors.delete(key); }
+  const here=new Set([...actors.values()].map(a=>a.u)); w.units=w.units.filter(u=>here.has(u));
   for (const p of list) {
     let a=actors.get(p.key);
     if (!a) {
@@ -37,10 +40,12 @@ function stand(list) {
       a.run=still.matches?null:{x:a.u.x,y:a.u.y,t:0,time:min(1.05,.25+hypot(p.x-a.u.x,p.y-a.u.y)/420),hop:p.hop,done:p.done};
       if (still.matches) { a.u.x=p.x; a.u.y=p.y; }
     }
-    if (!a.tag || !a.go!==!p.go) label(a,!!p.go);
-    a.x=p.x; a.y=p.y; a.go=p.go; a.over=p.over; a.face=p.face??(p.team===0?-1:1);
+    if (!p.quiet && (!a.tag || !a.go!==!p.go)) label(a,!!p.go);
+    a.at=p.at; a.x=p.x; a.y=p.y; a.go=p.go; a.over=p.over; a.face=p.face??(p.team===0?-1:1);
     if (a.u.def.id!==p.id) become(a,p);
+    if (p.size) a.u.size=p.size;
     if (a.u.team!==p.team) a.u.team=a.u.side=p.team;
+    if (p.quiet) continue;
     a.tag.className='d-tag '+(p.look||'');
     if (a.words!==p.words) { a.words=p.words; a.tag.innerHTML=p.words||''; }
     if (p.say) a.tag.setAttribute('aria-label',p.say);
@@ -58,7 +63,7 @@ function label(a,button) {
 // The same fighter in a new form, in a flash of light.
 function become(a,p) {
   const {x,y}=a.u, u=FO.spawn(p.id,x,y,p.team), r=u.def.r, fx=FO.fx;
-  u.pop=0; w.units=w.units.filter(o=>o!==a.u); a.u=u;
+  u.pop=0; w.units=w.units.filter(o=>o!==a.u); a.u=u; if (p.quiet) return;
   fx.pillar(x,y+r*.8,r*2.4,260,'#ffe08a',.6); fx.glow(x,y,r*3.4,'#fff2b8',.9,.5); fx.wave(x,y+r*.8,r*3,'#ffce7e',4,.5); fx.sparks(x,y,'#ffe08a',18,190,.06);
 }
 // Places on the ground and words over it, fixed to the field. A tint is
@@ -128,7 +133,10 @@ function frame(dt) {
   FO.render(v); FO.glfx?.frame(v);
   const put=(el,x,y)=>{ el.style.transform=`translate(${((x-cam.x)*cam.z).toFixed(1)}px,${((y-cam.y)*cam.z).toFixed(1)}px)`; };
   layer.style.setProperty('--z',cam.z.toFixed(3));
-  for (const a of actors.values()) { put(a.tag,a.u.x,a.u.y+a.u.def.r*.85); a.tag.style.setProperty('--r',a.u.def.r); }
+  for (const a of actors.values()) if (a.tag) {
+    // One tag for all who stand together keeps to their middle.
+    put(a.tag,a.u.x+(a.at?a.at.x-a.x:0),a.u.y+(a.at?a.at.y-a.y:a.u.def.r*.85)); a.tag.style.setProperty('--r',a.at?.r||a.u.def.r);
+  }
   for (const m of marks) put(m.el,m.x,m.y);
   for (const t of threads) {
     const a=actors.get(t.from)?.u, b=actors.get(t.to)?.u;
