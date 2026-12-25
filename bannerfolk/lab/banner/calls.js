@@ -1,26 +1,32 @@
 // Whoever you give up can be called back from the banner, once in every battle:
 // they appear where you point, do one thing, and are gone again. One call per
-// family, stronger with the stars they had. The hero carries the banner, so
-// nobody comes any more once the hero has fallen. The hero can do the same thing
-// once, as somebody of their family, without being given up. What a call has done is
+// family, stronger with the stars they had. The hero carries the banner: once the
+// hero has fallen there are a few seconds left for the last calls, and then nobody
+// comes any more. The hero can do the same thing once, as somebody of their
+// family, without being given up. What a call has done is
 // counted in health: taken off an enemy, healed or saved.
 (function (FO) {
 'use strict';
 const R=FO.draftRules, w=FO.world, {min,max,hypot,round}=Math;
 const env=typeof process!=='undefined'&&process.env||{};
-const NEAR=105, HALF=.5, FREE=!!env.FREE;
+// Captains lose half as much as others, a boss a quarter.
+const NEAR=105, HALF=.5, BOSS=env.BOSS?+env.BOSS:.25, FREE=!!env.FREE;
 const p=n=>`<b>${n}</b>`, pc=n=>p(n+'%'), secs=n=>`${p(n)} seconds`;
 const alive=u=>u.alive&&!u.under&&!u.carried, ours=u=>u?.side===1, foe=u=>alive(u)&&u.side!==1&&!u.untargetable, mate=u=>alive(u)&&ours(u);
 const foes=()=>w.units.filter(foe), mates=()=>w.units.filter(mate), dist=(a,b)=>hypot(a.x-b.x,a.y-b.y);
-const near=(l,q,r=NEAR)=>l.filter(u=>dist(u,q)<r+u.def.r), closest=(l,q)=>l.reduce((a,b)=>!a||dist(b,q)<dist(a,q)?b:a,null);
-const hurt=R.hurt, leader=()=>w.units.find(u=>u.alive&&ours(u)&&u.first);
+const self=u=>u.frog?.def||FO.units[u.st.find(s=>s.id==='hexed')?.old]||u.def, // Health is counted in their own, also while they are a frog.
+  own=(u,x)=>u.start&&u.st.some(s=>s.id==='hexed')?x*u.start/u.maxHp:x, safe=u=>!!u.untargetable||u.st.some(s=>s.id==='entombed'), near=(l,q,r=NEAR)=>l.filter(u=>dist(u,q)<r+u.def.r), closest=(l,q)=>l.reduce((a,b)=>!a||dist(b,q)<dist(a,q)?b:a,null);
+const hurt=R.hurt, leader=()=>w.units.find(u=>u.alive&&ours(u)&&u.first), // Also while a ghost has the hero fight for them.
+  holder=()=>w.units.find(u=>u.alive&&u.first);
 
 /* ---------- what a call does ---------- */
-let on=null, dealt={mine:{},theirs:{}}, whole={}, done={}, used={}, ids={}, lost=[], fallen=[], grounds=[], now_='', quiet=false;
+let on=null, dealt={mine:{},theirs:{}}, taken={}, stuck={}, burnt=0, maker='', fell=null, whole={}, done={}, used={}, ids={}, lost=[], fallen=[], grounds=[], now_='', quiet=false;
 const count=(f,n)=>{ if (f&&n>0) done[f]=(done[f]||0)+n; };
-// A share of somebody's full health. Captains and bosses lose half of it.
-const share=(u,n)=>u.maxHp*n/100*(u.boss?HALF:1), time=(u,s)=>u.boss?s*HALF:s;
-function wound(u,n,f,src=leader()) { if (!u.alive) return 0; const was=u.hp; quiet=true; try { hurt.call(FO,u,n,src||null,{pure:true,quiet:true,bonus:true}); } finally { quiet=false; } const d=was-max(0,u.hp); count(f,d); return d; }
+// A share of somebody's full health.
+const share=(u,n)=>u.maxHp*n/100*(u.chief?BOSS:u.boss?HALF:1), time=(u,s)=>u.boss?s*HALF:s;
+// Whom the lion finishes off.
+const weak=(u,n)=>u.hp<share(u,n);
+function wound(u,n,f,src=leader()) { if (!u.alive) return 0; const was=u.hp; quiet=true; try { hurt.call(FO,u,n,src||null,{pure:true,quiet:true,bonus:true}); } finally { quiet=false; } const d=own(u,was-max(0,u.hp)); count(f,d); return d; }
 const lose=(u,n,f)=>wound(u,share(u,n),f), mend=(u,n,f)=>{ const d=FO.heal(u,n)||0; count(f,d); return d; };
 const daze=(u,id,s,f)=>{ FO.applyStatus(u,id,time(u,s),null); if (f&&line(f).kind==='held') count(f,time(u,s)); }, knock=(u,q,n)=>{ const d=dist(u,q)||1, k=n/Math.sqrt(u.def.mass||1); u.kx=(u.kx||0)+(u.x-q.x)/d*k; u.ky=(u.ky||0)+(u.y-q.y)/d*k; };
 function join(id,q,hp,fit,f,i=0,n=1) { if (w.units.length>FO.MAX_UNITS-20) return null; const u=FO.spawn(id,q.x+(i-(n-1)/2)*26,q.y+(i%2?16:-8),1); if (!u) return null; u.side=1; u.sent=f; u.fit=fit; u.hp=u.maxHp=max(1,round(hp)); FO.emit?.('patch-rise',u,true,f); return u; }
@@ -46,12 +52,12 @@ const calls={
   ninja:{name:'Ambush',color:'#f0708f',aim:'foe',n:[70,80,90,100],say:n=>`One enemy loses ${pc(n)} of their health.`,do:(q,n,f)=>{ const u=closest(foes(),q); if (u) lose(u,n,f); }},
   boar:{unit:' s',kind:'held',name:'Charge',color:'#ff9d8a',aim:'row',r:38,n:[2.2,2.9,3.6,4.3],say:n=>`Runs across the field. Enemies in the way are knocked down for ${secs(n)}.`,do:(q,n,f)=>foes().filter(u=>Math.abs(u.y-q.y)<38+u.def.r).forEach(u=>{ daze(u,'stun',n,f); wound(u,share(u,6)); })},
   minotaur:{from:3,name:'Throw',color:'#ff7a5c',aim:'foes',n:[13,17,21,25],say:n=>`Enemies near are thrown back, lose ${pc(n)} of their health and lie down for ${p(1.5)} seconds.`,do:(q,n,f)=>near(foes(),q).forEach(u=>{ lose(u,n,f); daze(u,'stun',1.5); knock(u,{x:q.x-60,y:q.y},420); })},
-  pikeman:{name:'Spear',color:'#e8c07a',aim:'foe',n:[45,55,65,75],say:n=>`One enemy loses ${pc(n)} of their health, even a captain or a boss.`,do:(q,n,f)=>{ const u=closest(foes(),q); if (u) wound(u,u.maxHp*n/100,f); }},
-  cub:{from:2,name:'Finish off',color:'#e8b04a',aim:'foes',n:[45,52,59,66],say:n=>`Enemies near with less than ${pc(n)} of their health fall.`,do:(q,n,f)=>near(foes(),q).filter(u=>u.hp<share(u,n)).forEach(u=>wound(u,u.hp+1,f))},
+  pikeman:{name:'Spear',color:'#e8c07a',aim:'foe',n:[45,55,65,75],say:n=>`One enemy loses ${pc(n)} of their health, even a captain. A boss loses half of that.`,do:(q,n,f)=>{ const u=closest(foes(),q); if (u) wound(u,u.maxHp*n/100*(u.chief?HALF:1),f); }},
+  cub:{from:2,name:'Finish off',color:'#e8b04a',aim:'foes',n:[45,52,59,66],say:n=>`Enemies near with less than ${pc(n)} of their health fall.`,do:(q,n,f)=>near(foes(),q).filter(u=>weak(u,n)).forEach(u=>wound(u,u.hp+1,f))},
   archer:{name:'Target',color:'#b6e36a',aim:'foe',n:[100,130,160,190],say:n=>`One enemy takes ${pc(n)} more damage for ${p(12)} seconds.`,do:(q,n,f)=>{ const u=closest(foes(),q); if (u) u.marked={n,f,until:w.time+12}; }},
   troll:{kind:'healed',name:'Healing',color:'#7ddc7a',aim:'mates',n:[36,46,56,66],say:n=>`Your fighters near heal ${pc(n)} of their health.`,do:(q,n,f)=>near(mates(),q).forEach(u=>mend(u,u.maxHp*n/100,f))},
   vampire:{kind:'damage',name:'Drain',color:'#ff5c6e',aim:'foes',n:[15,20,25,30],say:n=>`Enemies near lose ${pc(n)} of their health. Your most hurt fighters get it.`,do:(q,n,f)=>{ let sum=near(foes(),q).reduce((s,u)=>s+lose(u,n,f),0); for (const u of mates().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)) { if (sum<1) break; sum-=mend(u,min(sum,u.maxHp-u.hp),f); } }},
-  valkyrie:{kind:'healed',name:'Revive',color:'#fff0b0',aim:'spot',n:[45,60,75,90],say:n=>`The last of yours to fall gets back up here with ${pc(n)} of their health.`,do:(q,n,f)=>{ const x=lost.pop(); if (x) { const u=join(x.id,q,x.hp*n/100,x.fit,f); if (u) { u.tag=x.tag; u.first=x.first; count(f,u.hp); } } }},
+  valkyrie:{kind:'healed',name:'Revive',color:'#fff0b0',aim:'spot',n:[45,60,75,90],say:n=>`The last of yours to fall gets back up here with ${pc(n)} of their health. Your hero comes first.`,do:(q,n,f)=>{ const x=next(); lost=lost.filter(y=>y!==x); if (x) { const u=join(x.id,q,x.hp*n/100,x.fit,f); if (u) { u.tag=x.tag; u.first=x.first; if (x.first) { u.banner=x.banner; u.size=x.size; fell=null; FO.emit?.('hero-back',u); } count(f,u.hp); } } }},
   necromancer:{unit:'',name:'Raise dead',color:'#7fe0c0',aim:'spot',n:[2,3,4,5],say:n=>`The last ${p(n)} enemies who fell get up here and fight for you, with ${pc(40)} of their health.`,do:(q,n,f)=>{ const l=fallen.splice(-n); l.forEach((x,i)=>{ const u=join(x.id,q,x.hp*.4,x.fit,f,i,l.length); if (u) u.risen=true; }); }},
   werewolf:{unit:'',name:'Wolves',color:'#9fb4d8',aim:'spot',n:[1,2,3,4],say:n=>`${p(n)} ${n>1?'wolves fight':'wolf fights'} for you.`,do:(q,n,f)=>{ help('werewolf_beast',q,.7,n,f); }},
   golem:{kind:'blocked',name:'More health',color:'#b9ae9c',aim:'mates',n:[22,29,36,43],say:n=>`Your fighters near have ${pc(n)} more health.`,do:(q,n,f)=>near(mates(),q).forEach(u=>{ const k=round(u.maxHp*n/100); u.maxHp+=k; u.hp+=k; count(f,k); })},
@@ -86,8 +92,10 @@ let away=[], groups=1;
 const due=()=>away.length?min(...away.map(u=>u.late)):0;
 function hold() { const l=w.units.filter(u=>u.late); groups=1+new Set(l.map(u=>u.late)).size; if (!l.length||!w.units.some(u=>!ours(u)&&!u.late)) return; away=l; w.units=w.units.filter(u=>!u.late); }
 function arrive() { if (!away.length) return; const at=due(), l=away.filter(u=>u.late===at); away=away.filter(u=>u.late!==at); for (const u of l) { u.target=null; u.retT=0; w.units.push(u); } FO.emit?.('late',l); }
+// Nothing of the battle before is left over.
+function rest() { on=null; used={}; done={}; away=[]; lost=[]; fallen=[]; grounds=[]; fell=null; }
 function begin(list=[],won=[]) {
-  on={}; done={}; used={}; ids={}; away=[]; dealt={mine:{},theirs:{}}; lost=[]; fallen=[]; grounds=[];
+  on={}; done={}; used={}; ids={}; away=[]; dealt={mine:{},theirs:{}}; taken={}; stuck={}; burnt=0; fell=null; maker=w.units.find(u=>ours(u)&&R.family(u.def.id)==='necromancer')?.def.id||''; lost=[]; fallen=[]; grounds=[];
   for (const x of list) { on[x.family]=worth(x.family,x.stars); ids[x.family]=x.hero?'':x.id; }
   for (const n of won) on[n]=0;
   if (TOUGH) { const l=w.units.filter(ours), h=l.find(u=>u.first), m=mean(l.map(u=>u.maxHp))*TOUGH; if (h&&h.maxHp<m) h.hp=h.maxHp=round(m); }
@@ -96,12 +104,15 @@ function begin(list=[],won=[]) {
 const rally=R.rally;
 R.rally=(units,m={})=>{ if (m.chapter) R.law.hp=FO.chapterRules.LIVE[m.chapter-1]; rally(units,{...m,hero:null}); FO.chapterRules?.rally(units,m); begin([...(m.hero&&env.LONE==null?[{family:R.family(m.hero.id),id:m.hero.id,stars:R.step(m.hero.id),hero:true}]:[]),...m.banner||[]],m.won); };
 // Who is still to be called, and whether anyone would come.
-const left=()=>on?Object.keys(on).filter(f=>!used[f]):[], ready=f=>!!on&&!w.result&&f in on&&!used[f]&&(FREE||!!leader());
+const left=()=>on?Object.keys(on).filter(f=>!used[f]):[], ready=f=>!!on&&!w.result&&f in on&&!used[f]&&(FREE||!!holder()||grace()>0);
+// How long somebody can still be called once the hero has fallen, and who gets back up first.
+const LASTS=env.LASTS?+env.LASTS:6, grace=()=>on&&fell!=null?max(0,fell+LASTS-w.time):0, next=()=>lost.find(x=>x.first)||lost.at(-1); grace.lasts=LASTS;
 // What is left of either side, and who did how much of the damage: to look back on.
 function report() {
-  const left=mine=>[...w.units,...away].reduce((s,u)=>s+(u.alive&&u.start&&!u.sent&&ours(u)===mine?min(u.hp,u.start):0),0)/(whole[mine]||1);
+  const left=mine=>[...w.units,...away].reduce((s,u)=>s+(u.alive&&u.start&&!u.sent&&ours(u)===mine?min(own(u,u.hp),u.start):0),0)/(whole[mine]||1);
   const top=l=>{ const all=Object.values(l).reduce((s,x)=>s+x,0), id=Object.keys(l).sort((a,b)=>l[b]-l[a])[0]; return id?{id,part:l[id]/all}:null; };
-  return {mine:left(true),theirs:left(false),best:top(dealt.mine),worst:top(dealt.theirs)};
+  const parts=(l,of)=>{ const all=Object.values(of).reduce((s,x)=>s+x,0)||1; return Object.fromEntries(Object.entries(l).map(([k,x])=>[k,x/all])); };
+  return {mine:left(true),theirs:left(false),best:top(dealt.mine),worst:top(dealt.theirs),did:parts(dealt.mine,dealt.mine),took:parts(taken,taken),held:{...stuck},fire:burnt/(burnt+Object.values(dealt.theirs).reduce((s,x)=>s+x,0)||1)};
 }
 // They need a moment to arrive. One enemy or fighter is followed until then.
 const ARRIVE=.35;
@@ -127,8 +138,10 @@ FO.damage=function (t,n,src,o={}) {
   if (src?.angry?.until>t0&&src.side!==t.side) { more+=src.angry.n; gains.push(src.angry); }
   if (t.marked?.until>t0&&ours(src)) { more+=t.marked.n; gains.push(t.marked); }
   let less=null; if (t.walled?.until>t0&&src&&src.side!==t.side) { less=t.walled; if (less.n>=100) { count(less.f,min(t.hp,n*(src.fit||1))); return 0; } }
-  const was=t.hp, out=strike.call(this,t,n*(1+more/100)*(less?1-less.n/100:1),src,o), took=min(was,max(0,out||0));
-  if (src&&took>0&&src.side!==t.side) { const l=ours(src)?dealt.mine:dealt.theirs, id=(src.frog?.def||src.def).id, who=ours(src)&&!src.tag?'':id; if (who) l[who]=(l[who]||0)+took; }
+  const was=t.hp, out=strike.call(this,t,n*(1+more/100)*(less?1-less.n/100:1),src,o), took=own(t,min(was,max(0,out||0)));
+  if (src&&took>0&&src.side!==t.side) { const l=ours(src)?dealt.mine:dealt.theirs, id=self(src).id, who=ours(src)&&!src.tag?src.sent?'':maker:id; if (who) l[who]=(l[who]||0)+took; if (t.tag) taken[self(t).id]=(taken[self(t).id]||0)+took; }
+  // Fire on the ground burns everybody, whoever lit it.
+  if (!src&&ours(t)&&took>0&&o.el==='fire') burnt+=took;
   for (const g of gains) count(g.f,took*g.n/(100+more));
   if (less) count(less.f,took*less.n/(100-less.n));
   if (src?.quick_?.until>t0&&ours(src)) count(src.quick_.f,took*src.quick_.n/(100+src.quick_.n));
@@ -139,15 +152,19 @@ FO.damage=function (t,n,src,o={}) {
 const kill=FO.kill;
 FO.kill=function (t,src,o) {
   if (!on||!t.alive) return kill.call(this,t,src,o);
-  const x={id:(t.frog?.def||t.def).id,hp:t.start||t.maxHp,fit:t.fit,tag:t.tag,first:t.first}, mine=ours(t), plain=!t.boss&&t.def.r<40&&!t.sent, bad=t.cursed_, at={x:t.x,y:t.y}, out=kill.call(this,t,src,o);
+  const x={id:self(t).id,hp:t.start||t.maxHp,fit:t.fit,tag:t.tag,first:t.first,banner:t.banner,size:t.size}, mine=ours(t), plain=!t.boss&&t.def.r<40&&!t.sent, bad=t.cursed_, at={x:t.x,y:t.y}, out=kill.call(this,t,src,o);
   if (!t.alive) {
     // The battle is not over while somebody is still on the way.
     if (away.length&&!mine&&!w.units.some(u=>u.alive&&u.side!==1)) arrive();
-    if (mine&&t.tag&&!t.first) lost.push(x); else if (!mine&&plain) fallen.push(x);
+    if (t.tag) lost.push(x); else if (!mine&&plain) fallen.push(x);
+    if (t.first&&!holder()) { fell=w.time; FO.emit?.('hero-fell',at); }
     if (bad) { FO.emit?.('call-land',at,NEAR,bad.f); near(foes(),at).forEach(u=>lose(u,bad.n,bad.f)); }
   }
   return out;
 };
+// Nobody runs so far off that everybody becomes tiny on a phone.
+const WIDE=env.WIDE?+env.WIDE:290, TALL=env.TALL?+env.TALL:240;
+const within=(q,r=0)=>({x:max(700-WIDE+r,min(700+WIDE-r,q.x)),y:max(440-TALL+r,min(440+TALL-r,q.y))});
 const step=FO.step;
 let beat=0;
 FO.step=function (dt) {
@@ -160,11 +177,14 @@ FO.step=function (dt) {
   }
   if (on&&away.length&&(w.time>=due()||!w.units.some(u=>u.alive&&u.side!==1))) arrive();
   const out=step.call(this,dt);
+  if (on) for (const u of w.units) if (u.alive) Object.assign(u,within(u));
   if (!on||w.result) return out;
   beat+=dt; const tick=beat>=.25?beat:0; if (tick) beat=0;
   for (const u of w.units) if (u.alive&&u.quick_?.until>w.time&&!u.stunned) u.cd-=dt*u.rateMul*u.quick_.n/100;
+  // Whoever holds enemies does something too: for how long, by fighter.
+  if (tick) for (const u of foes()) { const s=u.st.find(s=>(s.impl.stun||s.id==='hexed')&&s.src?.tag&&ours(s.src)); if (s) stuck[self(s.src).id]=(stuck[self(s.src).id]||0)+tick; }
   if (tick) { grounds=grounds.filter(g=>g.until>w.time); for (const g of grounds) near(foes(),g.q).forEach(u=>wound(u,share(u,g.n)*tick,g.f)); }
   return out;
 };
-FO.patches={patches:calls,trophies,worth,say,begin,call,ready,left,line,NEAR,GROWTH:[1,1.35,1.7,2.05],foes,mates,near,closest,leader,LONG,get away(){return away;},get due(){return due();},get groups(){return groups;},get on(){return on;},get used(){return used;},get done(){return done;},get lost(){return lost;},get fallen(){return fallen;},get grounds(){return grounds;},report};
+FO.patches={patches:calls,trophies,worth,say,begin,rest,within,call,ready,left,line,grace,safe,self,weak,get next(){return next();},NEAR,GROWTH:[1,1.35,1.7,2.05],foes,mates,near,closest,leader,holder,LONG,get away(){return away;},get due(){return due();},get groups(){return groups;},get on(){return on;},get used(){return used;},get done(){return done;},get lost(){return lost;},get fallen(){return fallen;},get grounds(){return grounds;},report};
 })(typeof window==='undefined'?global.FO:window.FO);

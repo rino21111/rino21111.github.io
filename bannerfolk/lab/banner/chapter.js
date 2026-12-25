@@ -23,6 +23,7 @@ const STEP=set('STEP',.2), HERO=set('HERO',1.35), LIVE=set('LIVE',[1.3,1.5,1.8])
 // What the other side brings along fights this much harder from battle to battle.
 const POWER=set('POWER',FO.power||Array(LAST).fill(1)), AIDE=set('AIDE',.6);
 for (const id in FO.strength) R.table[id][2]=FO.strength[id];
+if (FO.abilities) Object.assign(FO.abilities,{alch_firebrand:'Throws burning flasks. The fire burns friends too.',alch_napalm:'Its fire burns even wet enemies, and friends',alch_gas:'Poison gas that explodes near fire. It hurts friends too.'});
 Object.assign(R.law,{beat:1,take:1,pull:0,step:STEP,hp:LIVE[0]});
 
 // Who is in your way. from: the first chapter they are in. crew: whom they
@@ -50,7 +51,7 @@ const rivals=[
 const bosses=[
   {name:'The Ogre',id:'ogre_stomper',style:'giant',comes:[9,0,18],lead:.15,body:2.5,crew:[['golem',2,'golems'],['golem_kiln',2,'kilns'],['golem_lava',2,'lava-golems']],does:'He stomps, and everyone near him falls over.'},
   {name:'Medusa',id:'medusa_gazer',style:'shooter',comes:[0,18,9],lead:.12,body:2,crew:[['snake',7,'snakes'],['snake_viper',7,'vipers'],['snake_python',5,'pythons']],does:'She turns one of yours to stone every few seconds.'},
-  {name:'The Hydra',id:'hydra_great',style:'fast',comes:[18,9,0],lead:.12,body:2.5,crew:[['hydraling',2,'young hydras'],['hydraling',3,'young hydras'],['hydraling',4,'young hydras']],does:'It grows two heads for each one it loses.'},
+  {name:'The Hydra',id:'hydra_great',style:'fast',comes:[18,9,0],lead:.11,body:3.6,crew:[['hydraling',2,'young hydras'],['hydraling',3,'young hydras'],['hydraling',4,'young hydras']],does:'It grows two heads for each one it loses.'},
   {name:'Vale',id:'necro_king',style:'caster',comes:[0,9,18],lead:.6,body:1.5,crew:[['skeleton',9,'skeletons'],['skeleton',11,'skeletons'],['skeleton',13,'skeletons']],does:'He raises the dead to fight for him.'},
 ].map(b=>({...b,boss:true}));
 const TUNE=set('TUNE',FO.evened||{});
@@ -120,10 +121,10 @@ function rally(units,m) {
     join(u,i>=0?'crew':l?l===m.captain?'lead':'aide':'foe');
     if (i>=0) crew.splice(i,1); else if (!l) continue;
     const k=m.power*m.might*(l?l.lead*(l===m.captain?1:AIDE):1);
-    u.fit=k; u.boss=!!l; u.hp=u.maxHp=Math.max(1,Math.round(d.hp*LIVE[m.chapter-1]*k*(l&&l.body||1)));
+    u.fit=k; u.boss=!!l; u.chief=!!l?.boss; u.hp=u.maxHp=Math.max(1,Math.round(d.hp*LIVE[m.chapter-1]*k*(l&&l.body||1)));
   }
-  // Whoever comes later comes from the edge, in ranks.
-  for (const x of late) if (x.at) x.units.forEach((u,i)=>{ const rows=Math.min(5,x.units.length), wide=u.def.r<=12?38:52, col=Math.floor(i/rows), here=Math.min(rows,x.units.length-col*rows); u.x=700+(x.behind?-1:1)*(300+col*wide); u.y=440+(i%rows-(here-1)/2)*wide; u.face=x.behind?1:-1; });
+  // Whoever comes later comes from the edge (calls.js), in ranks.
+  for (const x of late) if (x.at) x.units.forEach((u,i)=>{ const rows=Math.min(5,x.units.length), wide=u.def.r<=12?38:52, col=Math.floor(i/rows), here=Math.min(rows,x.units.length-col*rows); u.x=700+(x.behind?-1:1)*(EDGE+col*wide); u.y=440+(i%rows-(here-1)/2)*wide; u.face=x.behind?1:-1; });
 }
 // Who of the other side comes when. Whoever stands by a boss comes with the last of them.
 function waves(m) {
@@ -132,7 +133,7 @@ function waves(m) {
     {what:'aide',at:end,behind:false,ids:m.aides.map(a=>a.id),units:[]}].filter(x=>x.ids.length).sort((a,b)=>a.at-b.at);
 }
 // Whoever comes later is not on the field yet: they wait far out, where nobody looks.
-const FAR=80;
+const FAR=80, EDGE=env.EDGE?+env.EDGE:260;
 function foes(m) {
   const l=R.ranks([...m.crew,...m.foe],m.captain,m.aides); let k=0;
   for (const x of waves(m)) if (x.at) for (const id of x.ids) { const p=l.find(p=>p.id===id&&!p.far); if (!p) continue; p.far=true; p.x=1400-FAR/2-k%2*20; p.y=140+(k++*37)%600; }

@@ -6,8 +6,8 @@
 const P=FO.patches, w=FO.world, v=FO.view, D=FO.draft, {min,max,hypot,sin,cos,PI}=Math;
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const el=(tag,cls,html)=>{ const n=document.createElement(tag); if (cls) n.className=cls; if (html!=null) n.innerHTML=html; return n; };
-const bar=el('div','b-hand'), words=el('p','h-say'), row=el('div','h-row'), field=el('div','b-aim');
-bar.append(words,row); bar.hidden=field.hidden=true; field.setAttribute('aria-hidden','true');
+const bar=el('div','b-hand'), words=el('p','h-say'), life=el('div','h-life','<b></b><i><u></u></i>'), row=el('div','h-row'), field=el('div','b-aim');
+bar.append(words,life,row); bar.hidden=field.hidden=true; field.setAttribute('aria-hidden','true');
 // Who of theirs is still to come, on the side they come from.
 const soon=el('div','b-soon'); soon.hidden=true; soon.setAttribute('aria-hidden','true');
 document.body.append(field,bar,soon);
@@ -16,9 +16,11 @@ let held=null, items=[], read=null, aim=null, at=null, come=[], pace=1, boss=nul
 // The field says what a call did, and nothing else shouts over it.
 const tell=FO.fx.text; FO.fx.text=FO.fx.call=()=>{};
 const line=f=>P.line(f), rad=f=>line(f).r||P.NEAR;
+const many_s=t=>Math.ceil(t)+' s';
 const fighting=()=>FO.march?.active!==false&&FO.march.phase==='fight'&&!w.result;
 
 /* ---------- whom it would reach ---------- */
+const call=u=>D.whom?.(u.def.id)||u.def.name;
 const many=n=>n===1?'1 enemy':n+' enemies', team=n=>n===1?'1 of your fighters':n+' of your fighters';
 function reach(f,q) {
   const a=line(f).aim, foes=P.foes(), mates=P.mates();
@@ -28,16 +30,28 @@ function reach(f,q) {
   if (a==='spot') return [];
   const u=P.closest(a==='foe'?foes:mates,q); return u?[u]:[];
 }
+// Calls that would be lost: nobody to bring back, or whoever it is cannot be hurt just now.
+function lost(f,q) {
+  if (f==='valkyrie'&&!P.next) return 'None of yours has fallen yet.';
+  if (f==='necromancer'&&!P.fallen.length) return 'No enemy has fallen yet.';
+  // What stays there for a while can wait for them.
+  if (q&&!['catapult','alchemist'].includes(f)&&line(f).aim!=='spot'&&!reach(f,q).length) return 'Nobody is in reach.';
+  if (q&&f==='cub'&&!reach(f,q).some(u=>P.weak(u,P.on[f]))) return 'Nobody near is weak enough yet.';
+  const u=q&&line(f).aim==='foe'&&line(f).kind==='damage'&&reach(f,q)[0]; return u&&P.safe(u)?`${call(u)} cannot be hurt right now.`:'';
+}
 function says(f) {
   const a=line(f).aim;
-  if (f==='valkyrie'&&!P.lost.length) return 'None of yours has fallen yet.';
-  if (f==='necromancer'&&!P.fallen.length) return 'No enemy has fallen yet.';
+  const no=lost(f,at); if (no) return no;
   if (!at) return a==='foe'?'Tap an enemy.':a==='mate'?'Tap one of your fighters.':a==='row'?'Tap the height at which they cross.':'Tap the place.';
   const l=reach(f,at), n=l.length;
-  if (a==='spot') return f==='necromancer'?`${min(P.fallen.length,P.on[f])} would get up.`:f==='valkyrie'?`${FO.units[P.lost.at(-1).id].name} would get up.`:'';
+  if (f==='cub') { const k=l.filter(u=>P.weak(u,P.on[f])).length; return `${many(k)} would fall.`; }
+  if (a==='spot') return f==='necromancer'?`${min(P.fallen.length,P.on[f])} would get up.`:f==='valkyrie'?`${call({def:FO.units[P.next.id]})} would get up.`:'';
   // Captains and bosses are not that easily hurt or held.
-  const big=a!=='mate'&&a!=='mates'&&!['pikeman','archer','mummy'].includes(f)&&l.find(u=>u.boss), half=big?`. Only half of it for ${D.whom?.(big.def.id)||big.def.name}`:'';
-  return (a==='foe'||a==='mate'?n?D.whom?.(l[0].def.id)||l[0].def.name:'':a==='mates'?team(n):many(n))+half;
+  const less=u=>u.chief&&line(f).kind!=='held'?'a quarter':'half';
+  const big=a!=='mate'&&a!=='mates'&&!['pikeman','archer','mummy'].includes(f)&&l.find(u=>u.boss), half=big?`. Only ${less(big)} of it for ${call(big)}`:'';
+  // More damage is of no use to somebody who still has to walk there.
+  if (f==='viking'&&n) { const u=l[0], r=u.def.r+(u.def.attack.range||0)+45; if (!P.foes().some(e=>hypot(e.x-u.x,e.y-u.y)<r+e.def.r)) return `${call(u)}. No enemy is near.`; }
+  return (a==='foe'||a==='mate'?n?call(l[0]):'':a==='mates'?team(n):many(n))+half;
 }
 
 /* ---------- the buttons ---------- */
@@ -45,7 +59,7 @@ function says(f) {
 // groups: [{at, behind, html}]
 function up(list,hero,groups=[]) {
   soon.replaceChildren(...groups.filter(g=>g.at).map(g=>{ const n=el('div','w-in'+(g.behind?' back':''),`${g.html}<b></b>`); n.at=g.at; return n; })); soon.hidden=false; count();
-  items=list; boss=hero; aim=at=read=null; come=[]; pace=1; row.replaceChildren(); said='';
+  items=list; boss=hero; aim=at=read=null; come=[]; pace=1; row.replaceChildren(); said=null;
   for (const x of list) {
     const b=el('button','',`${x.html}<b>${x.name}</b>`); b.type='button'; b.dataset.f=x.f; b.style.setProperty('--c',line(x.f).color);
     b.addEventListener('pointerdown',e=>{ if (e.button) return; e.preventDefault(); FO.audio.unlock(); pick(x.f); if (aim) grab(e,b); });
@@ -82,20 +96,24 @@ field.addEventListener('contextmenu',e=>{ e.preventDefault(); drop(); });
 addEventListener('keydown',e=>{ if (bar.hidden) return; if (e.key==='Escape'&&aim) { e.stopPropagation(); drop(); } const i=+e.key-1; if (i>=0&&items[i]&&fighting()) { e.stopPropagation(); pick(items[i].f); } },true);
 function send() {
   const f=aim, q=at; if (!f||!q) return;
-  if (f==='valkyrie'&&!P.lost.length||f==='necromancer'&&!P.fallen.length) { FO.audio.play('click'); at=null; return sync(); }
+  if (lost(f,q)) { FO.audio.play('click'); at=null; return sync(); }
   drop(); P.call(f,q); sync();
 }
 function sync() {
-  bar.classList.toggle('over',!!w.result); const up_=!!P.leader(), html=w.result?'':read&&w.mode!=='running'?`<span class="on">${items.find(x=>x.f===read).words}</span>`:aim?`<span class="on">${items.find(x=>x.f===aim).words}</span><small>${says(aim)||'&nbsp;'}</small>`:!up_&&w.mode==='running'?`<span>${boss} has fallen. No more calls.</span>`:w.time>P.LONG&&w.mode==='running'?'<span>Everybody hits harder and harder now.</span>':!P.left().length?'':`<span>${!D.first?'':items.length>1?'Tap a button to call that fighter back. Each works once.':`Tap <b>${items[0].name}</b> to use it. It works once in every battle.`}</span>`;
+  bar.classList.toggle('over',!!w.result); const up_=!!P.holder(), wait=P.grace(), html=w.result?'':read&&w.mode!=='running'?`<span class="on">${items.find(x=>x.f===read).words}</span>`:aim?`<span class="on">${items.find(x=>x.f===aim).words}</span><small>${says(aim)||'&nbsp;'}</small>`:!up_&&w.mode==='running'?`<span>${boss} has fallen. ${wait&&P.left().length?`<b>${many_s(wait)}</b> left to call.`:'No more calls.'}</span>`:!P.leader()&&P.on&&w.mode==='running'?`<span>A ghost has ${boss} fight for them.</span>`:w.time>P.LONG&&w.mode==='running'?'<span>Everybody hits harder and harder now.</span>':D.first&&!P.on?'<span>Tap a button to read what it does.</span>':D.first==='move'?`<span>Tap the field and <b>${boss}</b> goes there and stays. Tap an enemy and ${boss} attacks.</span>`:!P.left().length||!D.first?'':`<span>${items.length>1?'Tap a button to call that fighter back. Each works once.':`Tap <b>${items[0].name}</b> to use it. It works once in every battle.`}</span>`;
+  const h=P.holder(), left=!P.on?1:h?max(0,h.hp/h.maxHp):0; life.firstChild.textContent=boss; life.lastChild.firstChild.style.width=(left*100).toFixed(0)+'%'; life.classList.toggle('low',left<.35); life.hidden=!!w.result;
   if (html!==said) { said=html; words.innerHTML=html; } const open=!!aim||!!read&&w.mode!=='running'; bar.classList.toggle('aiming',open&&!w.result);
   for (const b of row.children) { const f=b.dataset.f, off=P.on&&!P.ready(f); b.classList.toggle('on',f===aim||f===read&&w.mode!=='running'); b.classList.toggle('used',!!P.used[f]); b.classList.toggle('off',!!off&&w.mode==='running'); }
 }
 // Seconds until each group is there.
 function count() { const fight=w.mode==='running'; for (const n of soon.children) { const off=fight&&!P.away.some(u=>u.late===n.at)&&w.time>0, t=Math.max(1,Math.ceil(n.at-(fight?w.time:0))); n.hidden=off; const b=n.lastChild, words=t+' s'; if (b.textContent!==words) b.textContent=words; n.classList.toggle('near',t<=3); } }
+FO.on('hero-fell',q=>{ FO.audio.play('thump'); FO.shake(6); FO.fx.wave(q.x,q.y,120,'#ffd376',5,.6); sync(); });
+FO.on('hero-back',u=>{ if (FO.march.active!==false) FO.marchLeader?.bind(u); sync(); });
 FO.on('late',l=>{ FO.audio.play('march'); for (const u of l) { FO.fx.wave(u.x,u.y+u.def.r*.8,u.def.r*2,'#ff6a5a',3,.4); } count(); });
 D.waiting=u=>w.mode!=='running'&&u.side!==1&&u.x>1290;
 D.handHeight=()=>bar.hidden?0:bar.offsetHeight+8;
-D.slow=()=>{ const to=aim?MIN:1; pace+=(to-pace)*(to<pace?.45:.3); return pace; };
+// With nobody left to call or to move, the rest goes by faster.
+D.slow=()=>{ const to=aim?MIN:w.mode==='running'&&!w.result&&P.on&&!P.holder()&&!(P.grace()&&P.left().length)?2:1; pace+=(to-pace)*(to<pace?.45:.3); return pace; };
 
 /* ---------- who comes ---------- */
 FO.on('call',(f,q,id,t)=>{ come.push({f,q,id,t0:w.time,hit:t,row:line(f).aim==='row'}); FO.audio.play('raise'); sync(); });
@@ -121,7 +139,7 @@ const plain=(def,tick)=>({def,unit:null,team:1,tick,time:tick/24,stride:0,gait:0
 let last=0;
 D.draw=(p,view)=>{
   const {cam,dpr}=view, z=cam.z, X=x=>(x-cam.x)*z, Y=y=>(y-cam.y)*z, now=w.time;
-  if (now-last>.2||now<last) { last=now; count(); sync(); if (aim&&!P.ready(aim)) drop(); }
+  if (now-last>.2||now<last||pace<.2) { last=now; count(); sync(); if (aim&&!P.ready(aim)) drop(); }
   p.save(); p.setTransform(dpr,0,0,dpr,0,0);
   const ring=(x,y,r,c,wide=3,fill=0,dash)=>{ p.beginPath(); p.arc(X(x),Y(y),r*z,0,PI*2); if (fill) { p.globalAlpha=fill; p.fillStyle=c; p.fill(); p.globalAlpha=1; } p.setLineDash(dash||[]); p.lineWidth=wide+2; p.strokeStyle='#0007'; p.stroke(); p.lineWidth=wide; p.strokeStyle=c; p.stroke(); p.setLineDash([]); };
   const feet=(u,c,k=1,wide=2.5)=>{ p.beginPath(); p.ellipse(X(u.x),Y(u.y+u.def.r*.75),u.def.r*1.25*k*z,u.def.r*.6*k*z,0,0,PI*2); p.lineWidth=wide+1.5; p.strokeStyle='#0008'; p.stroke(); p.lineWidth=wide; p.strokeStyle=c; p.stroke(); };

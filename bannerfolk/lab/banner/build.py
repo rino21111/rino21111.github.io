@@ -25,6 +25,12 @@ changes = theirs.changes + [
     # Time nearly stops while you aim, and hand.js draws on the field.
     (MARCH, 'const step = dt*speed*(FO.bannerMoment?.pace(dt,speed) ?? 1);', 'const step = dt*speed*(FO.draft.slow?.() ?? 1);'),
     (MARCH, '  lead?.draw(pen,v,reduced.matches);', '  lead?.draw(pen,v,reduced.matches);\n  if (phase===\'fight\') FO.draft.draw?.(pen,v);'),
+    # Whoever is sent somebody's way goes there and stays, also in the middle of friends.
+    ('js/march-leader.js', "destination.hold=w.time+(FO.flags.marchRally?5:2.5);", 'destination.hold=Infinity;'),
+    # Also where the way ends sooner: at the edge of the field, or behind somebody.
+    ('js/march-leader.js', 'destination = u ? null : {x:FO.clamp(point.x,0,FO.W),y:FO.clamp(point.y,0,FO.H),until:w.time+8};', 'destination = u ? null : {...FO.patches.within(point,20),until:w.time+8};'),
+    ('js/march-leader.js', '} else if (w.time>destination.until || w.time>=destination.stalled) destination=null;', '} else if (w.time>destination.until || w.time>=destination.stalled) { destination.x=body.x; destination.y=body.y; destination.hold=Infinity; }'),
+    (MARCH, '      focus=focus===pointer.unit?null:pointer.unit;', '      focus=null;'),
     # No rings from the game's own hints before a fight.
     (MARCH, 'if (answers && s.field>1 && (phase===\'choice\'||phase===\'ready\')) {', 'if (false) {'),
     # No numbers over whoever the hero hits.
@@ -32,6 +38,8 @@ changes = theirs.changes + [
     # Fighters as large as the screen allows: the camera also comes closer again.
     (MARCH, 'const z = min(target.z,cam.z);\n  let x = cam.x, y = cam.y;', 'const z = target.z;\n  let x = target.x, y = target.y;'),
     (MARCH, 'const k=phase===\'won\'?min(1,dt*10):min(1,dt*6);', 'const k=min(1,dt*(phase===\'won\'?10:target.z<cam.z?4:.9));'),
+    # The picture stands still while you aim.
+    (MARCH, 'if (manual || pointer || reduced.matches && phase!==\'won\') return;', 'if (manual || pointer || FO.hand?.aim || reduced.matches && phase!==\'won\') return;'),
     # Whoever has yet to come is not in the picture.
     (MARCH, 'const pad = max(u.banner?72:45,(u.def?.r||16)*2.4+10);', 'if (FO.draft.waiting?.(u)) continue;\n    const pad = (u.def?.r||16)*1.7+12;'),
     (MARCH, 'const z = min(v.vw*.91/max(490,x1-x0),height/max(330,y1-y0),2.55);', 'const z = min(v.vw*.97/max(300,x1-x0),height/max(250,y1-y0),2.2);'),
