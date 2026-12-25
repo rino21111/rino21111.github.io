@@ -296,7 +296,7 @@ function after(first) {
 /* ---------- what a boss leaves ---------- */
 async function prize(first) {
   const n=game.won.at(-1), c=tint(n), f=patch(n);
-  show(head('Your banner','',trail(true)),el('div','b-give',`<h2 style="color:${c}">${f.name}</h2><p>${f.say}</p><p class="soft">${text(big(the(n)))} leaves this on your banner for good.</p>`),acts(button('d-go','Continue',()=>go(give,'give'))));
+  show(head('Your banner','',trail(true)),el('div','b-give',`<h2 style="color:${c}">${f.name}</h2><p>${f.say}</p><p class="soft">${text(big(the(n)))} leaves this on your banner. You can use it once in every battle.</p>`),acts(button('d-go','Continue',()=>go(give,'give'))));
   const hung=cloth(); hang(hung); band(); under(first);
   if (first&&!calm.matches) { const m=hung.querySelector('.b-end:last-child'); m.classList.add('new'); FO.audio.play('raise'); await wait(650); if (view!==prize) return; FO.audio.play('thump'); hung.classList.add('beat'); for (const id of all()) { const u=S.unit(key(id)); if (u) { FO.fx.wave(u.x,u.y+u.def.r*.8,u.def.r*2.6,c,3,.45); FO.fx.glow(u.x,u.y,u.def.r*2.6,c,.6,.45); } } }
 }
@@ -322,7 +322,7 @@ function give(first) {
   else say.innerHTML=`<p>Give up one fighter for good, and you can call them back once in every battle. ${full?'Your banner is full, so their patch covers an old one.':free===1?'There is room for <b>one</b> more patch.':`There is room for <b>${free}</b> patches.`}</p>`;
   const yes=button('d-go b-yes',!id?'Give up one':full&&!old?'Choose a patch':'Give up the '+name(id),()=>stitch(id,at)), no=button('d-back',id?'Back':'Keep everyone',()=>{ if (id) { if (cover!=null) cover=null; else picked=null; give(); } else { FO.audio.play('click'); go(evolve,'evolve'); } });
   yes.disabled=!id||full&&!old; const row=acts(yes); row.insertBefore(no,yes);
-  show(head('Your banner',coming(next()),trail(true)),deck(game.band.map(x=>card(x,{on:x===id,go:choose(x)})),S.tall()?n>4?4:Math.max(3,n):n),say,row); box.classList.add('giving');
+  show(head('Your banner',coming(next()),trail(true)),deck(game.band.map(x=>card(x,{on:x===id,go:choose(x)})),S.tall()?n>4?4:Math.max(3,n):n),say,row); box.classList.add('giving'); box.classList.toggle('two',n>4&&S.tall());
   hang(cloth({ghost:full&&!old?null:id,at,tap:id&&full?i=>{ FO.audio.play('click'); cover=cover===i?null:i; give(); }:null}));
   band({on:id,go:x=>()=>{ FO.audio.unlock(); FO.audio.play('click'); choose(x)(); }});
   under(first);

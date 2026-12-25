@@ -19,7 +19,7 @@ const worth={
   boar:(q,n)=>holds(row(q,38),n)+takes(row(q,38),6), minotaur:(q,n)=>takes(near(foes(),q),n)+holds(near(foes(),q),2), cub:(q,n)=>sum(near(foes(),q).filter(u=>u.hp<share(u,n)),u=>u.hp+hits(u)*4),
   archer:(q,n)=>{ const u=closest(foes(),q), l=mates().filter(m=>Math.hypot(m.x-u.x,m.y-u.y)<130+(m.def.attack.range||0)); return Math.min(u.hp,sum(l.filter(m=>m.target===u),hits)*8*n/100); },
   troll:(q,n)=>sum(near(mates(),q),u=>Math.min(lack(u),u.maxHp*n/100)), vampire:(q,n)=>{ const t=takes(near(foes(),q),n); return t+Math.min(t,sum(mates(),lack)); },
-  valkyrie:(q,n)=>P.lost.length?P.lost.at(-1).hp*n/100*1.6:0, necromancer:(q,n)=>sum(P.fallen.slice(-n),x=>x.hp*.5)*1.5,
+  valkyrie:(q,n)=>P.lost.length?P.lost.at(-1).hp*n/100*1.6:0, necromancer:(q,n)=>sum(P.fallen.slice(-n),x=>x.hp*.4)*1.5,
   werewolf:(q,n)=>usual()*n*1.4, 'The Hydra':()=>usual()*3, Vale:()=>usual()*3,
   golem:(q,n)=>sum(near(mates(),q),u=>u.maxHp*n/100)*.8, knight:(q,n)=>sum(near(mates(),q),u=>Math.min(u.hp*1.5,under(u,6)))*n/100, shielder:(q,n)=>under(closest(mates(),q),n),
   hedgehog:(q,n)=>{ const u=closest(mates(),q), t=sum(near(foes(),u,150),hits)*7; return Math.min(t,u.hp*1.5)*n/100; }, monkey:(q,n)=>sum(near(mates(),q).filter(busy),hits)*7*n/100, viking:(q,n)=>{ const u=closest(mates(),q); return busy(u)&&u.hp>u.maxHp*.35?hits(u)*8*n/100:0; },

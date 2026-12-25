@@ -8,7 +8,7 @@
 'use strict';
 const R=FO.draftRules, w=FO.world, {min,max,hypot,round}=Math;
 const env=typeof process!=='undefined'&&process.env||{};
-const NEAR=env.NEAR?+env.NEAR:105, HALF=.5, FREE=!!env.FREE;
+const NEAR=105, HALF=.5, FREE=!!env.FREE;
 const p=n=>`<b>${n}</b>`, pc=n=>p(n+'%'), secs=n=>`${p(n)} seconds`;
 const alive=u=>u.alive&&!u.under&&!u.carried, ours=u=>u?.side===1, foe=u=>alive(u)&&u.side!==1&&!u.untargetable, mate=u=>alive(u)&&ours(u);
 const foes=()=>w.units.filter(foe), mates=()=>w.units.filter(mate), dist=(a,b)=>hypot(a.x-b.x,a.y-b.y);
@@ -49,18 +49,18 @@ const calls={
   pikeman:{name:'Spear',color:'#e8c07a',aim:'foe',n:[45,55,65,75],say:n=>`One enemy loses ${pc(n)} of their health, even a captain or a boss.`,do:(q,n,f)=>{ const u=closest(foes(),q); if (u) wound(u,u.maxHp*n/100,f); }},
   cub:{from:2,name:'Finish off',color:'#e8b04a',aim:'foes',n:[45,52,59,66],say:n=>`Enemies near with less than ${pc(n)} of their health fall.`,do:(q,n,f)=>near(foes(),q).filter(u=>u.hp<share(u,n)).forEach(u=>wound(u,u.hp+1,f))},
   archer:{name:'Target',color:'#b6e36a',aim:'foe',n:[100,130,160,190],say:n=>`One enemy takes ${pc(n)} more damage for ${p(12)} seconds.`,do:(q,n,f)=>{ const u=closest(foes(),q); if (u) u.marked={n,f,until:w.time+12}; }},
-  troll:{kind:'healed',name:'Healing',color:'#7ddc7a',aim:'mates',n:[32,42,52,62],say:n=>`Your fighters near heal ${pc(n)} of their health.`,do:(q,n,f)=>near(mates(),q).forEach(u=>mend(u,u.maxHp*n/100,f))},
+  troll:{kind:'healed',name:'Healing',color:'#7ddc7a',aim:'mates',n:[36,46,56,66],say:n=>`Your fighters near heal ${pc(n)} of their health.`,do:(q,n,f)=>near(mates(),q).forEach(u=>mend(u,u.maxHp*n/100,f))},
   vampire:{kind:'damage',name:'Drain',color:'#ff5c6e',aim:'foes',n:[15,20,25,30],say:n=>`Enemies near lose ${pc(n)} of their health. Your most hurt fighters get it.`,do:(q,n,f)=>{ let sum=near(foes(),q).reduce((s,u)=>s+lose(u,n,f),0); for (const u of mates().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)) { if (sum<1) break; sum-=mend(u,min(sum,u.maxHp-u.hp),f); } }},
-  valkyrie:{kind:'healed',name:'Back up again',color:'#fff0b0',aim:'spot',n:[45,60,75,90],say:n=>`The last of yours to fall gets back up here with ${pc(n)} of their health.`,do:(q,n,f)=>{ const x=lost.pop(); if (x) { const u=join(x.id,q,x.hp*n/100,x.fit,f); if (u) { u.tag=x.tag; u.first=x.first; count(f,u.hp); } } }},
-  necromancer:{unit:'',name:'Raise enemies',color:'#7fe0c0',aim:'spot',n:[2,3,4,5],say:n=>`The last ${p(n)} enemies who fell get up here and fight for you, with half their health.`,do:(q,n,f)=>{ const l=fallen.splice(-n); l.forEach((x,i)=>{ const u=join(x.id,q,x.hp*.5,x.fit,f,i,l.length); if (u) u.risen=true; }); }},
+  valkyrie:{kind:'healed',name:'Revive',color:'#fff0b0',aim:'spot',n:[45,60,75,90],say:n=>`The last of yours to fall gets back up here with ${pc(n)} of their health.`,do:(q,n,f)=>{ const x=lost.pop(); if (x) { const u=join(x.id,q,x.hp*n/100,x.fit,f); if (u) { u.tag=x.tag; u.first=x.first; count(f,u.hp); } } }},
+  necromancer:{unit:'',name:'Raise dead',color:'#7fe0c0',aim:'spot',n:[2,3,4,5],say:n=>`The last ${p(n)} enemies who fell get up here and fight for you, with ${pc(40)} of their health.`,do:(q,n,f)=>{ const l=fallen.splice(-n); l.forEach((x,i)=>{ const u=join(x.id,q,x.hp*.4,x.fit,f,i,l.length); if (u) u.risen=true; }); }},
   werewolf:{unit:'',name:'Wolves',color:'#9fb4d8',aim:'spot',n:[1,2,3,4],say:n=>`${p(n)} ${n>1?'wolves fight':'wolf fights'} for you.`,do:(q,n,f)=>{ help('werewolf_beast',q,.7,n,f); }},
   golem:{kind:'blocked',name:'More health',color:'#b9ae9c',aim:'mates',n:[22,29,36,43],say:n=>`Your fighters near have ${pc(n)} more health.`,do:(q,n,f)=>near(mates(),q).forEach(u=>{ const k=round(u.maxHp*n/100); u.maxHp+=k; u.hp+=k; count(f,k); })},
   knight:{kind:'blocked',name:'Shield wall',color:'#a9c3dd',aim:'mates',n:[65,73,81,89],say:n=>`Your fighters near take ${pc(n)} less damage for ${p(6)} seconds.`,do:(q,n,f)=>near(mates(),q).forEach(u=>{ u.walled={n,f,until:w.time+6}; })},
   shielder:{unit:' s',kind:'blocked',name:'Cover',color:'#6fb6ff',aim:'mate',n:[6,8,10,12],say:n=>`One of your fighters cannot be hurt for ${secs(n)}.`,do:(q,n,f)=>{ const u=closest(mates(),q); if (u) u.walled={n:100,f,until:w.time+n}; }},
   hedgehog:{name:'Thorns',color:'#d9a36a',aim:'mate',n:[70,95,120,145],say:n=>`Enemies near one of your fighters attack them for ${p(7)} seconds, and take ${pc(n)} of the damage themselves.`,do:(q,n,f)=>{ const u=closest(mates(),q); if (u) { u.thorny={n,f,until:w.time+7}; for (const e of near(foes(),u,150)) e.drawn={to:u,until:w.time+7}; } }},
-  monkey:{name:'Faster attacks',color:'#ffd95e',aim:'mates',n:[90,115,140,165],say:n=>`Your fighters near attack ${pc(n)} faster for ${p(7)} seconds.`,do:(q,n,f)=>near(mates(),q).forEach(u=>{ u.quick_={n,f,until:w.time+7}; })},
+  monkey:{name:'Speed',color:'#ffd95e',aim:'mates',n:[90,115,140,165],say:n=>`Your fighters near attack ${pc(n)} faster for ${p(7)} seconds.`,do:(q,n,f)=>near(mates(),q).forEach(u=>{ u.quick_={n,f,until:w.time+7}; })},
   viking:{name:'Rage',color:'#ff8a5c',aim:'mate',n:[150,200,250,300],say:n=>`One of your fighters does ${pc(n)} more damage for ${p(8)} seconds.`,do:(q,n,f)=>{ const u=closest(mates(),q); if (u) u.angry={n,f,until:w.time+8}; }},
-  witch:{unit:' s',kind:'held',name:'Frog',color:'#c58cff',aim:'foe',n:[8,10,12,14],say:n=>`One enemy is a frog for ${secs(n)}.`,do:(q,n,f)=>{ const u=closest(foes().filter(u=>!u.frog),q); if (u) daze(u,'frogged',n,f); }},
+  witch:{unit:' s',kind:'held',name:'Frog',color:'#c58cff',aim:'foe',n:[10,12,14,16],say:n=>`One enemy is a frog for ${secs(n)}.`,do:(q,n,f)=>{ const u=closest(foes().filter(u=>!u.frog),q); if (u) daze(u,'frogged',n,f); }},
   snowman:{unit:' s',kind:'held',from:2,name:'Freeze',color:'#a8e4f0',aim:'foes',n:[2.5,3.3,4.1,4.9],say:n=>`Enemies near are frozen for ${secs(n)}.`,do:(q,n,f)=>near(foes(),q).forEach(u=>daze(u,'petrified',n,f))},
   dryad:{unit:' s',kind:'held',from:2,name:'Roots',color:'#a6e08a',aim:'foes',r:130,n:[3.5,4.5,5.5,6.5],say:n=>`Enemies near cannot walk for ${secs(n)}.`,do:(q,n,f)=>near(foes(),q,130).forEach(u=>daze(u,'rootbound',n,f))},
   ghost:{unit:' s',kind:'held',from:3,name:'Scare',color:'#c8d4ff',aim:'foes',n:[3,3.8,4.6,5.4],say:n=>`Enemies near run away for ${secs(n)}.`,do:(q,n,f)=>near(foes(),q).forEach(u=>{ FO.applyStatus(u,'fear',time(u,n),leader()||closest(mates(),q)); count(f,time(u,n)); })},
@@ -70,10 +70,9 @@ const calls={
 const trophies={
   'The Ogre':{id:'ogre_stomper',name:'Stomp',color:'#e0a070',aim:'foes',r:150,say:`Enemies near lose ${pc(10)} of their health and lie down for ${secs(2.5)}.`,do:(q,n,f)=>near(foes(),q,150).forEach(u=>{ lose(u,10,f); daze(u,'stun',2.5); })},
   Medusa:{kind:'held',id:'medusa_gazer',name:'Stone',color:'#b8c0a8',aim:'foe',say:`One enemy is stone for ${secs(15)}.`,do:(q,n,f)=>{ const u=closest(foes(),q); if (u) daze(u,'petrified',15,f); }},
-  'The Hydra':{id:'hydra_great',name:'Young hydras',color:'#8ad08a',aim:'spot',say:`${p('Two')} young hydras fight for you.`,do:(q,n,f)=>{ help('hydraling',q,.6,2,f); }},
+  'The Hydra':{id:'hydra_great',name:'Hydras',color:'#8ad08a',aim:'spot',say:`${p('Two')} young hydras fight for you.`,do:(q,n,f)=>{ help('hydraling',q,.6,2,f); }},
   Vale:{id:'necro_king',name:'Skeletons',color:'#b48aff',aim:'spot',say:`${p('Five')} skeletons fight for you.`,do:(q,n,f)=>{ help('skeleton',q,.35,5,f); }},
 };
-if (env.UP) for (const f of ['bomber','catapult','alchemist','minotaur','vampire','snowman','ghost','troll','golem','monkey']) calls[f].n=calls[f].n.map(x=>x*env.UP);
 const FORCE=env.CALLS?JSON.parse(env.CALLS):{};
 for (const f in FORCE) calls[f].n=FORCE[f];
 for (const x of [...Object.values(calls),...Object.values(trophies)]) { x.kind??='damage'; x.unit??='%'; }

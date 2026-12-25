@@ -8,7 +8,7 @@ for (const id in F.strength) R.table[id][2]=F.strength[id];
 Object.assign(R.law,{beat:1,take:1,pull:0});
 let C=null;
 // Rating the forms needs none of the rest.
-if (!process.env.BARE) { require(process.env.OLD?'./patches.js':'./calls.js'); try { require('./even.js'); } catch (_) { /* Not evened yet. */ } require('./chapter.js'); C=F.chapterRules; }
+if (!process.env.BARE) { require('./calls.js'); try { require('./even.js'); } catch (_) { /* Not evened yet. */ } require('./chapter.js'); C=F.chapterRules; }
 // Whoever uses the banner is asked before every step (callers.js).
 let plan=null; const step=F.step;
 F.step=function (dt) { plan?.(dt); return step.call(this,dt); };

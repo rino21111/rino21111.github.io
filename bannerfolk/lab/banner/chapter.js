@@ -1,9 +1,11 @@
 // Three chapters of five battles and a boss each. Before every battle you and the
 // other side take turns to pick fighters. Everybody you pick stays with you.
 // After a battle you may give one of them up for good: they become a patch of
-// your banner (patches.js). Then one of the others evolves. Every chapter the
-// banner has room for one patch more and fighters can reach one star more, and
-// a boss you beat leaves something on the banner too. No page, so the lab can run it.
+// your banner, and can be called back once in every battle (calls.js). Then one
+// of the others evolves. The other side comes in groups, one after another, and
+// every rival has their own order. Every chapter the banner has room for one patch
+// more and fighters can reach one star more, and a boss you beat leaves something
+// on the banner too. No page, so the lab can run it.
 (function (FO) {
 'use strict';
 const R=FO.draftRules, P=FO.patches, {dice,shuffle,family,families,kind,step,next,most}=R;
