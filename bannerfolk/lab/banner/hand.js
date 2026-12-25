@@ -1,0 +1,144 @@
+// The banner in a battle: a button for everyone who can be called back. Tap one,
+// time nearly stops, and the field shows whom it would reach. Tap the field and
+// they appear there. The rules are in calls.js; this is only what you touch and see.
+(function (FO) {
+'use strict';
+const P=FO.patches, w=FO.world, v=FO.view, D=FO.draft, {min,max,hypot,sin,PI}=Math;
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const el=(tag,cls,html)=>{ const n=document.createElement(tag); if (cls) n.className=cls; if (html!=null) n.innerHTML=html; return n; };
+const bar=el('div','b-hand'), words=el('p','h-say'), row=el('div','h-row'), field=el('div','b-aim');
+bar.append(words,row); bar.hidden=field.hidden=true; field.setAttribute('aria-hidden','true');
+document.body.append(field,bar);
+const MIN=.06;                                   // how fast time goes while you aim
+let held=null, items=[], aim=null, at=null, come=[], pace=1, boss=null, said='';
+// The field says what a call did, and nothing else shouts over it.
+const tell=FO.fx.text; FO.fx.text=FO.fx.call=()=>{};
+const line=f=>P.line(f), rad=f=>line(f).r||P.NEAR;
+const fighting=()=>FO.march?.active!==false&&FO.march.phase==='fight'&&!w.result;
+
+/* ---------- whom it would reach ---------- */
+const many=n=>n===1?'1 enemy':n+' enemies', team=n=>n===1?'1 of your fighters':n+' of your fighters';
+function reach(f,q) {
+  const a=line(f).aim, foes=P.foes(), mates=P.mates();
+  if (a==='row') return foes.filter(u=>Math.abs(u.y-q.y)<rad(f)+u.def.r);
+  if (a==='foes') return P.near(foes,q,rad(f));
+  if (a==='mates') return P.near(mates,q,rad(f));
+  if (a==='spot') return [];
+  const u=P.closest(a==='foe'?foes:mates,q); return u?[u]:[];
+}
+function says(f) {
+  const a=line(f).aim;
+  if (f==='valkyrie'&&!P.lost.length) return 'None of yours has fallen yet.';
+  if (f==='necromancer'&&!P.fallen.length) return 'No enemy has fallen yet.';
+  if (!at) return a==='foe'?'Tap an enemy.':a==='mate'?'Tap one of your fighters.':a==='row'?'Tap the height at which they cross.':'Tap the place.';
+  const l=reach(f,at), n=l.length;
+  if (a==='spot') return f==='necromancer'?`${min(P.fallen.length,P.on[f])} would get up.`:f==='valkyrie'?`${FO.units[P.lost.at(-1).id].name} would get up.`:'';
+  // Captains and bosses are not that easily hurt or held.
+  const big=a!=='mate'&&a!=='mates'&&!['pikeman','archer','mummy'].includes(f)&&l.find(u=>u.boss), half=big?`. Only half of it for ${D.whom?.(big.def.id)||big.def.name}`:'';
+  return (a==='foe'||a==='mate'?n?D.whom?.(l[0].def.id)||l[0].def.name:'':a==='mates'?team(n):many(n))+half;
+}
+
+/* ---------- the buttons ---------- */
+// list: [{f, html, name, words}]. hero: who carries the banner.
+function up(list,hero) {
+  items=list; boss=hero; aim=at=null; come=[]; pace=1; row.replaceChildren(); said='';
+  for (const x of list) {
+    const b=el('button','',`${x.html}<b>${x.name}</b>`); b.type='button'; b.dataset.f=x.f; b.style.setProperty('--c',line(x.f).color);
+    b.addEventListener('pointerdown',e=>{ if (e.button) return; e.preventDefault(); FO.audio.unlock(); pick(x.f); if (aim) grab(e,b); });
+    b.addEventListener('click',e=>{ if (e.detail===0) pick(x.f); });      // from the keyboard
+    b.setAttribute('aria-label',`${x.name}. ${x.words.replace(/<[^>]+>/g,'')}`); row.append(b);
+  }
+  row.className='h-row n'+list.length; bar.hidden=!list.length; document.getElementById('march')?.classList.toggle('has-hand',!!list.length); sync();
+}
+function down() { bar.hidden=field.hidden=true; aim=at=null; pace=1; document.getElementById('march')?.classList.remove('has-hand'); }
+function pick(f) {
+  if (!P.ready(f)||!fighting()) { if (aim) drop(); return; }
+  if (aim===f) return drop();
+  aim=f; at=null; field.hidden=false; FO.audio.play('click'); sync();
+}
+function drop() { aim=at=null; field.hidden=true; sync(); }
+// Dragged from the button straight onto the field.
+function grab(e,b) {
+  const id=e.pointerId, from={x:e.clientX,y:e.clientY}; let out=false;
+  const move=e=>{ if (e.pointerId!==id) return; if (!out&&hypot(e.clientX-from.x,e.clientY-from.y)>14) out=true; if (out) { at=over(e)?null:spot(e); sync(); } };
+  const end=e=>{ if (e.pointerId!==id) return; removeEventListener('pointermove',move); removeEventListener('pointerup',end); removeEventListener('pointercancel',end); if (out&&e.type==='pointerup') { if (at) send(); else drop(); } };
+  addEventListener('pointermove',move); addEventListener('pointerup',end); addEventListener('pointercancel',end);
+}
+const over=e=>{ const r=bar.getBoundingClientRect(); return e.clientY>r.top-6; };
+const spot=e=>({x:v.cam.x+e.clientX/v.cam.z,y:v.cam.y+(e.clientY-(e.pointerType==='touch'?26:0))/v.cam.z});
+field.addEventListener('pointerdown',e=>{ if (e.button) return drop(); e.preventDefault(); held=e.pointerId; at=spot(e); sync(); });
+field.addEventListener('pointermove',e=>{ if (e.pointerType==='touch'&&held!==e.pointerId) return; at=spot(e); sync(); });
+field.addEventListener('pointerup',e=>{ if (e.button) return; held=null; at=spot(e); send(); });
+field.addEventListener('contextmenu',e=>{ e.preventDefault(); drop(); });
+addEventListener('keydown',e=>{ if (bar.hidden) return; if (e.key==='Escape'&&aim) { e.stopPropagation(); drop(); } const i=+e.key-1; if (i>=0&&items[i]&&fighting()) { e.stopPropagation(); pick(items[i].f); } },true);
+function send() {
+  const f=aim, q=at; if (!f||!q) return;
+  if (f==='valkyrie'&&!P.lost.length||f==='necromancer'&&!P.fallen.length) { FO.audio.play('click'); at=null; return sync(); }
+  drop(); P.call(f,q); sync();
+}
+function sync() {
+  const up_=!!P.leader(), html=aim?`<span class="on">${items.find(x=>x.f===aim).words}</span><small>${says(aim)||'&nbsp;'}</small>`:!up_&&w.mode==='running'?`<span>${boss} has fallen. Nobody else comes.</span>`:w.time>P.LONG&&w.mode==='running'?'<span>Everybody hits harder and harder now.</span>':!P.left().length?'':`<span>${D.first?'Tap a patch to call that fighter back. Each comes once.':''}</span>`;
+  if (html!==said) { said=html; words.innerHTML=html; } bar.classList.toggle('aiming',!!aim);
+  for (const b of row.children) { const f=b.dataset.f, off=P.on&&!P.ready(f); b.classList.toggle('on',f===aim); b.classList.toggle('used',!!P.used[f]); b.classList.toggle('off',!!off&&w.mode==='running'); }
+}
+D.handHeight=()=>bar.hidden?0:bar.offsetHeight+8;
+D.slow=()=>{ const to=aim?MIN:1; pace+=(to-pace)*(to<pace?.45:.3); return pace; };
+
+/* ---------- who comes ---------- */
+FO.on('call',(f,q,id,t)=>{ come.push({f,q,id,t0:w.time,hit:t,row:line(f).aim==='row'}); FO.audio.play('raise'); sync(); });
+FO.on('call-hit',(f,q,list,n)=>{
+  const c=line(f).color, fx=FO.fx, a=line(f).aim, r=a==='foe'||a==='mate'?46:rad(f), boom=(look,k=1)=>FO.emit('boom',q.x,q.y,r*k,look);
+  if (a!=='row') { fx.wave(q.x,q.y,r,c,5,.55); fx.glow(q.x,q.y,r*1.1,c,.5,.5); }
+  for (const u of list) { fx.sparks(u.x,u.y-u.def.r*.4,c,6,150,.06); }
+  if (f==='bomber') { boom('fire'); FO.shake(6); }
+  else if (f==='wizard') { let p={x:q.x,y:q.y-300}; for (const u of list) { fx.fbolt(p.x,p.y,u.x,u.y,c,3,3.4); fx.glow(u.x,u.y,40,c,.9,.3); p=u; } FO.audio.play('zap'); }
+  else if (f==='snowman') boom('ice');
+  else if (f==='troll'||f==='golem'||f==='valkyrie') { FO.audio.play('heal'); for (const u of list) fx.pillar(u.x,u.y+u.def.r*.8,u.def.r*2,150,c,.5); }
+  else if (f==='minotaur'||f==='The Ogre'||f==='boar') { FO.shake(7); FO.audio.play('thump'); if (a!=='row') fx.crack(q.x,q.y,r*.8,8); }
+  else if (f==='ninja'||f==='pikeman'||f==='cub') { for (const u of list) { fx.lance(u.x-50,u.y-60,u.x+40,u.y+34,c,9,.3); } FO.audio.play('thump'); }
+  else if (f==='vampire') { for (const u of list) for (const m of P.mates().slice(0,3)) fx.beam(u,m,c); FO.audio.play('heal'); }
+  else FO.audio.play(a==='foe'||a==='foes'?'thump':'heal');
+  if (n>=1&&line(f).kind!=='held') tell(q.x,q.y-r*.5-20,Math.round(n).toLocaleString('en'),c,22);
+});
+FO.on('call-land',(q,r,f)=>{ const c=line(f).color; FO.emit('boom',q.x,q.y,r,f==='catapult'?'dirt':'fire'); FO.fx.wave(q.x,q.y,r,c,5,.5); FO.fx.crack(q.x,q.y,r*.8,8); FO.shake(8); sync(); });
+FO.on('patch-rise',(u,foe,from)=>{ const c=line(from).color, r=u.def.r; FO.fx.pillar(u.x,u.y+r*.8,r*2.2,200,c,.5); FO.fx.wave(u.x,u.y+r*.8,r*2.4,c,3,.4); });
+
+/* ---------- on the field ---------- */
+const plain=(def,tick)=>({def,unit:null,team:1,tick,time:tick/24,stride:0,gait:0,walk:0,swing:0,hit:0,breath:0,variant:0,face:1});
+let last=0;
+D.draw=(p,view)=>{
+  const {cam,dpr}=view, z=cam.z, X=x=>(x-cam.x)*z, Y=y=>(y-cam.y)*z, now=w.time;
+  if (now-last>.2||now<last) { last=now; sync(); if (aim&&!P.ready(aim)) drop(); }
+  p.save(); p.setTransform(dpr,0,0,dpr,0,0);
+  const ring=(x,y,r,c,wide=3,fill=0,dash)=>{ p.beginPath(); p.arc(X(x),Y(y),r*z,0,PI*2); if (fill) { p.globalAlpha=fill; p.fillStyle=c; p.fill(); p.globalAlpha=1; } p.setLineDash(dash||[]); p.lineWidth=wide+2; p.strokeStyle='#0007'; p.stroke(); p.lineWidth=wide; p.strokeStyle=c; p.stroke(); p.setLineDash([]); };
+  const feet=(u,c,k=1,wide=2.5)=>{ p.beginPath(); p.ellipse(X(u.x),Y(u.y+u.def.r*.75),u.def.r*1.25*k*z,u.def.r*.6*k*z,0,0,PI*2); p.lineWidth=wide+1.5; p.strokeStyle='#0008'; p.stroke(); p.lineWidth=wide; p.strokeStyle=c; p.stroke(); };
+  // What lasts a while.
+  for (const u of w.units) if (u.alive) { const l=[u.marked,u.walled,u.thorny,u.quick_,u.angry].filter(x=>x?.until>now); if (u.cursed_) l.push(u.cursed_); l.forEach((x,i)=>feet(u,line(x.f).color,1.1+i*.22+.06*sin(now*7))); }
+  for (const g of P.grounds) if (g.until>now) { ring(g.q.x,g.q.y,rad(g.f),line(g.f).color,2,.14); if (!calm.matches&&w.mode==='running'&&Math.random()<.5*pace+.02) FO.fx.flames(g.q.x+(Math.random()-.5)*150,g.q.y+(Math.random()-.5)*130,line(g.f).color,2,10,7,60); }
+  // Whom you are about to reach.
+  if (aim) {
+    const f=aim, c=line(f).color, a=line(f).aim, l=at?reach(f,at):a==='mate'||a==='mates'?P.mates():a==='spot'?[]:P.foes();
+    if (at) {
+      if (a==='row') { const r=rad(f); p.globalAlpha=.2; p.fillStyle=c; p.fillRect(0,Y(at.y-r),view.vw,2*r*z); p.globalAlpha=1; p.fillStyle=c; p.fillRect(0,Y(at.y-r),view.vw,2); p.fillRect(0,Y(at.y+r),view.vw,2); }
+      else if (a==='foe'||a==='mate') { if (l[0]) { p.beginPath(); p.moveTo(X(at.x),Y(at.y)); p.lineTo(X(l[0].x),Y(l[0].y)); p.lineWidth=2; p.setLineDash([5,5]); p.strokeStyle=c; p.stroke(); p.setLineDash([]); ring(l[0].x,l[0].y-l[0].def.r*.2,l[0].def.r*1.7,c,3.5,.16); } }
+      else if (a==='spot') ring(at.x,at.y,46,c,3,.18);
+      else ring(at.x,at.y,rad(f),c,3,.16);
+    }
+    for (const u of l) feet(u,at?'#fff':c,at?1.05:1,at?3:2);
+  }
+  // Whoever was called: down onto the place, or straight across.
+  come=come.filter(x=>now-x.t0<1.15&&now>=x.t0);
+  for (const x of come) {
+    const t=now-x.t0, def=FO.units[x.id], c=line(x.f).color, k=min(1,t/x.hit), size=max(def.r*3.6,64)*z*1.25, gone=max(0,(t-.72)/.43);
+    let px=X(x.q.x), py=Y(x.q.y)-size*.35;
+    if (x.row) { const q=min(1,t/.85); px=-size+(view.vw+size*2)*q; if (!calm.matches&&Math.random()<.8) FO.fx.flames(cam.x+px/z-14,x.q.y+(Math.random()-.5)*40,c,x.f==='babydragon'?4:1,14,x.f==='babydragon'?12:5,50); }
+    else if (!calm.matches) { py-=(1-k)*(1-k)*180; if (k<1) { p.globalAlpha=.5*k; p.fillStyle='#0008'; p.beginPath(); p.ellipse(X(x.q.x),Y(x.q.y)+4,size*.3*k,size*.12*k,0,0,PI*2); p.fill(); } }
+    p.globalAlpha=1-gone; p.imageSmoothingEnabled=false; p.shadowColor=c; p.shadowBlur=18;
+    const pose=FO.fine?.has?.(def)?FO.fine.frame(def,plain(def,Math.floor(now*10)*2)):null;
+    if (pose) { const s=size/pose.h; p.drawImage(pose.cv,0,0,pose.w,pose.h,px-pose.w*s/2,py-size/2-gone*20,pose.w*s,size); } else { const img=FO.tokenImg(def,1); if (img.complete!==false) p.drawImage(img,px-size/2,py-size/2-gone*20,size,size); }
+    p.shadowBlur=0; p.globalAlpha=1;
+  }
+  p.restore();
+};
+FO.hand={up,down,sync,pick,get aim(){return aim;}};
+})(window.FO);

@@ -13,7 +13,7 @@ spec = importlib.util.spec_from_file_location('journey_build', journey / 'build.
 theirs = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(theirs)
 
-STANDARDS, RING = 'js/standards.js', 'js/fine/standard-fx.js'
+STANDARDS, RING, MARCH = 'js/standards.js', 'js/fine/standard-fx.js', 'js/march.js'
 changes = theirs.changes + [
     # The hero carries a banner, but it does nothing by itself: the patches do.
     (STANDARDS, 'function tick(dt) {', 'function tick(dt) {\n  return;'),
@@ -21,10 +21,21 @@ changes = theirs.changes + [
     (STANDARDS, 'function lastCall(u) {', 'function lastCall(u) {\n  return;'),
     (RING, 'function range(c,z,u) {', 'function range(c,z,u) {\n  return;'),
     (RING, 'const bearer=FO.flags.oneRaise &&', 'const bearer=false &&'),
+    # Time nearly stops while you aim, and hand.js draws on the field.
+    (MARCH, 'const step = dt*speed*(FO.bannerMoment?.pace(dt,speed) ?? 1);', 'const step = dt*speed*(FO.draft.slow?.() ?? 1);'),
+    (MARCH, '  lead?.draw(pen,v,reduced.matches);', '  lead?.draw(pen,v,reduced.matches);\n  if (phase===\'fight\') FO.draft.draw?.(pen,v);'),
+    # No numbers over whoever the hero hits.
+    ('js/march-leader.js', '  if (!actor || source!==actor || victim.side===actor.side || !amount) return;', '  return;'),
+    # Fighters as large as the screen allows: the camera also comes closer again.
+    (MARCH, 'const z = min(target.z,cam.z);\n  let x = cam.x, y = cam.y;', 'const z = target.z;\n  let x = target.x, y = target.y;'),
+    (MARCH, 'const k=phase===\'won\'?min(1,dt*10):min(1,dt*6);', 'const k=min(1,dt*(phase===\'won\'?10:target.z<cam.z?4:.9));'),
+    (MARCH, 'const pad = max(u.banner?72:45,(u.def?.r||16)*2.4+10);', 'const pad = (u.def?.r||16)*1.7+12;'),
+    (MARCH, 'const z = min(v.vw*.91/max(490,x1-x0),height/max(330,y1-y0),2.55);', 'const z = min(v.vw*.97/max(300,x1-x0),height/max(250,y1-y0),2.2);'),
+    (MARCH, 'banners && v.vw<=680 && v.vh>480 ? 164', 'banners && v.vw<=680 && v.vh>480 ? 76+(FO.draft.handHeight?.()||88)'),
 ]
 
 if __name__ == '__main__':
     theirs.build(Path(sys.argv[1]), changes,
-        ('rules.js', 'roster.js', 'strength.js', 'abilities.js', 'patches.js', 'even.js', 'chapter.js', 'stage.js', 'road.js', 'cloth.js', 'screen.js', 'type.css', 'journey.css', 'banner.css'),
+        ('rules.js', 'roster.js', 'strength.js', 'abilities.js', 'calls.js', 'even.js', 'chapter.js', 'stage.js', 'road.js', 'cloth.js', 'hand.js', 'screen.js', 'type.css', 'journey.css', 'banner.css'),
         (here, journey, draft), 'Bannerfolk patches',
         'A rough playable test for the game Bannerfolk: three chapters of five battles and a boss each. You take turns with a rival to pick fighters. After a battle you may give up one fighter for good, who becomes a patch of your banner, and everyone else gets a piece of what they did. Every boss you beat leaves a power on the banner. Pixel art. Also called an auto battler, a draft or a roguelite.')

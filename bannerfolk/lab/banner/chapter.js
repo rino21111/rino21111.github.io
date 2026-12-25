@@ -16,11 +16,12 @@ const PLACES=set('PLACES',[4,5,6]), CAP=set('CAP',[1,2,3]);
 // How many you and they pick before a battle, how many are left over, and how many
 // stars those on offer have, on average.
 const FIRST=4, PICKS=2, THEIRS=2, SPARE=2, STARS=set('STARS',[0,.2,.35,.5,.6,.7, .8,.9,1.05,1.2,1.3,1.4, 1.5,1.6,1.75,1.9,2,2.1]);
-const STEP=set('STEP',.2), HERO=set('HERO',1.35), LIVE=set('LIVE',1.25);
+// Everybody has more health from chapter to chapter, so there is time to use the banner.
+const STEP=set('STEP',.2), HERO=set('HERO',1.35), LIVE=set('LIVE',[1.3,1.5,1.8]);
 // What the other side brings along fights this much harder from battle to battle.
 const POWER=set('POWER',FO.power||Array(LAST).fill(1)), AIDE=set('AIDE',.6);
 for (const id in FO.strength) R.table[id][2]=FO.strength[id];
-Object.assign(R.law,{beat:1,take:1,pull:0,step:STEP,hp:LIVE});
+Object.assign(R.law,{beat:1,take:1,pull:0,step:STEP,hp:LIVE[0]});
 
 // Who is in your way. from: the first chapter they are in. crew: whom they
 // always bring, chapter by chapter, and what that is called.
@@ -112,7 +113,7 @@ function rally(units,m) {
     const i=crew.indexOf(d.id), l=i<0&&lead.find(c=>c.id===d.id);
     if (i>=0) crew.splice(i,1); else if (!l) continue;
     const k=m.power*m.might*(l?l.lead*(l===m.captain?1:AIDE):1);
-    u.fit=k; u.boss=!!l; u.hp=u.maxHp=Math.max(1,Math.round(d.hp*LIVE*k*(l&&l.body||1)));
+    u.fit=k; u.boss=!!l; u.hp=u.maxHp=Math.max(1,Math.round(d.hp*LIVE[m.chapter-1]*k*(l&&l.body||1)));
   }
 }
 const foes=m=>R.ranks([...m.crew,...m.foe],m.captain,m.aides);
@@ -122,6 +123,8 @@ function after(g,m,won) {
   g.band=m.mine.filter(id=>id!==g.hero.id); g.log.push({n:g.n,who:m.captain.name,won});
   if (m.last) { if (won) { g.won.push(m.captain.name); g.lost=[]; } } else if (!won) g.lost.push(m.captain.name);
 }
+// Once in every chapter a battle that was lost can be fought again.
+const canAgain=g=>!(g.again||[]).some(n=>chapter(n)===chapter(g.n)), again=g=>{ (g.again??=[]).push(g.n); };
 const over=(g,m,won)=>m.last&&(!won||m.n===LAST);
 const places=g=>PLACES[ahead(g)-1], roomLeft=g=>places(g)-g.banner.length;
 // For good: out of the band and into the banner. Where there is no room left, over
@@ -137,5 +140,5 @@ function evolve(g,id,to) {
   if (id===g.hero.id) g.hero={...g.hero,id:to}; else g.band=g.band.map(x=>x===id?to:x);
   return true;
 }
-FO.chapterRules={LAST,PER,CHAPTERS,PLACES,CAP,FULL,POWER,STEP,HERO,LIVE,rivals,bosses,folk,part,chapter,ahead,boss,brings,who,begin,heroes,foe,land,meet,take,pick,rally,foes,after,over,places,roomLeft,giveUp,can,evolve};
+FO.chapterRules={LAST,PER,CHAPTERS,PLACES,CAP,FULL,POWER,STEP,HERO,LIVE,rivals,bosses,folk,part,chapter,ahead,boss,brings,who,begin,heroes,foe,land,meet,take,pick,rally,foes,after,over,canAgain,again,places,roomLeft,giveUp,can,evolve};
 })(typeof window==='undefined'?global.FO:window.FO);
