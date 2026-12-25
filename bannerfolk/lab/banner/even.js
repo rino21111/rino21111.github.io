@@ -3,6 +3,6 @@
 // from bot runs; how strong the battles are was smoothed by hand, the first two kinder.
 (function (FO) {
 'use strict';
-FO.power=[0.64,1.12,1.8,2.55,3,3.3,3.6,3.75,4,4.3,4.7,6.2,5.6,5.8,6.2,6.5,7.2,12];
-FO.evened={"Tusk1":2.58,"Tusk2":1.91,"Tusk3":1.46,"Rook1":1.38,"Rook2":2.01,"Rook3":1.03,"Sable1":1.59,"Sable2":1.29,"Sable3":0.957,"Brack1":1.22,"Brack2":2.02,"Brack3":0.875,"Kestra1":1.83,"Kestra2":0.675,"Kestra3":0.649,"Morrow1":0.848,"Morrow2":1.12,"Morrow3":0.944,"Garm1":1.51,"Garm2":1.88,"Garm3":1.7,"Gorm1":1.07,"Gorm2":1.23,"Gorm3":2.25,"Mako2":1.24,"Mako3":0.915,"Hilda2":1.35,"Hilda3":1.39,"Hollis2":1.28,"Hollis3":1.44,"Crag2":1.5,"Crag3":0.687,"Nessa3":1.1,"Mora3":2.61,"Cinder3":1.75,"Shade3":1.1,"The Ogre1":2.9,"The Ogre2":2.35,"The Ogre3":1.79,"Medusa1":1.61,"Medusa2":1.12,"Medusa3":1.04,"The Hydra1":0.848,"The Hydra2":0.656,"The Hydra3":0.373,"Vale1":1.73,"Vale2":0.924,"Vale3":0.749};
+FO.power=[0.58,1.05,1.58,2.15,2.5,2.65,3.15,3.55,3.75,4,4.4,5.5,5.9,6.3,6.5,7.2,7.6,11];
+FO.evened={"Tusk1":2.96,"Tusk2":2.09,"Tusk3":1.79,"Rook1":1.55,"Rook2":1.25,"Rook3":0.936,"Sable1":1.82,"Sable2":1.44,"Sable3":0.844,"Brack1":1.42,"Brack2":2.61,"Brack3":2.02,"Kestra1":2.04,"Kestra2":0.865,"Kestra3":0.921,"Morrow1":1.08,"Morrow2":1.19,"Morrow3":0.82,"Garm1":1.5,"Garm2":1.85,"Garm3":1.45,"Gorm1":1.29,"Gorm2":1.65,"Gorm3":2.67,"Mako2":1.22,"Mako3":0.915,"Hilda2":1.4,"Hilda3":1.39,"Hollis2":1.4,"Hollis3":1.44,"Crag2":2.1,"Crag3":0.687,"Nessa3":1.08,"Mora3":3.09,"Cinder3":2.05,"Shade3":1.01,"The Ogre1":3.18,"The Ogre2":3.58,"The Ogre3":5.13,"Medusa1":1.68,"Medusa2":1.16,"Medusa3":0.824,"The Hydra1":0.737,"The Hydra2":0.41,"The Hydra3":0.283,"Vale1":1.63,"Vale2":0.91,"Vale3":0.582};
 })(typeof window==='undefined'?global.FO:window.FO);

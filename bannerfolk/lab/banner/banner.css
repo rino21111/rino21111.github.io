@@ -44,6 +44,8 @@
 .b-tally u {display:block;height:100%;width:var(--n);min-width:2px;border-radius:3px;background:var(--c)}
 .b-tally.many {gap:7px 12px} .b-tally.many li {--p:30px;grid-template-columns:30px minmax(0,1fr);gap:9px} .b-tally .b-medal {box-shadow:0 0 0 1.500px #f9c55d} .b-tally.many li>span {gap:1px} .b-tally.many li>span>b {font-size:15.500px} .b-tally.many small {font-size:12px}
 .end .b-tally {width:min(100%,380px);margin:0 auto!important} .end .b-did {text-align:center} .end .b-tally li {text-align:left}
+/* After a loss with many patches, what beat you comes before a picture of the banner: every patch is in the list anyway. */
+@media (max-width:759px) { .end.long>.b-banner {display:none} }
 .d-head.big h1 {font-size:44px!important}
 
 /* ---------- the road ahead ---------- */

@@ -277,16 +277,21 @@ const pct=x=>`<b>${Math.max(x>0?1:0,Math.round(x*100))}%</b>`;
 // Who a line is about: yours by name, theirs by name or as a crowd.
 const whom=(id,m)=>{ const c=[m.captain,...m.aides].find(x=>x.id===id), n=m.crew.filter(x=>x===id).length; return c?c.name:n>1?'Their '+brings(m.captain,m.chapter).replace(/^\d+ /,''):'Their '+name(id); };
 const life=(cls,who,x)=>`<div class="${cls}"><span>${who}</span><i><u style="width:${(x*100).toFixed(0)}%"></u></i>${pct(x)}</div>`;
+// Who did most of the damage on either side, and how much of it was fire.
+function news(m,s) {
+  const l=[], row=(pic,words)=>l.push(`<li><i>${pic}</i><span>${words}</span></li>`);
+  if (s.worst) row(mug(s.worst.id,0,'foe'),`<b>${text(whom(s.worst.id,m))}</b> did ${pct(s.worst.part*(1-(s.fire||0)))} of the damage to your team.`);
+  if (s.fire>.12) row(mug('alch_firebrand'),`<b>Fire</b> did ${pct(s.fire)} of the damage to your team. It burns friends too.`);
+  if (s.best) row(mug(s.best.id),`${isHero(s.best.id)?text(lead()):'Your '+text(name(s.best.id))} did ${pct(s.best.part)} of the damage to theirs.`);
+  return el('ul','j-news',l.join(''));
+}
 function after(first) {
-  const m=game.match, won=game.won_, c=m.captain, s=game.seen||{mine:0,theirs:0}, row=(pic,words)=>`<li><i>${pic}</i><span>${words}</span></li>`, news=[];
-  if (s.worst) news.push(row(mug(s.worst.id,0,'foe'),`<b>${text(whom(s.worst.id,m))}</b> did ${pct(s.worst.part*(1-(s.fire||0)))} of the damage to your team.`));
-  if (s.fire>.12) news.push(row(mug('alch_firebrand'),`<b>Fire</b> did ${pct(s.fire)} of the damage to your team. It burns friends too.`));
-  if (s.best) news.push(row(mug(s.best.id),`${isHero(s.best.id)?text(lead()):'Your '+text(name(s.best.id))} did ${pct(s.best.part)} of the damage to theirs.`));
+  const m=game.match, won=game.won_, c=m.captain, s=game.seen||{mine:0,theirs:0};
   const h=head(won?'Victory':'Defeat','',trail(true)); h.classList.add('big',won?'won':'lost');
   const on=()=>{ if (game.open) settle(false); if (game.stage==='end') { S.close(); go(end); } else m.last?go(prize,'prize'):go(give,'give'); };
   const acts_=game.open?acts(button('d-go','Fight again',()=>{ C.again(game); game.open=false; game.stage='draft'; save(); battle(); })):acts(button('d-go','Continue',on));
   if (game.open) acts_.insertBefore(button('d-back',m.last?'End the run':'Go on',on),acts_.lastChild);
-  const f=show(h,el('div','b-life',life('mine','Your team',s.mine)+life('foe',c.name,s.theirs)),el('ul','j-news',news.join('')),el('div','b-did','<h3>What your calls did</h3>'+tally(calls(m),game.did)),
+  const f=show(h,el('div','b-life',life('mine','Your team',s.mine)+life('foe',c.name,s.theirs)),news(m,s),el('div','b-did','<h3>What your calls did</h3>'+tally(calls(m),game.did)),
     ask(`${game.late?'Time ran out, which counts as a loss. ':''}${won?'':game.open?`Once in every chapter you can fight a lost battle again${m.last?'.':`. If you go on, ${text(c.name)} fights beside ${text(the(boss().name))}.`}`:`${text(c.name)} will fight beside ${text(the(boss().name))}.`}`),acts_);
   f.classList.add('result','told');
   band(); S.look({x0:700-170,x1:700+170,y0:MID-120,y1:MID+80},first);
@@ -402,10 +407,15 @@ function road(first) {
 
 /* ---------- the end ---------- */
 function end(first) {
-  const m=game.match, won=game.won_, b=m.captain, p=el('div','j-panel end'), t=el('div','j-title',`<h1>${won?'You won':b.name+' won'}</h1><p>${won?`You beat all ${nth[C.CHAPTERS]} bosses`:`You reached the boss of chapter ${m.chapter}`} in ${minutes()}.</p>`);
+  const m=game.match, won=game.won_, b=m.captain, s=game.seen||{}, all_=calls(m), lines=[];
+  // The boss may have fallen while those beside them were still standing.
+  const fell=!won&&!game.late&&!!s.up&&!s.up.includes(b.id), up=fell?m.aides.filter(a=>s.up.includes(a.id)).map(a=>a.name):[];
+  const p=el('div','j-panel end'+(!won&&all_.length>4?' long':'')), t=el('div','j-title',`<h1>${won?'You won':fell?'Defeat':b.name+' won'}</h1><p>${won?`You beat all ${nth[C.CHAPTERS]} bosses`:`You reached the boss of chapter ${m.chapter}`} in ${minutes()}.</p>`);
   t.prepend(trail());
-  const lines=[], all_=calls(m); if (game.late) lines.push('Time ran out, which counts as a loss.'); if (m.aides.length) lines.push(`${and(m.aides.map(a=>a.name))} fought beside ${text(the(b.name))}.`);
-  p.append(cloth({small:true}),t); if (lines.length) p.append(ask(lines.join(' ')));
+  if (game.late) lines.push('Time ran out, which counts as a loss.');
+  if (fell) lines.push(`${text(b.name)} fell, but ${up.length?and(up.map(text)):'some of their fighters'} did not.`);
+  else if (m.aides.length) lines.push(`${and(m.aides.map(a=>text(a.name)))} fought beside ${text(the(b.name))}.`);
+  p.append(cloth({small:true}),t); if (lines.length) p.append(ask(lines.join(' '))); p.append(news(m,s));
   p.append(all_.length?el('div','b-did','<h3>What your calls did in this battle</h3>'+tally(all_,game.did)):ask('Your banner had no patches.'),acts(button('d-go','Play again',()=>leaveRoad(start))));
   if (first) { Road.open(box,won?{land:C.land(1),crew:all(),boss:null}:{land:C.land(m.n),crew:[],...far(b)},p); FO.audio.play(won?'win':'lose'); }
 }
