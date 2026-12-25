@@ -137,7 +137,7 @@ function guide() {
   over_page('j-page','How to play',`<h2>How to play</h2><ul>
     <li><h3>Your team</h3><p>Before every battle you and your rival take turns to pick fighters. Whoever you pick stays with you.</p></li>
     <li><h3>Your banner</h3>${swatch(x,'large')}<p>After a battle you can give up one fighter for good. They become a patch, and you can call them back once in every battle.</p><p>There is room for ${each(C.PLACES)}. After that a new patch covers an old one.</p></li>
-    <li><h3>In a battle</h3><p>Tap a button, then the place. Time nearly stops while you choose. Every button works once in a battle.</p><p>Tap the field and ${game.hero?text(lead()):'your hero'} goes there and stays. Tap an enemy and ${game.hero?text(lead()):'your hero'} attacks. If ${game.hero?text(lead())+' falls':'your hero falls'}, you have ${P.grace.lasts} seconds left for calls.</p></li>
+    <li><h3>In a battle</h3><p>Tap a button, then the place. Time nearly stops while you choose. Every button works once in a battle.</p><p>Tap the field and ${game.hero?text(lead()):'your hero'} goes there, stays, and only fights whoever comes close enough. Tap an enemy and ${game.hero?text(lead()):'your hero'} attacks. Tap ${game.hero?text(lead()):'your hero'} and they fight on their own again. If ${game.hero?text(lead())+' falls':'your hero falls'}, you have ${P.grace.lasts} seconds left for calls.</p></li>
     <li><h3>Chapters</h3><p>Five battles and a boss. A rival who beats you fights beside the boss, and if the boss beats you the run is over. Once in every chapter you can fight a lost battle again.</p></li></ul>`,'Close');
   if (game.hero) box.querySelector('.j-page').append(button('d-back b-new','Start a new run',()=>{ S.close(); start(); }));
 }

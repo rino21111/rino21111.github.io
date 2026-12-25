@@ -26,10 +26,13 @@ changes = theirs.changes + [
     (MARCH, 'const step = dt*speed*(FO.bannerMoment?.pace(dt,speed) ?? 1);', 'const step = dt*speed*(FO.draft.slow?.() ?? 1);'),
     (MARCH, '  lead?.draw(pen,v,reduced.matches);', '  lead?.draw(pen,v,reduced.matches);\n  if (phase===\'fight\') FO.draft.draw?.(pen,v);'),
     # Whoever is sent somebody's way goes there and stays, also in the middle of friends.
+    ('js/march-leader.js', 'const w = FO.world, commander=FO.flags.marchCommander;', 'const w = FO.world, commander=true;'),
     ('js/march-leader.js', "destination.hold=w.time+(FO.flags.marchRally?5:2.5);", 'destination.hold=Infinity;'),
     # Also where the way ends sooner: at the edge of the field, or behind somebody.
     ('js/march-leader.js', 'destination = u ? null : {x:FO.clamp(point.x,0,FO.W),y:FO.clamp(point.y,0,FO.H),until:w.time+8};', 'destination = u ? null : {...FO.patches.within(point,20),until:w.time+8};'),
     ('js/march-leader.js', '} else if (w.time>destination.until || w.time>=destination.stalled) destination=null;', '} else if (w.time>destination.until || w.time>=destination.stalled) { destination.x=body.x; destination.y=body.y; destination.hold=Infinity; }'),
+    # A blow that knocks them down doesn't make them forget where they were sent.
+    ('js/march-leader.js', '    destination=order.target=null;\n    release();\n    return;', '    if (!actor.alive || w.mode!==\'running\') destination=order.target=null;\n    release();\n    return;'),
     (MARCH, '      focus=focus===pointer.unit?null:pointer.unit;', '      focus=null;'),
     # No rings from the game's own hints before a fight.
     (MARCH, 'if (answers && s.field>1 && (phase===\'choice\'||phase===\'ready\')) {', 'if (false) {'),
