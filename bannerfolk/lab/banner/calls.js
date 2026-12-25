@@ -43,6 +43,8 @@ if (FO.defineStatus) {
 // aim: foes (enemies near the point), mates (yours near it), foe / mate (the
 // nearest one), row (from your side through the point), spot (a place).
 // n: the number by stars. do: what happens, f is the family.
+// What holding a whole group takes from them besides.
+const CHILL=15;
 const calls={
   bomber:{name:'Explosion',color:'#ffd24a',aim:'foes',n:[24,31,38,45],say:n=>`Enemies near lose ${pc(n)} of their health.`,do:(q,n,f)=>near(foes(),q).forEach(u=>{ lose(u,n,f); knock(u,q,160); })},
   catapult:{from:2,name:'Boulder',color:'#d8a878',aim:'foes',r:80,n:[32,42,52,62],say:n=>`A rock lands after ${p('1.5')} seconds. Enemies under it lose ${pc(n)} of their health.`,do:(q,n,f)=>FO.later(1.5,()=>{ if (!on||w.result) return; FO.emit?.('call-land',q,80,f); near(foes(),q,80).forEach(u=>{ lose(u,n,f); daze(u,'stun',.8); }); })},
@@ -51,7 +53,7 @@ const calls={
   wizard:{name:'Lightning',color:'#cdb4ff',aim:'foe',n:[24,30,36,42],say:n=>`Lightning jumps through ${p(5)} enemies. Each loses ${pc(n)} of their health.`,do:(q,n,f)=>{ let at=closest(foes(),q); const hit=[]; while (at&&hit.length<5) { hit.push(at); lose(at,n,f); at=closest(near(foes().filter(u=>!hit.includes(u)),at,130),at); } return hit; }},
   ninja:{name:'Ambush',color:'#f0708f',aim:'foe',n:[70,80,90,100],say:n=>`One enemy loses ${pc(n)} of their health.`,do:(q,n,f)=>{ const u=closest(foes(),q); if (u) lose(u,n,f); }},
   boar:{unit:' s',kind:'held',name:'Charge',color:'#ff9d8a',aim:'row',r:38,n:[2.2,2.9,3.6,4.3],say:n=>`Runs across the field. Enemies in the way are knocked down for ${secs(n)}.`,do:(q,n,f)=>foes().filter(u=>Math.abs(u.y-q.y)<38+u.def.r).forEach(u=>{ daze(u,'stun',n,f); wound(u,share(u,6)); })},
-  minotaur:{from:3,name:'Throw',color:'#ff7a5c',aim:'foes',n:[13,17,21,25],say:n=>`Enemies near are thrown back, lose ${pc(n)} of their health and lie down for ${p(1.5)} seconds.`,do:(q,n,f)=>near(foes(),q).forEach(u=>{ lose(u,n,f); daze(u,'stun',1.5); knock(u,{x:q.x-60,y:q.y},420); })},
+  minotaur:{from:3,name:'Throw',color:'#ff7a5c',aim:'foes',n:[17,22,27,32],say:n=>`Enemies near are thrown back, lose ${pc(n)} of their health and lie down for ${p(1.5)} seconds.`,do:(q,n,f)=>near(foes(),q).forEach(u=>{ lose(u,n,f); daze(u,'stun',1.5); knock(u,{x:q.x-60,y:q.y},420); })},
   pikeman:{name:'Spear',color:'#e8c07a',aim:'foe',n:[45,55,65,75],say:n=>`One enemy loses ${pc(n)} of their health, even a captain. A boss loses half of that.`,do:(q,n,f)=>{ const u=closest(foes(),q); if (u) wound(u,u.maxHp*n/100*(u.chief?HALF:1),f); }},
   cub:{from:2,name:'Finish off',color:'#e8b04a',aim:'foes',n:[45,52,59,66],say:n=>`Enemies near with less than ${pc(n)} of their health fall.`,do:(q,n,f)=>near(foes(),q).filter(u=>weak(u,n)).forEach(u=>wound(u,u.hp+1,f))},
   archer:{name:'Target',color:'#b6e36a',aim:'foe',n:[100,130,160,190],say:n=>`One enemy takes ${pc(n)} more damage for ${p(12)} seconds.`,do:(q,n,f)=>{ const u=closest(foes(),q); if (u) u.marked={n,f,until:w.time+12}; }},
@@ -67,9 +69,9 @@ const calls={
   monkey:{name:'Speed',color:'#ffd95e',aim:'mates',n:[90,115,140,165],say:n=>`Your fighters near attack ${pc(n)} faster for ${p(7)} seconds.`,do:(q,n,f)=>near(mates(),q).forEach(u=>{ u.quick_={n,f,until:w.time+7}; })},
   viking:{name:'Rage',color:'#ff8a5c',aim:'mate',n:[150,200,250,300],say:n=>`One of your fighters does ${pc(n)} more damage for ${p(8)} seconds.`,do:(q,n,f)=>{ const u=closest(mates(),q); if (u) u.angry={n,f,until:w.time+8}; }},
   witch:{unit:' s',kind:'held',name:'Frog',color:'#c58cff',aim:'foe',n:[10,12,14,16],say:n=>`One enemy is a frog for ${secs(n)}.`,do:(q,n,f)=>{ const u=closest(foes().filter(u=>!u.frog),q); if (u) daze(u,'frogged',n,f); }},
-  snowman:{unit:' s',kind:'held',from:2,name:'Freeze',color:'#a8e4f0',aim:'foes',n:[2.5,3.3,4.1,4.9],say:n=>`Enemies near are frozen for ${secs(n)}.`,do:(q,n,f)=>near(foes(),q).forEach(u=>daze(u,'petrified',n,f))},
-  dryad:{unit:' s',kind:'held',from:2,name:'Roots',color:'#a6e08a',aim:'foes',r:130,n:[3.5,4.5,5.5,6.5],say:n=>`Enemies near cannot walk for ${secs(n)}.`,do:(q,n,f)=>near(foes(),q,130).forEach(u=>daze(u,'rootbound',n,f))},
-  ghost:{unit:' s',kind:'held',from:3,name:'Scare',color:'#c8d4ff',aim:'foes',n:[3,3.8,4.6,5.4],say:n=>`Enemies near run away for ${secs(n)}.`,do:(q,n,f)=>near(foes(),q).forEach(u=>{ FO.applyStatus(u,'fear',time(u,n),leader()||closest(mates(),q)); count(f,time(u,n)); })},
+  snowman:{unit:' s',kind:'held',from:2,name:'Freeze',color:'#a8e4f0',aim:'foes',n:[2.5,3.3,4.1,4.9],say:n=>`Enemies near lose ${pc(CHILL)} of their health and are frozen for ${secs(n)}.`,do:(q,n,f)=>near(foes(),q).forEach(u=>{ lose(u,CHILL); daze(u,'petrified',n,f); })},
+  dryad:{unit:' s',kind:'held',from:2,name:'Roots',color:'#a6e08a',aim:'foes',r:130,n:[3.5,4.5,5.5,6.5],say:n=>`Enemies near lose ${pc(CHILL)} of their health and cannot walk for ${secs(n)}.`,do:(q,n,f)=>near(foes(),q,130).forEach(u=>{ lose(u,CHILL); daze(u,'rootbound',n,f); })},
+  ghost:{unit:' s',kind:'held',from:3,name:'Scare',color:'#c8d4ff',aim:'foes',n:[3,3.8,4.6,5.4],say:n=>`Enemies near lose ${pc(CHILL)} of their health and run away for ${secs(n)}.`,do:(q,n,f)=>near(foes(),q).forEach(u=>{ lose(u,CHILL); FO.applyStatus(u,'fear',time(u,n),leader()||closest(mates(),q)); count(f,time(u,n)); })},
   mummy:{from:3,name:'Curse',color:'#d6c48a',aim:'foe',n:[40,50,60,70],say:n=>`When this enemy falls, all enemies near them lose ${pc(n)} of their health.`,do:(q,n,f)=>{ const u=closest(foes(),q); if (u) u.cursed_={n,f}; }},
 };
 // What a boss leaves can be used once a battle too. It has no stars.
