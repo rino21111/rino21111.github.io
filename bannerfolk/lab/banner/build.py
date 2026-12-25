@@ -29,7 +29,8 @@ changes = theirs.changes + [
     # Fighters as large as the screen allows: the camera also comes closer again.
     (MARCH, 'const z = min(target.z,cam.z);\n  let x = cam.x, y = cam.y;', 'const z = target.z;\n  let x = target.x, y = target.y;'),
     (MARCH, 'const k=phase===\'won\'?min(1,dt*10):min(1,dt*6);', 'const k=min(1,dt*(phase===\'won\'?10:target.z<cam.z?4:.9));'),
-    (MARCH, 'const pad = max(u.banner?72:45,(u.def?.r||16)*2.4+10);', 'const pad = (u.def?.r||16)*1.7+12;'),
+    # Whoever has yet to come is not in the picture.
+    (MARCH, 'const pad = max(u.banner?72:45,(u.def?.r||16)*2.4+10);', 'if (FO.draft.waiting?.(u)) continue;\n    const pad = (u.def?.r||16)*1.7+12;'),
     (MARCH, 'const z = min(v.vw*.91/max(490,x1-x0),height/max(330,y1-y0),2.55);', 'const z = min(v.vw*.97/max(300,x1-x0),height/max(250,y1-y0),2.2);'),
     (MARCH, 'banners && v.vw<=680 && v.vh>480 ? 164', 'banners && v.vw<=680 && v.vh>480 ? 76+(FO.draft.handHeight?.()||88)'),
 ]

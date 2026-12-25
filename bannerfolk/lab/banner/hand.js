@@ -8,7 +8,9 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const el=(tag,cls,html)=>{ const n=document.createElement(tag); if (cls) n.className=cls; if (html!=null) n.innerHTML=html; return n; };
 const bar=el('div','b-hand'), words=el('p','h-say'), row=el('div','h-row'), field=el('div','b-aim');
 bar.append(words,row); bar.hidden=field.hidden=true; field.setAttribute('aria-hidden','true');
-document.body.append(field,bar);
+// Who of theirs is still to come, on the side they come from.
+const soon=el('div','b-soon'); soon.hidden=true; soon.setAttribute('aria-hidden','true');
+document.body.append(field,bar,soon);
 const MIN=.06;                                   // how fast time goes while you aim
 let held=null, items=[], aim=null, at=null, come=[], pace=1, boss=null, said='';
 // The field says what a call did, and nothing else shouts over it.
@@ -40,7 +42,9 @@ function says(f) {
 
 /* ---------- the buttons ---------- */
 // list: [{f, html, name, words}]. hero: who carries the banner.
-function up(list,hero) {
+// groups: [{at, behind, html}]
+function up(list,hero,groups=[]) {
+  soon.replaceChildren(...groups.filter(g=>g.at).map(g=>{ const n=el('div','w-in'+(g.behind?' back':''),`${g.html}<b></b>`); n.at=g.at; return n; })); soon.hidden=false;
   items=list; boss=hero; aim=at=null; come=[]; pace=1; row.replaceChildren(); said='';
   for (const x of list) {
     const b=el('button','',`${x.html}<b>${x.name}</b>`); b.type='button'; b.dataset.f=x.f; b.style.setProperty('--c',line(x.f).color);
@@ -50,7 +54,7 @@ function up(list,hero) {
   }
   row.className='h-row n'+list.length; bar.hidden=!list.length; document.getElementById('march')?.classList.toggle('has-hand',!!list.length); sync();
 }
-function down() { bar.hidden=field.hidden=true; aim=at=null; pace=1; document.getElementById('march')?.classList.remove('has-hand'); }
+function down() { bar.hidden=field.hidden=soon.hidden=true; aim=at=null; pace=1; document.getElementById('march')?.classList.remove('has-hand'); }
 function pick(f) {
   if (!P.ready(f)||!fighting()) { if (aim) drop(); return; }
   if (aim===f) return drop();
@@ -81,6 +85,10 @@ function sync() {
   if (html!==said) { said=html; words.innerHTML=html; } bar.classList.toggle('aiming',!!aim);
   for (const b of row.children) { const f=b.dataset.f, off=P.on&&!P.ready(f); b.classList.toggle('on',f===aim); b.classList.toggle('used',!!P.used[f]); b.classList.toggle('off',!!off&&w.mode==='running'); }
 }
+// Seconds until each group is there.
+function count() { const fight=w.mode==='running'; for (const n of soon.children) { const off=fight&&!P.away.some(u=>u.late===n.at)&&w.time>0, t=Math.max(1,Math.ceil(n.at-(fight?w.time:0))); n.hidden=off; const b=n.lastChild, words=t+' s'; if (b.textContent!==words) b.textContent=words; n.classList.toggle('near',t<=3); } }
+FO.on('late',l=>{ FO.audio.play('march'); for (const u of l) { FO.fx.wave(u.x,u.y+u.def.r*.8,u.def.r*2,'#ff6a5a',3,.4); } count(); });
+D.waiting=u=>w.mode!=='running'&&u.side!==1&&u.x>1290;
 D.handHeight=()=>bar.hidden?0:bar.offsetHeight+8;
 D.slow=()=>{ const to=aim?MIN:1; pace+=(to-pace)*(to<pace?.45:.3); return pace; };
 
@@ -108,7 +116,7 @@ const plain=(def,tick)=>({def,unit:null,team:1,tick,time:tick/24,stride:0,gait:0
 let last=0;
 D.draw=(p,view)=>{
   const {cam,dpr}=view, z=cam.z, X=x=>(x-cam.x)*z, Y=y=>(y-cam.y)*z, now=w.time;
-  if (now-last>.2||now<last) { last=now; sync(); if (aim&&!P.ready(aim)) drop(); }
+  if (now-last>.2||now<last) { last=now; count(); sync(); if (aim&&!P.ready(aim)) drop(); }
   p.save(); p.setTransform(dpr,0,0,dpr,0,0);
   const ring=(x,y,r,c,wide=3,fill=0,dash)=>{ p.beginPath(); p.arc(X(x),Y(y),r*z,0,PI*2); if (fill) { p.globalAlpha=fill; p.fillStyle=c; p.fill(); p.globalAlpha=1; } p.setLineDash(dash||[]); p.lineWidth=wide+2; p.strokeStyle='#0007'; p.stroke(); p.lineWidth=wide; p.strokeStyle=c; p.stroke(); p.setLineDash([]); };
   const feet=(u,c,k=1,wide=2.5)=>{ p.beginPath(); p.ellipse(X(u.x),Y(u.y+u.def.r*.75),u.def.r*1.25*k*z,u.def.r*.6*k*z,0,0,PI*2); p.lineWidth=wide+1.5; p.strokeStyle='#0008'; p.stroke(); p.lineWidth=wide; p.strokeStyle=c; p.stroke(); };

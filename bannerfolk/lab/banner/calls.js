@@ -80,8 +80,13 @@ const line=f=>calls[f]||trophies[f], worth=(f,stars)=>calls[f].n[stars], say=(f,
 /* ---------- the battle ---------- */
 // The hero has at least so much more health than the team has on average.
 const TOUGH=env.TOUGH?+env.TOUGH:1.3;
+// Some of theirs come later: after so many seconds, or once nobody else is left.
+let away=[], groups=1;
+const due=()=>away.length?min(...away.map(u=>u.late)):0;
+function hold() { const l=w.units.filter(u=>u.late); groups=1+new Set(l.map(u=>u.late)).size; if (!l.length||!w.units.some(u=>!ours(u)&&!u.late)) return; away=l; w.units=w.units.filter(u=>!u.late); }
+function arrive() { if (!away.length) return; const at=due(), l=away.filter(u=>u.late===at); away=away.filter(u=>u.late!==at); for (const u of l) { u.target=null; u.retT=0; w.units.push(u); } FO.emit?.('late',l); }
 function begin(list=[],won=[]) {
-  on={}; done={}; used={}; ids={}; dealt={mine:{},theirs:{}}; lost=[]; fallen=[]; grounds=[];
+  on={}; done={}; used={}; ids={}; away=[]; dealt={mine:{},theirs:{}}; lost=[]; fallen=[]; grounds=[];
   for (const x of list) { on[x.family]=worth(x.family,x.stars); ids[x.family]=x.id; }
   for (const n of won) on[n]=0;
   if (TOUGH) { const l=w.units.filter(ours), h=l.find(u=>u.first), m=mean(l.map(u=>u.maxHp))*TOUGH; if (h&&h.maxHp<m) h.hp=h.maxHp=round(m); }
@@ -93,7 +98,7 @@ R.rally=(units,m={})=>{ if (m.chapter) R.law.hp=FO.chapterRules.LIVE[m.chapter-1
 const left=()=>on?Object.keys(on).filter(f=>!used[f]):[], ready=f=>!!on&&!w.result&&f in on&&!used[f]&&(FREE||!!leader());
 // What is left of either side, and who did how much of the damage: to look back on.
 function report() {
-  const left=mine=>w.units.reduce((s,u)=>s+(u.alive&&u.start&&!u.sent&&ours(u)===mine?min(u.hp,u.start):0),0)/(whole[mine]||1);
+  const left=mine=>[...w.units,...away].reduce((s,u)=>s+(u.alive&&u.start&&!u.sent&&ours(u)===mine?min(u.hp,u.start):0),0)/(whole[mine]||1);
   const top=l=>{ const all=Object.values(l).reduce((s,x)=>s+x,0), id=Object.keys(l).sort((a,b)=>l[b]-l[a])[0]; return id?{id,part:l[id]/all}:null; };
   return {mine:left(true),theirs:left(false),best:top(dealt.mine),worst:top(dealt.theirs)};
 }
@@ -135,6 +140,8 @@ FO.kill=function (t,src,o) {
   if (!on||!t.alive) return kill.call(this,t,src,o);
   const x={id:(t.frog?.def||t.def).id,hp:t.start||t.maxHp,fit:t.fit,tag:t.tag,first:t.first}, mine=ours(t), plain=!t.boss&&t.def.r<40&&!t.sent, bad=t.cursed_, at={x:t.x,y:t.y}, out=kill.call(this,t,src,o);
   if (!t.alive) {
+    // The battle is not over while somebody is still on the way.
+    if (away.length&&!mine&&!w.units.some(u=>u.alive&&u.side!==1)) arrive();
     if (mine&&t.tag&&!t.first) lost.push(x); else if (!mine&&plain) fallen.push(x);
     if (bad) { FO.emit?.('call-land',at,NEAR,bad.f); near(foes(),at).forEach(u=>lose(u,bad.n,bad.f)); }
   }
@@ -143,12 +150,14 @@ FO.kill=function (t,src,o) {
 const step=FO.step;
 let beat=0;
 FO.step=function (dt) {
+  if (on&&!w.time) hold();
   if (on&&!w.result) for (const u of w.units) {
     if (!u.alive) continue;
     // Whoever is drawn to somebody, or told to attack somebody, does that.
     const e=ours(u)?null:u.drawn?.until>w.time&&u.drawn.to.alive?u.drawn.to:null;
     if (e) { u.target=e; u.retT=.3; }
   }
+  if (on&&away.length&&(w.time>=due()||!w.units.some(u=>u.alive&&u.side!==1))) arrive();
   const out=step.call(this,dt);
   if (!on||w.result) return out;
   beat+=dt; const tick=beat>=.25?beat:0; if (tick) beat=0;
@@ -156,5 +165,5 @@ FO.step=function (dt) {
   if (tick) { grounds=grounds.filter(g=>g.until>w.time); for (const g of grounds) near(foes(),g.q).forEach(u=>wound(u,share(u,g.n)*tick,g.f)); }
   return out;
 };
-FO.patches={patches:calls,trophies,worth,say,begin,call,ready,left,line,NEAR,GROWTH:[1,1.35,1.7,2.05],foes,mates,near,closest,leader,LONG,get on(){return on;},get used(){return used;},get done(){return done;},get lost(){return lost;},get fallen(){return fallen;},get grounds(){return grounds;},report};
+FO.patches={patches:calls,trophies,worth,say,begin,call,ready,left,line,NEAR,GROWTH:[1,1.35,1.7,2.05],foes,mates,near,closest,leader,LONG,get away(){return away;},get due(){return due();},get groups(){return groups;},get on(){return on;},get used(){return used;},get done(){return done;},get lost(){return lost;},get fallen(){return fallen;},get grounds(){return grounds;},report};
 })(typeof window==='undefined'?global.FO:window.FO);

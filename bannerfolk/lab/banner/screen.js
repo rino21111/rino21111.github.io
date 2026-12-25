@@ -193,6 +193,9 @@ function about(id,o={}) {
   d.innerHTML=`<p><b class="who">${text(called(id))}</b> <span class="b-kind">${one[R.kind(id)]}</span> ${does(id)}</p>`+(isHero(id)||o.theirs?'':`<p class="b-line"><i class="b-pin" style="--c:${tint(f)}"></i><span>${tag(f)} ${P.say(f,s)}</span></p>`);
   return d;
 }
+// In which order they come: who, how many, and after how long.
+const faces=g=>`<i>${g.who.map(([id,n])=>(id==='?'?'<q>?</q>':mug(id,0))+(n>1?`<u>×${n}</u>`:'')).join('')}</i>`;
+const order=m=>el('div','b-order',`<h3>How they come</h3><ol>${C.groups(m).map(g=>`<li>${faces(g)}<small>${g.at?`After ${g.at} seconds`:'At the start'}${g.behind?', <b>from behind</b>':''}</small></li>`).join('')}</ol>`);
 function draft() {
   const m=game.match, id=over||picked, mine=m.turn==='mine'&&!busy, can=picked&&m.pool.includes(picked), c=m.captain.name;
   if (game.on!==m.n) { const o=Object.keys(R.kinds); game.on=m.n; game.order=m.pool.slice().sort((a,b)=>step(a)-step(b)||o.indexOf(R.kind(a))-o.indexOf(R.kind(b))||(a<b?-1:1)); }
@@ -200,7 +203,7 @@ function draft() {
   ok.disabled=!!m.turn&&!(mine&&can);
   const n=game.order.length, cards=deck(game.order.map(x=>card(x,{on:x===picked,eye:x===game.eye,off:m.pool.includes(x)?'':m.mine.includes(x)?'mine':'foe',go:look(x)})),S.tall()?n>6||n===4?4:3:n);
   const full=m.mine.length>=C.FULL&&!m.log.some(x=>x.side==='mine');
-  show(versus(m),m.turn?cards:null,id?about(id,{theirs:m.foe.includes(id)}):!m.turn?ask('Both teams are ready.'):!mine?ask(full?`Your team is full. ${c} is choosing.`:`${c} is choosing.`):ask(game.n===1&&!m.log.some(x=>x.side==='mine')?'Tap a card to see how a fighter fights, and what they would do for your banner.':'Your turn to pick.'),acts(ok));
+  show(versus(m),m.turn?cards:null,id?about(id,{theirs:m.foe.includes(id)}):!m.turn?order(m):!mine?ask(full?`Your team is full. ${c} is choosing.`:`${c} is choosing.`):game.n===1&&!m.log.some(x=>x.side==='mine')?ask('Tap a card to see how a fighter fights, and what they do when you call them back.'):order(m),acts(ok));
   const {full:size,list}=sides(m); S.link([]); stand(list);
   S.mark([...Array.from({length:m.mine.length+m.left.mine},(_,i)=>spot(place('mine',i,size),blue)),...Array.from({length:slots(m)},(_,i)=>spot(place('foe',i,slots(m)),m.last?violet:red))]);
   const wide=Math.max(...m.mine.map(id=>FO.units[id].r)), left=IN+(Math.ceil(size/3)-1)*FILE+Math.max(48,wide*1.5+18); S.look({x0:700-left,x1:700+reach(m)+(S.tall()?0:m.aides.length?110:74),y0:MID-RANK-62,y1:MID+RANK+38});
@@ -230,14 +233,14 @@ async function foeTurn(going) {
 function handUp() {
   D.first=!game.calls||game.calls<4;
   D.whom=id=>[game.match.captain,...game.match.aides].find(c=>c.id===id)?.name||(isHero(id)?lead():name(id));
-  FO.hand.up(whole(game.match.banner,game.match.won).map(x=>{ const f=keyOf(x); return {f,html:piece(x),name:patch(f).name,words:x.boss?patch(f).say:P.say(f,x.stars)}; }),text(lead()));
+  FO.hand.up(whole(game.match.banner,game.match.won).map(x=>{ const f=keyOf(x); return {f,html:piece(x),name:patch(f).name,words:x.boss?patch(f).say:P.say(f,x.stars)}; }),text(lead()),C.groups(game.match).map(g=>({at:g.at,behind:g.behind,html:faces(g)})));
 }
 async function battle() {
   const m=game.match; if (busy) return;
   busy=true; picked=over=null; FO.audio.unlock(); FO.audio.play('march');
   D.match=m; D.foes=C.foes(m); D.scene=C.land(m.n); D.name=m.captain.name; D.title='';
   const crew=R.crew(m.mine), left=m.crew.map((id,i)=>['crew'+i,id]), at=id=>{ const i=left.findIndex(x=>x[1]===id); return i<0?null:left.splice(i,1)[0][0]; };
-  const lineup=D.foes.map(p=>({key:p.id===m.captain.id?'captain':m.aides.some(a=>a.id===p.id)?'aide'+m.aides.findIndex(a=>a.id===p.id):at(p.id)||key(p.id),id:p.id,x:p.x,y:p.y,team:0}));
+  const lineup=D.foes.map(p=>({key:p.id===m.captain.id?'captain':m.aides.some(a=>a.id===p.id)?'aide'+m.aides.findIndex(a=>a.id===p.id):at(p.id)||key(p.id),id:p.id,x:p.x,y:p.y,team:0,far:p.far})).filter(p=>!p.far);
   stand([...crew.map(p=>({key:key(p.id),id:p.id,x:p.x,y:p.y,team:1})),...lineup]);
   S.mark([]); S.look({x0:500,x1:940,y0:250,y1:620}); box.classList.add('leaving'); await wait(1100);
   const first=crew.find(p=>isHero(p.id)), seed=(game.seed^Math.imul(m.n,0x2545f491))>>>0;

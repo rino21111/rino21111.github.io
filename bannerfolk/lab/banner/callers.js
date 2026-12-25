@@ -1,6 +1,7 @@
 // Who uses the banner how: for the bots, and to see what good use is worth.
 //   none    nobody is ever called
 //   hasty   as soon as they can, at anybody
+//   quick   as soon as they can, each where it does most
 //   any     at any time, at anybody
 //   wise    each where it does most, once that is worth it
 'use strict';
@@ -32,17 +33,27 @@ const pickOf=(l,r)=>l[Math.floor(r()*l.length)];
 const plans={
   none:()=>()=>{},
   hasty:r=>{ let t=1; return dt=>{ if (w.time<t) return; const f=P.left()[0], q=f&&pickOf(spots(f),r); if (q&&P.call(f,q)) t=w.time+.6; }; },
+  // As soon as they can too, but each where it does most.
+  quick:r=>{ let t=1; return dt=>{ if (w.time<t||!foes().length||!mates().length) return; let top=null; for (const f of P.left()) { const [q,v]=best(f,P.on[f]); if (q&&(!top||v>top[2])) top=[f,q,v]; } if (top&&P.call(top[0],top[1])) t=w.time+.6; }; },
+  // Nobody before the rest of them have come, or the first half of the calls at most.
+  saver:r=>{ const p=plans.quick(r); return dt=>{ if (!P.away.length) p(dt); }; },
+  half:r=>{ const p=plans.quick(r); return dt=>{ if (!P.away.length||P.left().length>Object.keys(P.on).length/2) p(dt); }; },
+  // As many as groups of them have come: a third of the calls for each of three.
+  even:r=>{ const p=plans.quick(r); return dt=>{ const n=Object.keys(P.on).length, here=P.groups-new Set(P.away.map(u=>u.late)).size; if (n-P.left().length<Math.ceil(n*here/P.groups-.01)) p(dt); }; },
   any:r=>{ const at={}; return dt=>{ for (const f of P.left()) if (w.time>(at[f]??=2+r()*18)) { const q=pickOf(spots(f),r); if (q) P.call(f,q); } }; },
   // Right moment, wrong place, and the other way round: to tell the two apart.
   when:r=>wise(r,{place:false}), where:r=>wise(r,{time:false}), wise:(r,again)=>wise(r,{again}),
 };
+const WAIT=process.env.WAIT?+process.env.WAIT:1.5; let came=0;
 const PAR=process.env.PAR?+process.env.PAR:1.6, LAST=process.env.LAST?+process.env.LAST:22;
 // again: the second time round they are a little more or less patient.
+// What a call is worth waiting for: more while the rest of them have yet to come, less and less after that.
+const fade=()=>{ if (w.time<.5) came=0; if (P.away.length) { came=w.time; return WAIT; } return Math.max(0,1-(w.time-came)/(LAST-came*.4)); };
 function wise(r,{place=true,time=true,again}={}) {
   const PATIENT=PAR*(again?.5+r():1); let t=1; const at={}; return dt=>{
     if (w.time<t) return; t=w.time+.25; const u=usual(), h=P.leader(); let top=null;
     if (!foes().length||!mates().length) return;
-    for (const f of P.left()) { const [q,v]=best(f,P.on[f]); if (!q) continue; const par=time?PATIENT*u*Math.max(0,1-w.time/LAST)*(h&&h.hp<h.maxHp*.35?.3:1):0;
+    for (const f of P.left()) { const [q,v]=best(f,P.on[f]); if (!q) continue; const par=time?PATIENT*u*fade()*(h&&h.hp<h.maxHp*.35?.3:1):0;
       if (time?v>=par&&v>0:w.time>(at[f]??=2+r()*18)) if (!top||v/(par+1)>top[2]) top=[f,q,v/(par+1)]; }
     if (top&&P.call(top[0],place?top[1]:pickOf(spots(top[0]),r))) t=w.time+.6;
   };

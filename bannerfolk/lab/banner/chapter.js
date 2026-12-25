@@ -24,30 +24,32 @@ for (const id in FO.strength) R.table[id][2]=FO.strength[id];
 Object.assign(R.law,{beat:1,take:1,pull:0,step:STEP,hp:LIVE[0]});
 
 // Who is in your way. from: the first chapter they are in. crew: whom they
-// always bring, chapter by chapter, and what that is called.
+// always bring, chapter by chapter, and what that is called. comes: after how many
+// seconds their crew, the fighters they picked and they themselves are there.
+// behind: which of the three come from behind.
 const rivals=[
-  {name:'Tusk',id:'mino_lord',style:'fast',lead:.25,crew:[['goblin',8,'goblins'],['goblin',10,'goblins'],['goblin',12,'goblins']]},
-  {name:'Rook',id:'viking_frost',style:'armour',lead:1.1,crew:[['knight',4,'knights'],['knight_paladin',4,'paladins'],['knight_templar',4,'templars']]},
-  {name:'Sable',id:'archer_deadeye',style:'shooter',lead:.5,crew:[['archer',5,'archers'],['crossbow',5,'crossbowmen'],['archer_marksman',5,'marksmen']]},
-  {name:'Brack',id:'knight_warden',style:'giant',lead:1,crew:[['troll',2,'trolls'],['troll_stone',2,'stone-trolls'],['troll_bog',2,'bog-trolls']]},
-  {name:'Kestra',id:'valk_queen',style:'flyer',lead:.18,crew:[['harpy',5,'harpies'],['harpy_storm',5,'storm-harpies'],['harpy_griffin',5,'griffins']]},
-  {name:'Morrow',id:'mummy_tomb',style:'caster',lead:.4,crew:[['wizard',4,'wizards'],['firewizard',4,'fire wizards'],['frostwizard',4,'frost wizards']]},
-  {name:'Garm',id:'wolf_moonmad',style:'fast',lead:.5,crew:[['boar',4,'boars'],['boar_warthog',4,'warthogs'],['boar_razorback',4,'razorbacks']]},
-  {name:'Gorm',id:'troll_flood',style:'foot',lead:.35,crew:[['zombie',6,'zombies'],['zombie_ghoul',6,'ghouls'],['zombie_plague',6,'plague-bearers']]},
-  {name:'Mako',id:'gorilla_silverback',style:'giant',from:2,lead:.3,crew:[0,['monkey_chimp',5,'chimps'],['monkey_mandrill',5,'mandrills']]},
-  {name:'Hilda',id:'hog_ankylo',style:'armour',from:2,lead:.3,crew:[0,['hog_porcupine',5,'porcupines'],['hog_thornback',5,'thornbacks']]},
-  {name:'Hollis',id:'pike_dread',style:'foot',from:2,lead:2,crew:[0,['pike_halberd',6,'halberdiers'],['pike_impaler',6,'impalers']]},
-  {name:'Crag',id:'gator_terror',style:'fast',from:2,lead:.35,crew:[0,['lizard_caiman',4,'caimans'],['gator',3,'alligators']]},
-  {name:'Nessa',id:'witch_crone',style:'caster',from:3,lead:1.5,crew:[0,0,['witch_plague',5,'plague-witches']]},
-  {name:'Mora',id:'vamp_lord',style:'flyer',from:3,lead:.6,crew:[0,0,['vamp_wing',4,'nightwings']]},
-  {name:'Cinder',id:'dragon',style:'giant',from:3,lead:.08,crew:[0,0,['babydragon',3,'baby dragons']]},
-  {name:'Shade',id:'assassin_phantom',style:'fast',from:3,lead:1.5,crew:[0,0,['assassin',5,'assassins']]},
+  {name:'Tusk',id:'mino_lord',style:'fast',comes:[0,9,18],lead:.25,crew:[['goblin',8,'goblins'],['goblin',10,'goblins'],['goblin',12,'goblins']]},
+  {name:'Rook',id:'viking_frost',style:'armour',comes:[9,0,18],lead:1.1,crew:[['knight',4,'knights'],['knight_paladin',4,'paladins'],['knight_templar',4,'templars']]},
+  {name:'Sable',id:'archer_deadeye',style:'shooter',comes:[9,0,18],behind:[0],lead:.5,crew:[['archer',5,'archers'],['crossbow',5,'crossbowmen'],['archer_marksman',5,'marksmen']]},
+  {name:'Brack',id:'knight_warden',style:'giant',comes:[18,9,0],lead:1,crew:[['troll',2,'trolls'],['troll_stone',2,'stone-trolls'],['troll_bog',2,'bog-trolls']]},
+  {name:'Kestra',id:'valk_queen',style:'flyer',comes:[0,18,9],lead:.18,crew:[['harpy',5,'harpies'],['harpy_storm',5,'storm-harpies'],['harpy_griffin',5,'griffins']]},
+  {name:'Morrow',id:'mummy_tomb',style:'caster',comes:[18,0,9],lead:.4,crew:[['wizard',4,'wizards'],['firewizard',4,'fire wizards'],['frostwizard',4,'frost wizards']]},
+  {name:'Garm',id:'wolf_moonmad',style:'fast',comes:[9,0,18],behind:[0],lead:.5,crew:[['boar',4,'boars'],['boar_warthog',4,'warthogs'],['boar_razorback',4,'razorbacks']]},
+  {name:'Gorm',id:'troll_flood',style:'foot',comes:[0,9,18],lead:.35,crew:[['zombie',6,'zombies'],['zombie_ghoul',6,'ghouls'],['zombie_plague',6,'plague-bearers']]},
+  {name:'Mako',id:'gorilla_silverback',style:'giant',comes:[18,0,9],behind:[0],from:2,lead:.3,crew:[0,['monkey_chimp',5,'chimps'],['monkey_mandrill',5,'mandrills']]},
+  {name:'Hilda',id:'hog_ankylo',style:'armour',comes:[0,18,9],from:2,lead:.3,crew:[0,['hog_porcupine',5,'porcupines'],['hog_thornback',5,'thornbacks']]},
+  {name:'Hollis',id:'pike_dread',style:'foot',comes:[9,18,0],from:2,lead:2,crew:[0,['pike_halberd',6,'halberdiers'],['pike_impaler',6,'impalers']]},
+  {name:'Crag',id:'gator_terror',style:'fast',comes:[18,0,9],behind:[0],from:2,lead:.35,crew:[0,['lizard_caiman',4,'caimans'],['gator',3,'alligators']]},
+  {name:'Nessa',id:'witch_crone',style:'caster',comes:[9,0,18],from:3,lead:1.5,crew:[0,0,['witch_plague',5,'plague-witches']]},
+  {name:'Mora',id:'vamp_lord',style:'flyer',comes:[0,9,18],behind:[2],from:3,lead:.6,crew:[0,0,['vamp_wing',4,'nightwings']]},
+  {name:'Cinder',id:'dragon',style:'giant',comes:[9,0,18],from:3,lead:.08,crew:[0,0,['babydragon',3,'baby dragons']]},
+  {name:'Shade',id:'assassin_phantom',style:'fast',comes:[9,0,18],behind:[0,2],from:3,lead:1.5,crew:[0,0,['assassin',5,'assassins']]},
 ];
 const bosses=[
-  {name:'The Ogre',id:'ogre_stomper',style:'giant',lead:.15,body:2.5,crew:[['golem',2,'golems'],['golem_kiln',2,'kilns'],['golem_lava',2,'lava-golems']],does:'He stomps, and everyone near him falls over.'},
-  {name:'Medusa',id:'medusa_gazer',style:'shooter',lead:.12,body:2,crew:[['snake',7,'snakes'],['snake_viper',7,'vipers'],['snake_python',5,'pythons']],does:'She turns one of yours to stone every few seconds.'},
-  {name:'The Hydra',id:'hydra_great',style:'fast',lead:.12,body:2.5,crew:[['hydraling',2,'young hydras'],['hydraling',3,'young hydras'],['hydraling',4,'young hydras']],does:'It grows two heads for each one it loses.'},
-  {name:'Vale',id:'necro_king',style:'caster',lead:.6,body:1.5,crew:[['skeleton',9,'skeletons'],['skeleton',11,'skeletons'],['skeleton',13,'skeletons']],does:'He raises the dead to fight for him.'},
+  {name:'The Ogre',id:'ogre_stomper',style:'giant',comes:[9,0,18],lead:.15,body:2.5,crew:[['golem',2,'golems'],['golem_kiln',2,'kilns'],['golem_lava',2,'lava-golems']],does:'He stomps, and everyone near him falls over.'},
+  {name:'Medusa',id:'medusa_gazer',style:'shooter',comes:[0,18,9],lead:.12,body:2,crew:[['snake',7,'snakes'],['snake_viper',7,'vipers'],['snake_python',5,'pythons']],does:'She turns one of yours to stone every few seconds.'},
+  {name:'The Hydra',id:'hydra_great',style:'fast',comes:[18,9,0],lead:.12,body:2.5,crew:[['hydraling',2,'young hydras'],['hydraling',3,'young hydras'],['hydraling',4,'young hydras']],does:'It grows two heads for each one it loses.'},
+  {name:'Vale',id:'necro_king',style:'caster',comes:[0,9,18],lead:.6,body:1.5,crew:[['skeleton',9,'skeletons'],['skeleton',11,'skeletons'],['skeleton',13,'skeletons']],does:'He raises the dead to fight for him.'},
 ].map(b=>({...b,boss:true}));
 const TUNE=set('TUNE',FO.evened||{});
 // What evens them out, read off bot fights (even.js).
@@ -106,17 +108,38 @@ const pick=m=>{ const rand=dice(m.n*7919+m.pool.length*131+m.pool[0].length), li
 // What everybody fights with, on top of what evens them out (strength.js).
 function rally(units,m) {
   if (!m.crew) return;
-  const crew=m.crew.slice(), lead=[m.captain,...m.aides];
+  const crew=m.crew.slice(), lead=[m.captain,...m.aides], late=waves(m), join=(u,what)=>{ const x=late.find(x=>x.what===what); x.units.push(u); u.late=x.at; };
   for (const u of units) {
     const d=u.def;
     if (u.team===1) { if (m.hero&&d.id===m.hero.id) { u.fit*=HERO; u.hp=u.maxHp=Math.round(u.maxHp*HERO); u.size=1.12; u.first=true; } continue; }
     const i=crew.indexOf(d.id), l=i<0&&lead.find(c=>c.id===d.id);
+    join(u,i>=0?'crew':l?l===m.captain?'lead':'aide':'foe');
     if (i>=0) crew.splice(i,1); else if (!l) continue;
     const k=m.power*m.might*(l?l.lead*(l===m.captain?1:AIDE):1);
     u.fit=k; u.boss=!!l; u.hp=u.maxHp=Math.max(1,Math.round(d.hp*LIVE[m.chapter-1]*k*(l&&l.body||1)));
   }
+  // Whoever comes later comes from the edge, in ranks.
+  for (const x of late) if (x.at) x.units.forEach((u,i)=>{ const rows=Math.min(5,x.units.length), wide=u.def.r<=12?38:52, col=Math.floor(i/rows), here=Math.min(rows,x.units.length-col*rows); u.x=700+(x.behind?-1:1)*(300+col*wide); u.y=440+(i%rows-(here-1)/2)*wide; u.face=x.behind?1:-1; });
 }
-const foes=m=>R.ranks([...m.crew,...m.foe],m.captain,m.aides);
+// Who of the other side comes when. Whoever stands by a boss comes with the last of them.
+function waves(m) {
+  const c=m.captain, on=i=>!!c.behind?.includes(i), end=Math.max(...c.comes);
+  return [{what:'crew',at:c.comes[0],behind:on(0),ids:m.crew,units:[]},{what:'foe',at:c.comes[1],behind:on(1),ids:m.foe,units:[]},{what:'lead',at:c.comes[2],behind:on(2),ids:[c.id],units:[]},
+    {what:'aide',at:end,behind:false,ids:m.aides.map(a=>a.id),units:[]}].filter(x=>x.ids.length).sort((a,b)=>a.at-b.at);
+}
+// Whoever comes later is not on the field yet: they wait far out, where nobody looks.
+const FAR=80;
+function foes(m) {
+  const l=R.ranks([...m.crew,...m.foe],m.captain,m.aides); let k=0;
+  for (const x of waves(m)) if (x.at) for (const id of x.ids) { const p=l.find(p=>p.id===id&&!p.far); if (!p) continue; p.far=true; p.x=1400-FAR/2-k%2*20; p.y=140+(k++*37)%600; }
+  return l;
+}
+// The groups they come in, one after another, for whoever wants to show them.
+function groups(m) {
+  const out=[]; for (const x of waves(m)) { let g=out.find(g=>g.at===x.at&&g.behind===x.behind); if (!g) out.push(g={at:x.at,behind:x.behind,who:[]}); for (const id of x.ids) { const y=g.who.find(y=>y[0]===id); y?y[1]++:g.who.push([id,1]); } }
+  if (m.left?.foe) { const x=waves({...m,foe:['?']}).find(x=>x.what==='foe'); let g=out.find(g=>g.at===x.at&&g.behind===x.behind); if (!g) { out.push(g={at:x.at,behind:x.behind,who:[]}); out.sort((a,b)=>a.at-b.at); } g.who.push(['?',m.left.foe]); }
+  return out;
+}
 // After a battle everybody stays. Whoever beat you will stand by the boss of the
 // chapter. A boss you beat leaves something on your banner.
 function after(g,m,won) {
@@ -140,5 +163,5 @@ function evolve(g,id,to) {
   if (id===g.hero.id) g.hero={...g.hero,id:to}; else g.band=g.band.map(x=>x===id?to:x);
   return true;
 }
-FO.chapterRules={LAST,PER,CHAPTERS,PLACES,CAP,FULL,POWER,STEP,HERO,LIVE,rivals,bosses,folk,part,chapter,ahead,boss,brings,who,begin,heroes,foe,land,meet,take,pick,rally,foes,after,over,canAgain,again,places,roomLeft,giveUp,can,evolve};
+FO.chapterRules={LAST,PER,CHAPTERS,PLACES,CAP,FULL,POWER,STEP,HERO,LIVE,rivals,bosses,folk,part,chapter,ahead,boss,brings,who,begin,heroes,foe,land,meet,take,pick,rally,waves,groups,foes,after,over,canAgain,again,places,roomLeft,giveUp,can,evolve};
 })(typeof window==='undefined'?global.FO:window.FO);
