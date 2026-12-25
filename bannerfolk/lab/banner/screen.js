@@ -318,7 +318,7 @@ function give(first) {
   if (stitching) return;
   const id=picked, f=id&&key(id), free=C.roomLeft(game), full=free<1, at=full?cover:null, old=at!=null&&game.banner[at], n=game.band.length, say=el('div','b-give');
   const choose=x=>()=>{ picked=picked===x?null:x; cover=null; give(); };
-  if (id) say.innerHTML=`<p>${tag(f)} ${P.say(f,step(id))}</p>${old?`<p>It covers ${tag(old.family)}, which is gone then. ${P.say(old.family,old.stars)}</p>`:full?'':grows(f,step(id))}${full&&!old?'<p>Your banner is full. Tap the patch it should cover.</p>':''}<p class="soft">${record(id)}</p>`;
+  if (id) say.innerHTML=`<p>${tag(f)} ${P.say(f,step(id))}</p>${old?`<p>It covers ${tag(old.family)}, which is gone then. ${P.say(old.family,old.stars)}</p>`:full?'':grows(f,step(id))}${full&&!old?'<p>Your banner is full. Tap the patch it should cover.</p>':''}<p class="soft${old?' b-long':''}">${record(id)}</p>`;
   else say.innerHTML=`<p>Give up one fighter for good, and you can call them back once in every battle. ${full?'Your banner is full, so their patch covers an old one.':free===1?'There is room for <b>one</b> more patch.':`There is room for <b>${free}</b> patches.`}</p>`;
   const yes=button('d-go b-yes',!id?'Give up one':full&&!old?'Choose a patch':'Give up the '+name(id),()=>stitch(id,at)), no=button('d-back',id?'Back':'Keep everyone',()=>{ if (id) { if (cover!=null) cover=null; else picked=null; give(); } else { FO.audio.play('click'); go(evolve,'evolve'); } });
   yes.disabled=!id||full&&!old; const row=acts(yes); row.insertBefore(no,yes);
@@ -333,7 +333,7 @@ function under(first) { const n=all().length, x=wideOf(n); S.look({x0:700-x,x1:7
 const hangs=x=>{ const h=(box.querySelector('.b-banner')?.offsetHeight||0)+(game.won.length?15:6), {h:room}=S.room(), n=all().length; return h/Math.min(v.vw/(2*x),Math.max(60,room-h)/(2*low(n)),2.6); };
 function record(id) {
   const n=game.n+1-(game.since[key(id)]||game.n), s=game.seen||{}, part=l=>`<b>${Math.round((l?.[id]||0)*100)}%</b>`, held=Math.round(s.held?.[id]||0);
-  return `${n===1?'One battle':n+' battles'} with you. In the last one: ${part(s.did)} of your damage, ${part(s.took)} of the hits taken${held>4?`, enemies held for <b>${held}</b> seconds`:''}.`;
+  return `<span class="b-long">${n===1?'One battle':n+' battles'} with you. </span>Last battle: ${part(s.did)} of your damage, ${part(s.took)} of the hits taken${held>4?`, enemies held for <b>${held}</b> seconds`:''}.`;
 }
 // They walk up to the banner, come apart in threads, and are sewn on. Then
 // everybody else gets their piece, one after another.
