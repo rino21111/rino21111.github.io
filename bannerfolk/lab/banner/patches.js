@@ -9,7 +9,7 @@ const env=typeof process!=='undefined'&&process.env||{}, set=(k,d)=>env[k]?{...d
 // By stars: how much stronger a patch is than one from a fighter without any.
 const GROWTH=env.GROWTH?JSON.parse(env.GROWTH):[1,2,3,4];
 // What a patch is worth without a star, in hundredths unless its line says so.
-const base=set('PATCH',{troll:.7,knight:4,shielder:24,viking:60,pikeman:50,archer:24,wizard:15,ninja:42,witch:10,alchemist:0.5,bomber:5,hedgehog:20,monkey:11,valkyrie:1,necromancer:5.5,golem:10,vampire:11,werewolf:1.3,boar:21,snowman:10,cub:25,dryad:12,catapult:85,minotaur:42,babydragon:4.5,ghost:7,mummy:6});
+const base=set('PATCH',{troll:.7,knight:4,shielder:24,viking:60,pikeman:50,archer:24,wizard:15,ninja:42,witch:10,alchemist:0.5,bomber:5,hedgehog:20,monkey:11,valkyrie:1,necromancer:4.5,golem:10,vampire:11,werewolf:1.3,boar:21,snowman:10,cub:25,dryad:12,catapult:85,minotaur:42,babydragon:4.5,ghost:7,mummy:6});
 const BIG=18, FAR=100, NEAR=95, OPENING=10, LINGER=3, FIFTH=5, LOW=1/3;
 const p=n=>`<b>${n}</b>`, pc=n=>p(n+'%');
 // kind: what its number counts. say: the whole of it, in one line. whole: it goes

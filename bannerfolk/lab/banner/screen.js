@@ -93,7 +93,11 @@ function card(id,o={}) {
 }
 function show(h,...rows) {
   box.querySelector('.d-head')?.remove(); box.querySelector('.d-foot')?.remove();
-  const f=el('footer','d-foot'); f.append(...rows.filter(Boolean)); if (h) box.append(h); box.append(f); return f;
+  const f=el('footer','d-foot'); f.append(...rows.filter(Boolean)); if (h) box.append(h); box.append(f);
+  // Who comes next stays on one line, whatever they bring.
+  const n=box.querySelector('.b-next'), size=n&&parseFloat(getComputedStyle(n).fontSize), over=n?n.scrollWidth/n.clientWidth:1;
+  if (over>1) n.style.setProperty('font-size',Math.max(10.5,size/over-.1).toFixed(2)+'px','important');
+  return f;
 }
 // Where the chapter stands: five battles and the boss.
 const stretch=(c=chapter())=>game.road.slice((c-1)*C.PER,c*C.PER).map((r,i)=>({c:C.who(r),n:(c-1)*C.PER+i+1,x:game.log[(c-1)*C.PER+i]}));
