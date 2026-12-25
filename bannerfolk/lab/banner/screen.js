@@ -54,20 +54,22 @@ addEventListener('resize',()=>{ if ([home,road,end].includes(view)) { clearTimeo
 // What somebody would leave, or has left: its name in its own colour.
 const patch=f=>P.patches[f]||P.trophies[f], tint=f=>patch(f).color, tag=f=>`<b class="b-tag" style="--c:${tint(f)}">${patch(f).name}</b>`;
 const num=n=>Math.round(n).toLocaleString('en');
+// Stars, and those that are only there for the next battle in white.
+const earned=(n,more=0)=>more?`<i class="d-star">${'★'.repeat(n-more)}<q>${'★'.repeat(more)}</q></i>`:stars(n);
 // The patch itself, cut from cloth and sewn on.
-const swatch=(x,cls='')=>`<i class="b-patch ${cls}" style="--c:${tint(x.family)}">${mug(x.id)}<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="4.500" y="4.500" width="51" height="51" rx="3" pathLength="100"/></svg>${stars(x.stars)}</i>`;
+const swatch=(x,cls='')=>`<i class="b-patch ${cls}" style="--c:${tint(x.family)}">${mug(x.id)}<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="4.500" y="4.500" width="51" height="51" rx="3" pathLength="100"/></svg>${earned(x.stars,x.more)}</i>`;
 // What a boss left, cut round. All that is on the banner, one after another.
 const medal=(n,cls='')=>`<i class="b-patch b-medal ${cls}" style="--c:${tint(n)}">${mug(patch(n).id,0)}</i>`;
 const piece=(x,cls='')=>x.boss?medal(x.boss,cls):swatch(x,cls+(x.hero?' b-lead':'')), keyOf=x=>x.boss||x.family, whole=(l,won)=>[...l,...won.map(boss=>({boss}))];
 // What can be done once in a battle: the hero's own call, the patches, and what the bosses left.
-const calls=m=>[{family:key(m.hero.id),id:m.hero.id,stars:step(m.hero.id),hero:true},...whole(m.banner,m.won)];
+const calls=m=>whole(C.calls(m),m.won), best=id=>!!C.BEST&&id===game.best;
 // The whole banner: its places, those that are taken, maybe one to come, and the
 // bosses at the ends of the pole. tap: what a tap on a patch does.
 function cloth(o={}) {
   const all=game.banner, room=Math.max(C.places(game),all.length), cols=room>4?3:2, b=el('div','b-banner'+(o.small?' small':'')+(cols>2?' wide':'')+(o.tap?' pick':''));
   b.append(FO.cloth.paint(cols));
   for (let i=0;i<room;i++) {
-    const old=all[i], ghost=o.ghost&&(o.at!=null?i===o.at:i===all.length), x=ghost?{family:key(o.ghost),id:o.ghost,stars:step(o.ghost)}:old;
+    const old=all[i], ghost=o.ghost&&(o.at!=null?i===o.at:i===all.length), x=ghost?{family:key(o.ghost),id:o.ghost,stars:C.starsOf(game,o.ghost)}:old;
     const s=el(old?'button':'span','b-place'+(ghost?' ghost':'')+(old?' full':''),x?swatch(x,ghost?'maybe':''):''), row=Math.floor(i/cols), in_=Math.min(cols,room-row*cols);
     s.style.setProperty('--x',(i%cols-(in_-1)/2).toFixed(2)); s.style.setProperty('--y',row); s.style.setProperty('--turn',[-2.5,2,1.5,-2,2.5,-1.5][i]+'deg'); s.dataset.i=i;
     if (old) { s.type='button'; s.setAttribute('aria-label',patch(old.family).name); s.onclick=()=>o.tap?o.tap(i):about_(old); }
@@ -89,7 +91,7 @@ const deck=(cards,per)=>{ const d=el('div','deck'); d.style.setProperty('--per',
 const ask=html=>el('div','say ask',`<p>${html}</p>`);
 function card(id,o={}) {
   const b=el(o.go?'button':'div',`card t${step(id)}${o.on?' on':''}${o.off?' off '+o.off:''}${o.eye?' eye':''}`), t=text(o.as||called(id));
-  b.innerHTML=`<span class="c-art">${mug(id)}</span>${stars(step(id))}<strong${t.length>13?' class="long longer"':t.length>9?' class="long"':''}>${t}</strong>${o.under??(`<small class="vs b-vs" style="--c:${tint(key(id))}">${patch(key(id)).name}</small>`)}`;
+  b.innerHTML=`<span class="c-art">${mug(id)}</span>${stars(step(id))}${o.mark||''}<strong${t.length>13?' class="long longer"':t.length>9?' class="long"':''}>${t}</strong>${o.under??(`<small class="vs b-vs" style="--c:${tint(key(id))}">${patch(key(id)).name}</small>`)}`;
   if (o.go) { b.type='button'; b.onclick=()=>{ FO.audio.unlock(); FO.audio.play('click'); o.go(); }; b.setAttribute('aria-label',called(id)); if (o.off) b.disabled=true; }
   return b;
 }
@@ -136,8 +138,8 @@ function guide() {
   const x=game.banner[0]||{family:'troll',id:'troll',stars:0}, each=l=>l.map((n,i)=>`${nth[n]} in chapter ${i+1}`).join(', ').replace(/, ([^,]*)$/,' and $1');
   over_page('j-page','How to play',`<h2>How to play</h2><ul>
     <li><h3>Your team</h3><p>Before every battle you and your rival take turns to pick fighters. Whoever you pick stays with you.</p></li>
-    <li><h3>Your banner</h3>${swatch(x,'large')}<p>After a battle you can give up one fighter for good. They become a patch, and you can call them back once in every battle.</p><p>There is room for ${each(C.PLACES)}. After that a new patch covers an old one.</p></li>
-    <li><h3>In a battle</h3><p>Tap a button, then the place. Time nearly stops while you choose. Every button works once in a battle.</p><p>Tap the field and ${game.hero?text(lead()):'your hero'} goes there, stays, and only fights whoever comes close enough. Tap an enemy and ${game.hero?text(lead()):'your hero'} attacks. Tap ${game.hero?text(lead()):'your hero'} and they fight on their own again. If ${game.hero?text(lead())+' falls':'your hero falls'}, you have ${P.grace.lasts} seconds left for calls.</p></li>
+    <li><h3>Your banner</h3>${swatch(x,'large')}<p>After a battle you can give up one fighter for good. They become a patch, and you can call them back once in every battle. Whoever did the most damage in the last battle gets one star more as a patch.</p><p>There is room for ${each(C.PLACES)}. After that a new patch covers an old one.</p></li>
+    <li><h3>In a battle</h3><p>Tap a button, then the place. Time nearly stops while you choose. Every button works once in a battle. Whoever you do not call has one star more in the next battle.</p><p>Tap the field and ${game.hero?text(lead()):'your hero'} goes there, stays, and only fights whoever comes close enough. Tap an enemy and ${game.hero?text(lead()):'your hero'} attacks. Tap ${game.hero?text(lead()):'your hero'} and they fight on their own again. If ${game.hero?text(lead())+' falls':'your hero falls'}, you have ${P.grace.lasts} seconds left for calls.</p></li>
     <li><h3>Chapters</h3><p>Five battles and a boss. A rival who beats you fights beside the boss, and if the boss beats you the run is over. Once in every chapter you can fight a lost battle again, and pick your new fighters for it again.</p></li></ul>`,'Close');
   if (game.hero) box.querySelector('.j-page').append(button('d-back b-new','Start a new run',()=>{ S.close(); start(); }));
 }
@@ -236,7 +238,7 @@ async function foeTurn(going) {
 function handUp() {
   D.first=game.n===2?'move':!game.calls||game.calls<4;
   D.whom=id=>[game.match.captain,...game.match.aides].find(c=>c.id===id)?.name||(isHero(id)?lead():name(id));
-  FO.hand.up(calls(game.match).map(x=>{ const f=keyOf(x); return {f,html:piece(x),name:patch(f).name,words:x.boss?patch(f).say:P.say(f,x.stars)}; }),text(lead()),C.groups(game.match).map(g=>({at:g.at,behind:g.behind,html:faces(g)})));
+  FO.hand.up(calls(game.match).map(x=>{ const f=keyOf(x); return {f,html:piece(x),name:patch(f).name,words:x.boss?patch(f).say:P.say(f,x.stars),more:x.more?`${x.more>1?big(nth[x.more])+' stars':'One star'} more for waiting.`:''}; }),text(lead()),C.groups(game.match).map(g=>({at:g.at,behind:g.behind,html:faces(g)})));
 }
 async function battle() {
   const m=game.match; if (busy) return;
@@ -264,14 +266,15 @@ function done(won,s) {
   if (!won&&C.canAgain(game)) { game.open=true; game.stage='after'; save(); setTimeout(()=>field(after),1300); return; }
   settle(won); setTimeout(()=>game.stage==='end'?go(end):field(after),won?900:1300);
 }
-function settle(won) { const m=game.match; game.open=false; C.after(game,m,won); game.stage=C.over(game,m,won)?'end':'after'; save(); }
+function settle(won) { const m=game.match; game.open=false; C.after(game,m,won,game.used,game.seen); game.stage=C.over(game,m,won)?'end':'after'; save(); }
 D.won=(o,s)=>done(true,s); D.lost=(o,s)=>done(false,s);
 
 /* ---------- what came of it ---------- */
 // How much each patch did, next to each other, so they can be compared.
+const plus=`<i class="d-star"><q>+★</q></i>`;
 function tally(list,did) {
   const top=Math.max(1,...list.filter(x=>!x.boss).map(x=>did[x.family]||0));
-  return `<ul class="b-tally${list.length>4?' many':''}">${list.map(x=>{ const f=keyOf(x), n=did[f]||0; return `<li style="--c:${tint(f)};--n:${patch(f).kind==='held'?0:Math.min(100,n/top*100).toFixed(0)}%">${piece(x)}<span><b>${patch(f).name}</b><small>${game.used&&!game.used.includes(f)?'Not called':tell(f,n)}</small><i><u></u></i></span></li>`; }).join('')}</ul>`;
+  return `<ul class="b-tally${list.length>4?' many':''}">${list.map(x=>{ const f=keyOf(x), n=did[f]||0; return `<li style="--c:${tint(f)};--n:${patch(f).kind==='held'?0:Math.min(100,n/top*100).toFixed(0)}%">${piece(x)}<span><b>${patch(f).name}</b><small>${game.used&&!game.used.includes(f)?(x.boss?'Not called':`Not called ${plus}`):tell(f,n)}</small><i><u></u></i></span></li>`; }).join('')}</ul>`;
 }
 const pct=x=>`<b>${Math.max(x>0?1:0,Math.round(x*100))}%</b>`;
 // Who a line is about: yours by name, theirs by name or as a crowd.
@@ -295,7 +298,7 @@ function after(first) {
   const acts_=game.open?acts(button('d-go','Fight again',()=>{ C.again(game); game.open=false; meet(); })):acts(button('d-go','Continue',on));
   if (game.open) acts_.insertBefore(button('d-back',m.last?'End the run':'Go on',on),acts_.lastChild);
   const f=show(h,el('div','b-life',life('mine','Your team',s.mine)+life('foe',c.name,s.theirs)),news(m,s),el('div','b-did','<h3>What your calls did</h3>'+tally(calls(m),game.did)),
-    ask(`${game.late?'Time ran out, which counts as a loss. ':''}${won?'':game.open?`Once in every chapter you can fight a lost battle again${m.log.some(x=>x.side==='mine')?', and pick your new fighters again':''}${m.last?'.':`. If you go on, ${text(c.name)} fights beside ${text(the(boss().name))}.`}`:`${text(c.name)} will fight beside ${text(the(boss().name))}.`}`),acts_);
+    ask(`${game.late?'Time ran out, which counts as a loss. ':''}${won?'':game.open?`Once in every chapter you can fight a lost battle again${m.log.some(x=>x.side==='mine')?', and pick your new fighters again':''}${m.last?'.':`. If you go on, ${text(c.name)} fights beside ${text(the(boss().name))}.`}`:`${text(c.name)} will fight beside ${text(the(boss().name))}.`} ${!game.open&&game.used&&C.calls(m).some(x=>!game.used.includes(x.family))?'Whoever you did not call has one star more in the next battle.':''}`),acts_);
   f.classList.add('result','told');
   band(); S.look({x0:700-170,x1:700+170,y0:MID-120,y1:MID+80},first);
 }
@@ -321,16 +324,16 @@ function band(o={}) {
 const wideOf=n=>Math.max(150,36*Math.ceil(n/(n>4?2:1))+34), low=n=>(n>4?DEEP/2:0)+46;
 // The banner hangs over the field, and the band stands under it.
 function hang(node) { let h=box.querySelector('.b-hang'); if (!h) { h=el('div','b-hang'); box.append(h); } h.replaceChildren(...(node?[node]:[])); return h; }
-const grows=(f,s)=>P.worth(f,3)!==P.worth(f,0)?`<div class="b-steps" aria-label="By stars">${[0,1,2,3].map(n=>`<span class="${n===s?'on':''}">${n?stars(n):'<i class="d-star none">☆</i>'}<b>${P.worth(f,n)}${patch(f).unit}</b></span>`).join('')}</div>`:'';
+const grows=(f,s)=>P.worth(f,3)!==P.worth(f,0)?`<div class="b-steps" aria-label="By stars">${[0,1,2,3,...(s>3?[4]:[])].map(n=>`<span class="${n===s?'on':''}">${n?stars(n):'<i class="d-star none">☆</i>'}<b>${P.worth(f,n)}${patch(f).unit}</b></span>`).join('')}</div>`:'';
 function give(first) {
   if (stitching) return;
   const id=picked, f=id&&key(id), free=C.roomLeft(game), full=free<1, at=full?cover:null, old=at!=null&&game.banner[at], n=game.band.length, say=el('div','b-give');
   const choose=x=>()=>{ picked=picked===x?null:x; cover=null; give(); };
-  if (id) say.innerHTML=`<p>${tag(f)} ${P.say(f,step(id))}</p>${old?`<p>It covers ${tag(old.family)}, which is gone then. ${P.say(old.family,old.stars)}</p>`:full?'':grows(f,step(id))}${full&&!old?'<p>Your banner is full. Tap the patch it should cover.</p>':''}<p class="soft${old?' b-long':''}">${record(id)}</p>`;
-  else say.innerHTML=`<p>Give up one fighter for good, and you can call them back once in every battle. ${full?'Your banner is full, so their patch covers an old one.':free===1?'There is room for <b>one</b> more patch.':`There is room for <b>${free}</b> patches.`}</p>`;
+  if (id) say.innerHTML=`<p>${tag(f)} ${P.say(f,C.starsOf(game,id))}</p>${old?`<p>It covers ${tag(old.family)}, which is gone then. ${P.say(old.family,old.stars)}</p>`:full?'':grows(f,C.starsOf(game,id))}${full&&!old?'<p>Your banner is full. Tap the patch it should cover.</p>':''}<p class="soft${old?' b-long':''}">${record(id)}</p>`;
+  else say.innerHTML=`<p>Give up one fighter for good, and you can call them back once in every battle. ${full?'Your banner is full, so their patch covers an old one.':free===1?'There is room for <b>one</b> more patch.':`There is room for <b>${free}</b> patches.`}</p>${game.best&&game.band.includes(game.best)?`<p>Your ${text(name(game.best))} did the most damage, so their patch gets one star more now.</p>`:''}`;
   const yes=button('d-go b-yes',!id?'Give up one':full&&!old?'Choose a patch':'Give up the '+name(id),()=>stitch(id,at)), no=button('d-back',id?'Back':'Keep everyone',()=>{ if (id) { if (cover!=null) cover=null; else picked=null; give(); } else { FO.audio.play('click'); go(evolve,'evolve'); } });
   yes.disabled=!id||full&&!old; const row=acts(yes); row.insertBefore(no,yes);
-  show(head('Your banner',coming(next()),trail(true)),deck(game.band.map(x=>card(x,{on:x===id,go:choose(x)})),S.tall()?n>4?4:Math.max(3,n):n),say,row); box.classList.add('giving'); box.classList.toggle('two',n>4&&S.tall());
+  show(head('Your banner',coming(next()),trail(true)),deck(game.band.map(x=>card(x,{on:x===id,mark:best(x)?'<i class="d-star b-plus">+★</i>':'',go:choose(x)})),S.tall()?n>4?4:Math.max(3,n):n),say,row); box.classList.add('giving'); box.classList.toggle('two',n>4&&S.tall());
   hang(cloth({ghost:full&&!old?null:id,at,tap:id&&full?i=>{ FO.audio.play('click'); cover=cover===i?null:i; give(); }:null}));
   band({on:id,go:x=>()=>{ FO.audio.unlock(); FO.audio.play('click'); choose(x)(); }});
   under(first);
@@ -341,13 +344,13 @@ function under(first) { const n=all().length, x=wideOf(n); S.look({x0:700-x,x1:7
 const hangs=x=>{ const h=(box.querySelector('.b-banner')?.offsetHeight||0)+(game.won.length?15:6), {h:room}=S.room(), n=all().length; return h/Math.min(v.vw/(2*x),Math.max(60,room-h)/(2*low(n)),2.6); };
 function record(id) {
   const n=game.n+1-(game.since[key(id)]||game.n), s=game.seen||{}, part=l=>`<b>${Math.round((l?.[id]||0)*100)}%</b>`, held=Math.round(s.held?.[id]||0);
-  return `<span class="b-long">${n===1?'One battle':n+' battles'} with you. </span>Last battle: ${part(s.did)} of your damage, ${part(s.took)} of the hits taken${held>4?`, enemies held for <b>${held}</b> seconds`:''}.`;
+  return `${best(id)?'Most damage of all, so one star more. ':`<span class="b-long">${n===1?'One battle':n+' battles'} with you. </span>`}Last battle: ${part(s.did)} of your damage, ${part(s.took)} of the hits taken${held>4?`, enemies held for <b>${held}</b> seconds`:''}.`;
 }
 // They walk up to the banner, come apart in threads, and are sewn on. Then
 // everybody else gets their piece, one after another.
 async function stitch(id,at) {
   if (stitching||!game.band.includes(id)) return;
-  const f=key(id), s=step(id), c=tint(f), fx=FO.fx, go_on=()=>{ stitching=null; go(evolve,'evolve'); }, place_=at??game.banner.length, mine=()=>stitching===f&&view===give;
+  const f=key(id), s=C.starsOf(game,id), c=tint(f), fx=FO.fx, go_on=()=>{ stitching=null; go(evolve,'evolve'); }, place_=at??game.banner.length, mine=()=>stitching===f&&view===give;
   stitching=f; box.classList.add('sewing'); box.querySelectorAll('.d-foot button').forEach(b=>{ b.disabled=true; });
   FO.audio.unlock(); FO.audio.play('march');
   const high=MID-low(all().length)-14;

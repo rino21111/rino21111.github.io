@@ -33,6 +33,7 @@
 
 /* ---------- under the banner ---------- */
 .d-head:has(.b-next) {display:grid;grid-template-columns:1fr auto;gap:3px 12px} .d-head .d-you {white-space:nowrap} .b-next {grid-column:1/-1;display:flex;gap:4px 14px;font-size:13px!important;white-space:nowrap} .b-next b {color:var(--them)!important;font-weight:600} .b-next span+span b {color:#d0b2ff!important}
+.d-star q {quotes:none;color:#fff;text-shadow:0 0 5px #9fe0ff,0 1px 0 #2a5a80} .card>.b-plus {left:auto;right:6px;letter-spacing:0} .b-tally small .d-star {position:static;transform:none;font-size:1em;margin-left:2px}
 .b-who>.d-star {position:absolute;top:3px;left:0;transform:translateX(-50%);font-size:12px;line-height:1;white-space:nowrap}
 .giving .d-foot {--tall:80px} .giving .d-foot .card strong {font-size:16px}
 .b-give {display:grid;gap:7px;text-align:center;min-height:104px;align-content:center;font-size:14.500px;line-height:1.32;text-wrap:pretty} #draft .b-give h2 {font-size:27px} .b-give .soft {font-size:13.500px}

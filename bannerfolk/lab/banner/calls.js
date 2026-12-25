@@ -108,7 +108,11 @@ function rest() { on=null; used={}; done={}; away=[]; lost=[]; fallen=[]; ground
 // How much the other side healed all by itself, to say so afterwards.
 let healed={};
 const regen=FO.traits.regen, heals=regen.onUpdate;
-regen.onUpdate=function (u) { const was=u.hp; heals.apply(this,arguments); if (on&&!ours(u)&&u.hp>was) healed[u.def.id]=(healed[u.def.id]||0)+u.hp-was; };
+regen.onUpdate=function (u) {
+  const was=u.hp; heals.apply(this,arguments); if (!on||u.hp<=was) return;
+  // Once everybody hits harder, trolls heal less and less, or a last one could outlast a whole team.
+  u.hp=was+(u.hp-was)/late()**2; if (!ours(u)) healed[u.def.id]=(healed[u.def.id]||0)+u.hp-was;
+};
 function begin(list=[],won=[]) {
   healed={};
   on={}; done={}; used={}; ids={}; away=[]; dealt={mine:{},theirs:{}}; taken={}; stuck={}; burnt=0; fell=null; maker=w.units.find(u=>ours(u)&&R.family(u.def.id)==='necromancer')?.def.id||''; lost=[]; fallen=[]; grounds=[];

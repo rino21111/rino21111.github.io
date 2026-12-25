@@ -179,5 +179,5 @@ function evolve(g,id,to) {
   if (id===g.hero.id) g.hero={...g.hero,id:to}; else g.band=g.band.map(x=>x===id?to:x);
   return true;
 }
-FO.chapterRules={LAST,PER,CHAPTERS,PLACES,CAP,FULL,POWER,STEP,HERO,tough,LIVE,rivals,bosses,folk,part,chapter,ahead,boss,brings,who,begin,heroes,foe,land,meet,take,pick,rally,waves,groups,coming,foes,after,over,canAgain,again,places,roomLeft,giveUp,can,evolve,calls,best,starsOf,rested,REST};
+FO.chapterRules={LAST,PER,CHAPTERS,PLACES,CAP,FULL,POWER,STEP,HERO,tough,LIVE,rivals,bosses,folk,part,chapter,ahead,boss,brings,who,begin,heroes,foe,land,meet,take,pick,rally,waves,groups,coming,foes,after,over,canAgain,again,places,roomLeft,giveUp,can,evolve,calls,best,starsOf,rested,REST,BEST};
 })(typeof window==='undefined'?global.FO:window.FO);
