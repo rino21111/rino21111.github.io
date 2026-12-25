@@ -42,20 +42,25 @@ const plans={
   even:r=>{ const p=plans.quick(r); return dt=>{ const n=Object.keys(P.on).length, here=P.groups-new Set(P.away.map(u=>u.late)).size; if (n-P.left().length<Math.ceil(n*here/P.groups-.01)) p(dt); }; },
   any:r=>{ const at={}; return dt=>{ for (const f of P.left()) if (w.time>(at[f]??=2+r()*18)) { const q=pickOf(spots(f),r); if (q) P.call(f,q); } }; },
   // Right moment, wrong place, and the other way round: to tell the two apart.
-  when:r=>wise(r,{place:false}), where:r=>wise(r,{time:false}), wise:(r,again)=>wise(r,{again}),
+  when:r=>wise(r,{place:false}), where:r=>wise(r,{time:false}), wise:(r,again,last)=>wise(r,{again,last}),
+  // Holds nothing back for the next battle, or everything until the boss.
+  spend:(r,again)=>wise(r,{again,last:true}), hoard:(r,again,last)=>last?wise(r,{again,last}):()=>{},
 };
 const WAIT=process.env.WAIT?+process.env.WAIT:1.5; let came=0;
 const PAR=process.env.PAR?+process.env.PAR:1.6, LAST=process.env.LAST?+process.env.LAST:22;
 // again: the second time round they are a little more or less patient.
 // What a call is worth waiting for: more while the rest of them have yet to come, less and less after that.
 const fade=()=>{ if (w.time<.5) came=0; if (P.away.length) { came=w.time; return WAIT; } return Math.max(0,1-(w.time-came)/(LAST-came*.4)); };
-function wise(r,{place=true,time=true,again}={}) {
+// How far ahead they are, whoever is still to come included. From SAFE on they win without
+// calling anybody, and save it for the next battle.
+const SAFE=process.env.SAFE?+process.env.SAFE:1.6, power=l=>sum(l,u=>u.hp)*sum(l,hits), ahead=()=>Math.sqrt(power(mates())/(power([...foes(),...P.away])||1));
+function wise(r,{place=true,time=true,again,last}={}) {
   const PATIENT=PAR*(again?.5+r():1); let t=1; const at={}; return dt=>{
     if (w.time<t) return; t=w.time+.25; const u=usual(), h=P.leader(); let top=null;
-    if (!foes().length||!mates().length) return;
+    if (!foes().length||!mates().length||!last&&P.leader()&&ahead()>SAFE) return;
     for (const f of P.left()) { const [q,v]=best(f,P.on[f]); if (!q) continue; const par=time?PATIENT*u*fade()*(!h?0:h.hp<h.maxHp*.35?.3:1):0; // Once the hero has fallen it is now or never.
       if (time?v>=par&&v>0:w.time>(at[f]??=2+r()*18)) if (!top||v/(par+1)>top[2]) top=[f,q,v/(par+1)]; }
     if (top&&P.call(top[0],place?top[1]:pickOf(spots(top[0]),r))) t=w.time+.6;
   };
 }
-module.exports={plans,worth,best,spots};
+module.exports={plans,worth,best,spots,ahead};

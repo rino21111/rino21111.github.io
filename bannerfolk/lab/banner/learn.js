@@ -31,9 +31,9 @@ function hope(w,g,band,banner) {
   let all=sum*.05+chance(end,lost), part=.5; for (let n=end+C.PER;n<=C.LAST;n+=C.PER) { all+=part*chance(n,1.5); part/=2; }
   return all;
 }
-const patchOf=id=>({family:fam(id),id,stars:R.step(id)});
+const patchOf=(g,id)=>({family:fam(id),id,stars:C.starsOf(g,id)});
 function best(w,g,id) {
-  const band=[g.hero.id,...g.band.filter(x=>x!==id)], x=patchOf(id);
+  const band=[g.hero.id,...g.band.filter(x=>x!==id)], x=patchOf(g,id);
   if (C.roomLeft(g)>0) return [hope(w,g,band,[...g.banner,x]),null];
   return g.banner.map((_,i)=>[hope(w,g,band,g.banner.map((b,k)=>k===i?x:b)),i]).reduce((a,b)=>b[0]>a[0]?b:a);
 }

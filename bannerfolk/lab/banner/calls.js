@@ -65,11 +65,11 @@ const calls={
   archer:{name:'Target',color:'#b6e36a',aim:'foe',n:[100,130,160,190],say:n=>`One enemy takes ${pc(n)} more damage for ${p(12)} seconds.`,do:(q,n,f)=>{ const u=closest(foes(),q); if (u) u.marked={n,f,until:w.time+12}; }},
   troll:{kind:'healed',name:'Healing',color:'#7ddc7a',aim:'mates',n:[36,46,56,66],say:n=>`Your fighters near heal ${pc(n)} of their health.`,do:(q,n,f)=>near(mates(),q).forEach(u=>mend(u,u.maxHp*n/100,f))},
   vampire:{kind:'damage',name:'Drain',color:'#ff5c6e',aim:'foes',n:[15,20,25,30],say:n=>`Enemies near lose ${pc(n)} of their health. Your most hurt fighters get it.`,do:(q,n,f)=>{ let sum=near(foes(),q).reduce((s,u)=>s+lose(u,n,f),0); for (const u of mates().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)) { if (sum<1) break; sum-=mend(u,min(sum,u.maxHp-u.hp),f); } }},
-  valkyrie:{kind:'healed',name:'Revive',color:'#fff0b0',aim:'spot',n:[45,60,75,90],say:n=>`The last of yours to fall gets back up here with ${pc(n)} of their health. Your hero comes first.`,do:(q,n,f)=>{ const x=next(); lost=lost.filter(y=>y!==x); if (x) { const u=join(x.id,q,x.hp*n/100,x.fit,f); if (u) { u.tag=x.tag; u.first=x.first; if (x.first) { u.banner=x.banner; u.size=x.size; fell=null; FO.emit?.('hero-back',u); } count(f,u.hp); } } }},
+  valkyrie:{kind:'healed',most:100,name:'Revive',color:'#fff0b0',aim:'spot',n:[45,60,75,90],say:n=>`The last of yours to fall gets back up here with ${pc(n)} of their health. Your hero comes first.`,do:(q,n,f)=>{ const x=next(); lost=lost.filter(y=>y!==x); if (x) { const u=join(x.id,q,x.hp*n/100,x.fit,f); if (u) { u.tag=x.tag; u.first=x.first; if (x.first) { u.banner=x.banner; u.size=x.size; fell=null; FO.emit?.('hero-back',u); } count(f,u.hp); } } }},
   necromancer:{unit:'',name:'Raise dead',color:'#7fe0c0',aim:'spot',n:[2,3,4,5],say:n=>`The last ${p(n)} enemies who fell get up here and fight for you, with ${pc(40)} of their health.`,do:(q,n,f)=>{ const l=fallen.splice(-n); l.forEach((x,i)=>{ const u=join(x.id,q,x.hp*.4,x.fit,f,i,l.length); if (u) u.risen=true; }); }},
   werewolf:{unit:'',name:'Wolves',color:'#9fb4d8',aim:'spot',n:[1,2,3,4],say:n=>`${p(n)} ${n>1?'wolves fight':'wolf fights'} for you.`,do:(q,n,f)=>{ help('werewolf_beast',q,.7,n,f); }},
   golem:{kind:'blocked',name:'More health',color:'#b9ae9c',aim:'mates',n:[22,29,36,43],say:n=>`Your fighters near have ${pc(n)} more health.`,do:(q,n,f)=>near(mates(),q).forEach(u=>{ const k=round(u.maxHp*n/100); u.maxHp+=k; u.hp+=k; count(f,k); })},
-  knight:{kind:'blocked',name:'Shield wall',color:'#a9c3dd',aim:'mates',n:[65,73,81,89],say:n=>`Your fighters near take ${pc(n)} less damage for ${p(6)} seconds.`,do:(q,n,f)=>near(mates(),q).forEach(u=>{ u.walled={n,f,until:w.time+6}; })},
+  knight:{kind:'blocked',most:95,name:'Shield wall',color:'#a9c3dd',aim:'mates',n:[65,73,81,89],say:n=>`Your fighters near take ${pc(n)} less damage for ${p(6)} seconds.`,do:(q,n,f)=>near(mates(),q).forEach(u=>{ u.walled={n,f,until:w.time+6}; })},
   shielder:{unit:' s',kind:'blocked',name:'Cover',color:'#6fb6ff',aim:'mate',n:[6,8,10,12],say:n=>`One of your fighters cannot be hurt for ${secs(n)}.`,do:(q,n,f)=>{ const u=closest(mates(),q); if (u) u.walled={n:100,f,until:w.time+n}; }},
   hedgehog:{name:'Thorns',color:'#d9a36a',aim:'mate',n:[70,95,120,145],say:n=>`Enemies near one of your fighters attack them for ${p(7)} seconds, and take ${pc(n)} of the damage themselves.`,do:(q,n,f)=>{ const u=closest(mates(),q); if (u) { u.thorny={n,f,until:w.time+7}; for (const e of near(foes(),u,150)) e.drawn={to:u,until:w.time+7}; } }},
   monkey:{name:'Speed',color:'#ffd95e',aim:'mates',n:[90,115,140,165],say:n=>`Your fighters near attack ${pc(n)} faster for ${p(7)} seconds.`,do:(q,n,f)=>near(mates(),q).forEach(u=>{ u.quick_={n,f,until:w.time+7}; })},
@@ -90,7 +90,9 @@ const trophies={
 const FORCE=env.CALLS?JSON.parse(env.CALLS):{};
 for (const f in FORCE) calls[f].n=FORCE[f];
 for (const x of [...Object.values(calls),...Object.values(trophies)]) { x.kind??='damage'; x.unit??='%'; }
-const line=f=>calls[f]||trophies[f], worth=(f,stars)=>calls[f].n[stars], say=(f,stars)=>calls[f].say(worth(f,stars));
+// A fourth star only ever comes on top (chapter.js): as much more again as the third.
+for (const x of Object.values(calls)) x.n=[...x.n,min(x.most||999,x.n[3]*2-x.n[2])];
+const line=f=>calls[f]||trophies[f], worth=(f,stars)=>calls[f].n[min(4,stars)], say=(f,stars)=>calls[f].say(worth(f,stars));
 
 /* ---------- the battle ---------- */
 // The hero has at least so much more health than the team has on average.
@@ -116,7 +118,7 @@ function begin(list=[],won=[]) {
   whole={true:0,false:0}; for (const u of w.units) { u.start=u.maxHp; whole[ours(u)]+=u.start; }
 }
 const rally=R.rally;
-R.rally=(units,m={})=>{ if (m.chapter) R.law.hp=FO.chapterRules.LIVE[m.chapter-1]; rally(units,{...m,hero:null}); FO.chapterRules?.rally(units,m); begin([...(m.hero&&env.LONE==null?[{family:R.family(m.hero.id),id:m.hero.id,stars:R.step(m.hero.id),hero:true}]:[]),...m.banner||[]],m.won); };
+R.rally=(units,m={})=>{ if (m.chapter) R.law.hp=FO.chapterRules.LIVE[m.chapter-1]; rally(units,{...m,hero:null}); FO.chapterRules?.rally(units,m); begin(FO.chapterRules&&m.hero?FO.chapterRules.calls(m):m.banner||[],m.won); };
 // Who is still to be called, and whether anyone would come.
 const left=()=>on?Object.keys(on).filter(f=>!used[f]):[], ready=f=>!!on&&!w.result&&f in on&&!used[f]&&(FREE||!!holder()||grace()>0);
 // How long somebody can still be called once the hero has fallen, and who gets back up first.
@@ -200,5 +202,5 @@ FO.step=function (dt) {
   if (tick) { grounds=grounds.filter(g=>g.until>w.time); for (const g of grounds) near(foes(),g.q).forEach(u=>wound(u,share(u,g.n)*tick,g.f)); }
   return out;
 };
-FO.patches={patches:calls,trophies,worth,say,begin,rest,within,call,ready,left,line,grace,safe,self,weak,get next(){return next();},NEAR,GROWTH:[1,1.35,1.7,2.05],foes,mates,near,closest,leader,holder,LONG,get away(){return away;},get due(){return due();},get groups(){return groups;},get on(){return on;},get used(){return used;},get done(){return done;},get lost(){return lost;},get fallen(){return fallen;},get grounds(){return grounds;},report};
+FO.patches={patches:calls,trophies,worth,say,begin,rest,within,call,ready,left,line,grace,safe,self,weak,get next(){return next();},NEAR,GROWTH:[1,1.35,1.7,2.05,2.4],foes,mates,near,closest,leader,holder,LONG,get away(){return away;},get due(){return due();},get groups(){return groups;},get on(){return on;},get used(){return used;},get done(){return done;},get lost(){return lost;},get fallen(){return fallen;},get grounds(){return grounds;},report};
 })(typeof window==='undefined'?global.FO:window.FO);
