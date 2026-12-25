@@ -103,7 +103,12 @@ function hold() { const l=w.units.filter(u=>u.late); groups=1+new Set(l.map(u=>u
 function arrive() { if (!away.length) return; const at=due(), l=away.filter(u=>u.late===at); away=away.filter(u=>u.late!==at); for (const u of l) { u.target=null; u.retT=0; u.ts.fm=null; w.units.push(u); } FO.emit?.('late',l); }
 // Nothing of the battle before is left over.
 function rest() { on=null; used={}; done={}; away=[]; lost=[]; fallen=[]; grounds=[]; fell=null; }
+// How much the other side healed all by itself, to say so afterwards.
+let healed={};
+const regen=FO.traits.regen, heals=regen.onUpdate;
+regen.onUpdate=function (u) { const was=u.hp; heals.apply(this,arguments); if (on&&!ours(u)&&u.hp>was) healed[u.def.id]=(healed[u.def.id]||0)+u.hp-was; };
 function begin(list=[],won=[]) {
+  healed={};
   on={}; done={}; used={}; ids={}; away=[]; dealt={mine:{},theirs:{}}; taken={}; stuck={}; burnt=0; fell=null; maker=w.units.find(u=>ours(u)&&R.family(u.def.id)==='necromancer')?.def.id||''; lost=[]; fallen=[]; grounds=[];
   for (const x of list) { on[x.family]=worth(x.family,x.stars); ids[x.family]=x.hero?'':x.id; }
   for (const n of won) on[n]=0;
@@ -121,7 +126,7 @@ function report() {
   const left=mine=>[...w.units,...away].reduce((s,u)=>s+(u.alive&&u.start&&!u.sent&&ours(u)===mine?min(own(u,u.hp),u.start):0),0)/(whole[mine]||1);
   const top=l=>{ const all=Object.values(l).reduce((s,x)=>s+x,0), id=Object.keys(l).sort((a,b)=>l[b]-l[a])[0]; return id?{id,part:l[id]/all}:null; };
   const parts=(l,of)=>{ const all=Object.values(of).reduce((s,x)=>s+x,0)||1; return Object.fromEntries(Object.entries(l).map(([k,x])=>[k,x/all])); };
-  return {mine:left(true),theirs:left(false),up:[...w.units,...away].filter(u=>u.alive&&u.boss&&!ours(u)).map(u=>(u.frog?u.frog.def:u.def).id),best:top(dealt.mine),worst:top(dealt.theirs),did:parts(dealt.mine,dealt.mine),took:parts(taken,taken),held:{...stuck},fire:burnt/(burnt+Object.values(dealt.theirs).reduce((s,x)=>s+x,0)||1)};
+  return {mine:left(true),theirs:left(false),up:[...w.units,...away].filter(u=>u.alive&&u.boss&&!ours(u)).map(u=>(u.frog?u.frog.def:u.def).id),best:top(dealt.mine),worst:top(dealt.theirs),did:parts(dealt.mine,dealt.mine),took:parts(taken,taken),held:{...stuck},healed:{...healed},whole:whole[false],fire:burnt/(burnt+Object.values(dealt.theirs).reduce((s,x)=>s+x,0)||1)};
 }
 // They need a moment to arrive. One enemy or fighter is followed until then.
 const ARRIVE=.35;

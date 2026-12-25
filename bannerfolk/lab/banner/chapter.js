@@ -23,6 +23,8 @@ const STEP=set('STEP',.2), HERO=set('HERO',1.35), LIVE=set('LIVE',[1.3,1.5,1.8])
 // What the other side brings along fights this much harder from battle to battle.
 const POWER=set('POWER',FO.power||Array(LAST).fill(1)), AIDE=set('AIDE',.6);
 for (const id in FO.strength) R.table[id][2]=FO.strength[id];
+// How much stronger the hero is than the same fighter in the band. Heroes who fight up close get hit more, so they get more.
+const TOUGH=set('TOUGHER',{knight:1.25,viking:1.25,shielder:1.22,valkyrie:1.12,pikeman:1.04,alchemist:1.18,witch:.95,wizard:.85,ninja:.86}), tough=id=>HERO*(TOUGH[family(id)]||1);
 if (FO.abilities) Object.assign(FO.abilities,{alch_firebrand:'Throws burning flasks. The fire burns friends too.',alch_napalm:'Its fire burns even wet enemies, and friends',alch_gas:'Poison gas that explodes near fire. It hurts friends too.'});
 Object.assign(R.law,{beat:1,take:1,pull:0,step:STEP,hp:LIVE[0]});
 
@@ -116,7 +118,7 @@ function rally(units,m) {
   const crew=m.crew.slice(), lead=[m.captain,...m.aides], late=waves(m), join=(u,what)=>{ const x=late.find(x=>x.what===what); x.units.push(u); u.late=x.at; };
   for (const u of units) {
     const d=u.def;
-    if (u.team===1) { if (m.hero&&d.id===m.hero.id) { u.fit*=HERO; u.hp=u.maxHp=Math.round(u.maxHp*HERO); u.size=1.12; u.first=true; } continue; }
+    if (u.team===1) { if (m.hero&&d.id===m.hero.id) { const k=tough(d.id); u.fit*=k; u.hp=u.maxHp=Math.round(u.maxHp*k); u.size=1.12; u.first=true; } continue; }
     const i=crew.indexOf(d.id), l=i<0&&lead.find(c=>c.id===d.id);
     join(u,i>=0?'crew':l?l===m.captain?'lead':'aide':'foe');
     if (i>=0) crew.splice(i,1); else if (!l) continue;
@@ -168,5 +170,5 @@ function evolve(g,id,to) {
   if (id===g.hero.id) g.hero={...g.hero,id:to}; else g.band=g.band.map(x=>x===id?to:x);
   return true;
 }
-FO.chapterRules={LAST,PER,CHAPTERS,PLACES,CAP,FULL,POWER,STEP,HERO,LIVE,rivals,bosses,folk,part,chapter,ahead,boss,brings,who,begin,heroes,foe,land,meet,take,pick,rally,waves,groups,coming,foes,after,over,canAgain,again,places,roomLeft,giveUp,can,evolve};
+FO.chapterRules={LAST,PER,CHAPTERS,PLACES,CAP,FULL,POWER,STEP,HERO,tough,LIVE,rivals,bosses,folk,part,chapter,ahead,boss,brings,who,begin,heroes,foe,land,meet,take,pick,rally,waves,groups,coming,foes,after,over,canAgain,again,places,roomLeft,giveUp,can,evolve};
 })(typeof window==='undefined'?global.FO:window.FO);

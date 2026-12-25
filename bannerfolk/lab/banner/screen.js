@@ -138,7 +138,7 @@ function guide() {
     <li><h3>Your team</h3><p>Before every battle you and your rival take turns to pick fighters. Whoever you pick stays with you.</p></li>
     <li><h3>Your banner</h3>${swatch(x,'large')}<p>After a battle you can give up one fighter for good. They become a patch, and you can call them back once in every battle.</p><p>There is room for ${each(C.PLACES)}. After that a new patch covers an old one.</p></li>
     <li><h3>In a battle</h3><p>Tap a button, then the place. Time nearly stops while you choose. Every button works once in a battle.</p><p>Tap the field and ${game.hero?text(lead()):'your hero'} goes there, stays, and only fights whoever comes close enough. Tap an enemy and ${game.hero?text(lead()):'your hero'} attacks. Tap ${game.hero?text(lead()):'your hero'} and they fight on their own again. If ${game.hero?text(lead())+' falls':'your hero falls'}, you have ${P.grace.lasts} seconds left for calls.</p></li>
-    <li><h3>Chapters</h3><p>Five battles and a boss. A rival who beats you fights beside the boss, and if the boss beats you the run is over. Once in every chapter you can fight a lost battle again.</p></li></ul>`,'Close');
+    <li><h3>Chapters</h3><p>Five battles and a boss. A rival who beats you fights beside the boss, and if the boss beats you the run is over. Once in every chapter you can fight a lost battle again, and pick your new fighters for it again.</p></li></ul>`,'Close');
   if (game.hero) box.querySelector('.j-page').append(button('d-back b-new','Start a new run',()=>{ S.close(); start(); }));
 }
 
@@ -281,6 +281,9 @@ const life=(cls,who,x)=>`<div class="${cls}"><span>${who}</span><i><u style="wid
 function news(m,s) {
   const l=[], row=(pic,words)=>l.push(`<li><i>${pic}</i><span>${words}</span></li>`);
   if (s.worst) row(mug(s.worst.id,0,'foe'),`<b>${text(whom(s.worst.id,m))}</b> did ${pct(s.worst.part*(1-(s.fire||0)))} of the damage to your team.`);
+  // Only when it was a good part of what they have.
+  const [id,n]=Object.entries(s.healed||{}).sort((a,b)=>b[1]-a[1])[0]||[];
+  if (id&&n>s.whole*.25) row(mug(id,0,'foe'),`<b>${text(whom(id,m))}</b> healed <b>${Math.round(n).toLocaleString('en')}</b> health by themselves.`);
   if (s.fire>.12) row(mug('alch_firebrand'),`<b>Fire</b> did ${pct(s.fire)} of the damage to your team. It burns friends too.`);
   if (s.best) row(mug(s.best.id),`${isHero(s.best.id)?text(lead()):'Your '+text(name(s.best.id))} did ${pct(s.best.part)} of the damage to theirs.`);
   return el('ul','j-news',l.join(''));
@@ -289,10 +292,10 @@ function after(first) {
   const m=game.match, won=game.won_, c=m.captain, s=game.seen||{mine:0,theirs:0};
   const h=head(won?'Victory':'Defeat','',trail(true)); h.classList.add('big',won?'won':'lost');
   const on=()=>{ if (game.open) settle(false); if (game.stage==='end') { S.close(); go(end); } else m.last?go(prize,'prize'):go(give,'give'); };
-  const acts_=game.open?acts(button('d-go','Fight again',()=>{ C.again(game); game.open=false; game.stage='draft'; save(); battle(); })):acts(button('d-go','Continue',on));
+  const acts_=game.open?acts(button('d-go','Fight again',()=>{ C.again(game); game.open=false; meet(); })):acts(button('d-go','Continue',on));
   if (game.open) acts_.insertBefore(button('d-back',m.last?'End the run':'Go on',on),acts_.lastChild);
   const f=show(h,el('div','b-life',life('mine','Your team',s.mine)+life('foe',c.name,s.theirs)),news(m,s),el('div','b-did','<h3>What your calls did</h3>'+tally(calls(m),game.did)),
-    ask(`${game.late?'Time ran out, which counts as a loss. ':''}${won?'':game.open?`Once in every chapter you can fight a lost battle again${m.last?'.':`. If you go on, ${text(c.name)} fights beside ${text(the(boss().name))}.`}`:`${text(c.name)} will fight beside ${text(the(boss().name))}.`}`),acts_);
+    ask(`${game.late?'Time ran out, which counts as a loss. ':''}${won?'':game.open?`Once in every chapter you can fight a lost battle again${m.log.some(x=>x.side==='mine')?', and pick your new fighters again':''}${m.last?'.':`. If you go on, ${text(c.name)} fights beside ${text(the(boss().name))}.`}`:`${text(c.name)} will fight beside ${text(the(boss().name))}.`}`),acts_);
   f.classList.add('result','told');
   band(); S.look({x0:700-170,x1:700+170,y0:MID-120,y1:MID+80},first);
 }
@@ -422,7 +425,7 @@ function end(first) {
 
 load();
 D.called=u=>u.team===1&&isHero(u.def.id)?lead():'';
-D.health=u=>Math.round(R.health(u.def.id)*(isHero(u.def.id)?C.HERO:1));
+D.health=u=>Math.round(R.health(u.def.id)*(isHero(u.def.id)?C.tough(u.def.id):1));
 D.debug={get game(){return game;},set game(g){game=g;},go,field,meet,screens:{home,draft,after,prize,give,evolve,road,end}};
 if (!game) start();
 else if (game.stage==='home') go(home);
