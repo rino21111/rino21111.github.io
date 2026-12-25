@@ -38,8 +38,12 @@ if (FO.defineStatus) {
   FO.defineStatus('rootbound',{name:'Rooted',color:'rgba(90,150,60,.35)',speedMul:0,tick(u){ u.kx=0; u.ky=0; }});
   // They keep their health, and sit there until it wears off.
   FO.defineStatus('frogged',{name:'Frog',color:'rgba(120,220,90,.2)',stun:true,speedMul:0,onApply(u){ if (u.frog||!FO.units.frog) return; FO.prepUnit?.(FO.units.frog); u.frog={def:u.def,size:u.size}; u.def=FO.units.frog; u.ts={}; u.target=null; u.size=1; },onEnd(u){ if (!u.frog) return; u.def=u.frog.def; u.size=u.frog.size; u.frog=null; u.ts={}; u.target=null; u.retT=0; }});
-  // A witch's own frogs have next to no health. Captains, bosses and the hero keep theirs, and are back in half the time.
-  const status=FO.applyStatus; FO.applyStatus=function(u,id,s,src) { return id==='hexed'&&(u.boss||u.first)?status.call(FO,u,'frogged',s*HALF,src):status.apply(FO,arguments); };
+  // A witch's own frogs have next to no health. Captains, bosses and the hero keep theirs, are back
+  // in half the time, and then have some peace from it.
+  const status=FO.applyStatus; FO.applyStatus=function(u,id,s,src) {
+    if (id!=='hexed'||!(u.boss||u.first)) return status.apply(FO,arguments);
+    if (!(w.time<u.unfrog)) { u.unfrog=w.time+s*HALF+10; status.call(FO,u,'frogged',s*HALF,src); }
+  };
 }
 
 // aim: foes (enemies near the point), mates (yours near it), foe / mate (the
