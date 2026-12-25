@@ -2,5 +2,5 @@
 // is the easy one. Written by tune.js from bot runs.
 (function (FO) {
 'use strict';
-FO.evened={"Morrow":0.783,"Rook":1.08,"Gorm":1,"Kestra":0.808,"Brack":0.746,"Medusa":2.12,"Sable":1.5,"Tusk":2.03,"Garm":1.08,"The Hydra":0.835,"The Ogre":1.27,"Vale":1.75};
+FO.evened={"Morrow":0.822,"Rook":0.979,"Gorm":0.978,"Kestra":0.942,"Brack":0.831,"Medusa":1.77,"Sable":1.5,"Tusk":2.09,"Garm":1.02,"The Hydra":0.922,"The Ogre":1.45,"Vale":1.77};
 })(typeof window==='undefined'?global.FO:window.FO);

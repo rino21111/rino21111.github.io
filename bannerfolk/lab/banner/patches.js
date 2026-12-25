@@ -7,9 +7,9 @@
 const R=FO.draftRules, w=FO.world, {min,max,hypot,round}=Math;
 const env=typeof process!=='undefined'&&process.env||{}, set=(k,d)=>env[k]?{...d,...JSON.parse(env[k])}:d;
 // By stars: how much stronger a patch is than one from a fighter without any.
-const GROWTH=env.GROWTH?JSON.parse(env.GROWTH):[1,1.6,2.2,2.8];
+const GROWTH=env.GROWTH?JSON.parse(env.GROWTH):[1,2,3,4];
 // What a patch is worth without a star, in hundredths unless its line says so.
-const base=set('PATCH',{troll:1.2,knight:4.5,shielder:30,viking:75,pikeman:75,archer:30,wizard:25,ninja:70,witch:15,alchemist:1,bomber:12,hedgehog:30,monkey:15,valkyrie:1,necromancer:18,golem:16,vampire:14,werewolf:2.2,boar:35});
+const base=set('PATCH',{troll:.7,knight:3,shielder:20,viking:55,pikeman:50,archer:24,wizard:15,ninja:42,witch:10,alchemist:.6,bomber:6,hedgehog:20,monkey:11,valkyrie:1,necromancer:7,golem:10,vampire:11,werewolf:1.3,boar:21});
 const BIG=18, FAR=100, NEAR=95, OPENING=10, LINGER=3;
 const p=n=>`<b>${n}</b>`, pc=n=>p(n+'%');
 // kind: what its number counts. say: the whole of it, in one line. whole: it goes
@@ -29,7 +29,7 @@ const patches={
   hedgehog:{name:'Thorns',color:'#d9a36a',kind:'damage',say:n=>`Enemies who hit up close take ${pc(n)} of that damage themselves.`},
   monkey:{name:'Faster attacks',color:'#ffd95e',kind:'damage',say:n=>`Everyone attacks ${pc(n)} faster.`},
   valkyrie:{name:'Back up again',color:'#fff0b0',kind:'healed',whole:true,say:n=>n>1?`The first ${p(n)} of yours to fall get back up with half their health.`:`The ${p('first')} of yours to fall gets back up with half their health.`},
-  necromancer:{name:'Raise enemies',color:'#7fe0c0',kind:'damage',say:n=>`Enemies you beat get up and fight for you, with ${pc(n)} of their health.`},
+  necromancer:{name:'Raise enemies',color:'#7fe0c0',kind:'damage',say:n=>`Enemies you beat get up and fight for you, with ${pc(n)} of their health. They can’t heal.`},
   golem:{name:'More health',color:'#b9ae9c',kind:'blocked',say:n=>`Everyone has ${pc(n)} more health.`},
   vampire:{name:'Healing hits',color:'#ff5c6e',kind:'healed',say:n=>`Everyone heals ${pc(n)} of the damage they do.`},
   werewolf:{name:'Bigger team',color:'#9fb4d8',kind:'damage',say:n=>`Everyone does ${pc(n)} more damage for each fighter in your team.`},
@@ -74,7 +74,7 @@ FO.damage=function (t,amount,src,o={}) {
     if (more) for (const [f,k] of gains) count(f,dealt*k/(1+more),t);
     if (src.quick&&hit) for (const f in src.quick) count(f,dealt*src.quick[f]/src.haste,src);
     if (src.risen&&on.necromancer) count('necromancer',dealt,src);
-    if (on.vampire&&src.alive) count('vampire',FO.heal(src,dealt*on.vampire/100),src);
+    if (on.vampire&&src.alive&&!src.risen) count('vampire',FO.heal(src,dealt*on.vampire/100),src);
     if (hit&&t.alive) {
       if (on.alchemist) { t.scorch=w.time+LINGER; t.scorched=src; }
       if (on.witch) t.hexed=w.time+LINGER;
@@ -113,7 +113,7 @@ FO.kill=function (t,src,o) {
     FO.later(.6,()=>{
       if (!on||w.result) return;
       const u=FO.spawn(id,x,y,1); if (!u) return;
-      u.side=1; u.risen=true; u.fit=fit; u.maxHp=full; u.hp=max(1,round(full*on.necromancer/100)); FO.emit?.('patch-rise',u,true);
+      u.side=1; u.risen=true; u.fit=fit; u.hp=u.maxHp=max(1,round(full*on.necromancer/100)); FO.emit?.('patch-rise',u,true);
     });
   }
   return out;
@@ -131,7 +131,7 @@ FO.step=function (dt) {
       if (on.monkey) (u.quick={}).monkey=fast=on.monkey/100;
       if (on.viking&&u.hp<u.maxHp*.5) { (u.quick||(u.quick={})).viking=on.viking/100; fast+=on.viking/100; }
       if (fast) { u.haste=1+fast; if (!u.stunned) u.cd-=dt*u.rateMul*fast; }
-      if (tick&&on.troll) count('troll',FO.heal(u,u.maxHp*on.troll/100*tick),u);
+      if (tick&&on.troll&&!u.risen) count('troll',FO.heal(u,u.maxHp*on.troll/100*tick),u);
     } else if (tick&&u.scorch>w.time) count('alchemist',extra(u,u.maxHp*on.alchemist/100*tick,u.scorched?.alive?u.scorched:null),u);
   }
   return out;

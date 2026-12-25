@@ -120,7 +120,7 @@ function guide() {
   const x=game.banner[0]||{family:'troll',id:'troll',stars:0};
   over_page('j-page','How to play',`<h2>How to play</h2><ul>
     <li><h3>Your team</h3><p>Before every battle you and your rival take turns to pick fighters. Whoever you pick stays with you.</p></li>
-    <li><h3>Your banner</h3>${swatch(x,'large')}<p>After a battle you can give up one fighter for good. They become a patch, and everyone still with you gets a piece of what that fighter did.</p><p>There is room for ${C.SLOTS} patches. More stars make a stronger patch.</p></li>
+    <li><h3>Your banner</h3>${swatch(x,'large')}<p>After a battle you can give up one fighter for good. They become a patch, and everyone still with you gets a piece of what that fighter did.</p><p>There is room for ${C.SLOTS} patches. With one star a patch is twice as strong, with two it is three times as strong.</p></li>
     <li><h3>Stars</h3><p>After every battle one fighter evolves and gains a star.</p></li>
     <li><h3>The boss</h3><p>If you lose a battle you go on, but that rival fights beside the boss. Beat ${text(the(boss().name))} to win.</p></li></ul>`,'Close');
   if (game.hero) box.querySelector('.j-page').append(button('d-back b-new','Start a new run',()=>{ S.close(); start(); }));

@@ -13,7 +13,7 @@ const LAST=6, SLOTS=4, FULL=set('FULL',8);
 const PICKS=set('PICKS',[4,2,2,2,2,2]), THEIRS=2, SPARE=2, UP=set('UP',[0,.2,.35,.5,.6,.7]);
 const STEP=set('STEP',.2), HERO=set('HERO',1.35), LIVE=set('LIVE',1.25);
 // What the other side brings along fights this much harder from battle to battle.
-const POWER=set('POWER',[.55,1.2,1.75,2,2.34,2.75]), AIDE=set('AIDE',.6);
+const POWER=set('POWER',[.65,1.13,1.75,2.55,3.05,3.4]), AIDE=set('AIDE',.6);
 for (const id in FO.strength) R.table[id][2]=FO.strength[id];
 Object.assign(R.law,{beat:1,take:1,pull:0,step:STEP,hp:LIVE});
 
