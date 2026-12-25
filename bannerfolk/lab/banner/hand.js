@@ -3,7 +3,7 @@
 // they appear there. The rules are in calls.js; this is only what you touch and see.
 (function (FO) {
 'use strict';
-const P=FO.patches, w=FO.world, v=FO.view, D=FO.draft, {min,max,hypot,sin,PI}=Math;
+const P=FO.patches, w=FO.world, v=FO.view, D=FO.draft, {min,max,hypot,sin,cos,PI}=Math;
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const el=(tag,cls,html)=>{ const n=document.createElement(tag); if (cls) n.className=cls; if (html!=null) n.innerHTML=html; return n; };
 const bar=el('div','b-hand'), words=el('p','h-say'), row=el('div','h-row'), field=el('div','b-aim');
@@ -12,7 +12,7 @@ bar.append(words,row); bar.hidden=field.hidden=true; field.setAttribute('aria-hi
 const soon=el('div','b-soon'); soon.hidden=true; soon.setAttribute('aria-hidden','true');
 document.body.append(field,bar,soon);
 const MIN=.06;                                   // how fast time goes while you aim
-let held=null, items=[], aim=null, at=null, come=[], pace=1, boss=null, said='';
+let held=null, items=[], read=null, aim=null, at=null, come=[], pace=1, boss=null, said='';
 // The field says what a call did, and nothing else shouts over it.
 const tell=FO.fx.text; FO.fx.text=FO.fx.call=()=>{};
 const line=f=>P.line(f), rad=f=>line(f).r||P.NEAR;
@@ -45,7 +45,7 @@ function says(f) {
 // groups: [{at, behind, html}]
 function up(list,hero,groups=[]) {
   soon.replaceChildren(...groups.filter(g=>g.at).map(g=>{ const n=el('div','w-in'+(g.behind?' back':''),`${g.html}<b></b>`); n.at=g.at; return n; })); soon.hidden=false;
-  items=list; boss=hero; aim=at=null; come=[]; pace=1; row.replaceChildren(); said='';
+  items=list; boss=hero; aim=at=read=null; come=[]; pace=1; row.replaceChildren(); said='';
   for (const x of list) {
     const b=el('button','',`${x.html}<b>${x.name}</b>`); b.type='button'; b.dataset.f=x.f; b.style.setProperty('--c',line(x.f).color);
     b.addEventListener('pointerdown',e=>{ if (e.button) return; e.preventDefault(); FO.audio.unlock(); pick(x.f); if (aim) grab(e,b); });
@@ -56,6 +56,9 @@ function up(list,hero,groups=[]) {
 }
 function down() { bar.hidden=field.hidden=soon.hidden=true; aim=at=null; pace=1; document.getElementById('march')?.classList.remove('has-hand'); }
 function pick(f) {
+  // Before the battle there is time to read what each of them does.
+  if (w.mode!=='running'&&!w.result&&FO.march.phase==='ready') { read=read===f?null:f; FO.audio.play('click'); return sync(); }
+  read=null;
   if (!P.ready(f)||!fighting()) { if (aim) drop(); return; }
   if (aim===f) return drop();
   aim=f; at=null; field.hidden=false; FO.audio.play('click'); sync();
@@ -81,9 +84,9 @@ function send() {
   drop(); P.call(f,q); sync();
 }
 function sync() {
-  const up_=!!P.leader(), html=aim?`<span class="on">${items.find(x=>x.f===aim).words}</span><small>${says(aim)||'&nbsp;'}</small>`:!up_&&w.mode==='running'?`<span>${boss} has fallen. Nobody else comes.</span>`:w.time>P.LONG&&w.mode==='running'?'<span>Everybody hits harder and harder now.</span>':!P.left().length?'':`<span>${D.first?'Tap a patch to call that fighter back. Each comes once.':''}</span>`;
-  if (html!==said) { said=html; words.innerHTML=html; } bar.classList.toggle('aiming',!!aim);
-  for (const b of row.children) { const f=b.dataset.f, off=P.on&&!P.ready(f); b.classList.toggle('on',f===aim); b.classList.toggle('used',!!P.used[f]); b.classList.toggle('off',!!off&&w.mode==='running'); }
+  bar.classList.toggle('over',!!w.result); const up_=!!P.leader(), html=w.result?'':read&&w.mode!=='running'?`<span class="on">${items.find(x=>x.f===read).words}</span>`:aim?`<span class="on">${items.find(x=>x.f===aim).words}</span><small>${says(aim)||'&nbsp;'}</small>`:!up_&&w.mode==='running'?`<span>${boss} has fallen. No more calls.</span>`:w.time>P.LONG&&w.mode==='running'?'<span>Everybody hits harder and harder now.</span>':!P.left().length?'':`<span>${!D.first?'':items.length>1?'Tap a button to call that fighter back. Each works once.':`Tap <b>${items[0].name}</b> to use it. It works once in every battle.`}</span>`;
+  if (html!==said) { said=html; words.innerHTML=html; } const open=!!aim||!!read&&w.mode!=='running'; bar.classList.toggle('aiming',open&&!w.result);
+  for (const b of row.children) { const f=b.dataset.f, off=P.on&&!P.ready(f); b.classList.toggle('on',f===aim||f===read&&w.mode!=='running'); b.classList.toggle('used',!!P.used[f]); b.classList.toggle('off',!!off&&w.mode==='running'); }
 }
 // Seconds until each group is there.
 function count() { const fight=w.mode==='running'; for (const n of soon.children) { const off=fight&&!P.away.some(u=>u.late===n.at)&&w.time>0, t=Math.max(1,Math.ceil(n.at-(fight?w.time:0))); n.hidden=off; const b=n.lastChild, words=t+' s'; if (b.textContent!==words) b.textContent=words; n.classList.toggle('near',t<=3); } }
@@ -122,7 +125,7 @@ D.draw=(p,view)=>{
   const feet=(u,c,k=1,wide=2.5)=>{ p.beginPath(); p.ellipse(X(u.x),Y(u.y+u.def.r*.75),u.def.r*1.25*k*z,u.def.r*.6*k*z,0,0,PI*2); p.lineWidth=wide+1.5; p.strokeStyle='#0008'; p.stroke(); p.lineWidth=wide; p.strokeStyle=c; p.stroke(); };
   // What lasts a while.
   for (const u of w.units) if (u.alive) { const l=[u.marked,u.walled,u.thorny,u.quick_,u.angry].filter(x=>x?.until>now); if (u.cursed_) l.push(u.cursed_); l.forEach((x,i)=>feet(u,line(x.f).color,1.1+i*.22+.06*sin(now*7))); }
-  for (const g of P.grounds) if (g.until>now) { ring(g.q.x,g.q.y,rad(g.f),line(g.f).color,2,.14); if (!calm.matches&&w.mode==='running'&&Math.random()<.5*pace+.02) FO.fx.flames(g.q.x+(Math.random()-.5)*150,g.q.y+(Math.random()-.5)*130,line(g.f).color,2,10,7,60); }
+  for (const g of P.grounds) if (g.until>now) { ring(g.q.x,g.q.y,rad(g.f),line(g.f).color,2,.14); if (!calm.matches&&w.mode==='running') for (let i=0;i<3;i++) if (Math.random()<.6*pace+.02) { const t=Math.random()*6.283, r=Math.sqrt(Math.random())*rad(g.f)*.9; FO.fx.flames(g.q.x+cos(t)*r,g.q.y+sin(t)*r,line(g.f).color,3,12,9,70); } }
   // Whom you are about to reach.
   if (aim) {
     const f=aim, c=line(f).color, a=line(f).aim, l=at?reach(f,at):a==='mate'||a==='mates'?P.mates():a==='spot'?[]:P.foes();
@@ -135,7 +138,7 @@ D.draw=(p,view)=>{
     for (const u of l) feet(u,at?'#fff':c,at?1.05:1,at?3:2);
   }
   // Whoever was called: down onto the place, or straight across.
-  come=come.filter(x=>now-x.t0<1.15&&now>=x.t0);
+  come=come.filter(x=>x.id&&now-x.t0<1.15&&now>=x.t0);
   for (const x of come) {
     const t=now-x.t0, def=FO.units[x.id], c=line(x.f).color, k=min(1,t/x.hit), size=max(def.r*3.6,64)*z*1.25, gone=max(0,(t-.72)/.43);
     let px=X(x.q.x), py=Y(x.q.y)-size*.35;

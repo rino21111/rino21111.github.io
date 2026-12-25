@@ -3,6 +3,6 @@
 // from bot runs.
 (function (FO) {
 'use strict';
-FO.power=[0.669,1.33,2.17,3.12,3.26,2.85,3.79,4.21,4.49,4.61,5.6,5.92,4.79,6.18,6.04,8.52,9.38,12.4];
-FO.evened={"Tusk1":1.78,"Tusk2":1.7,"Tusk3":2.11,"Rook1":1.25,"Rook2":1.54,"Rook3":1.24,"Sable1":1.64,"Sable2":1.48,"Sable3":0.932,"Brack1":0.731,"Brack2":0.938,"Brack3":0.858,"Kestra1":1.13,"Kestra2":0.573,"Kestra3":0.821,"Morrow1":0.835,"Morrow2":0.716,"Morrow3":0.971,"Garm1":1.06,"Garm2":0.937,"Garm3":1.2,"Gorm1":1.32,"Gorm2":1.11,"Gorm3":0.924,"Mako2":1.09,"Mako3":0.915,"Hilda2":1.58,"Hilda3":1.39,"Hollis2":1.95,"Hollis3":1.44,"Crag2":1.03,"Crag3":0.687,"Nessa3":1.54,"Mora3":1.53,"Cinder3":1.38,"Shade3":1.41,"The Ogre1":1.67,"The Ogre2":1.18,"The Ogre3":0.955,"Medusa1":1.79,"Medusa2":1.38,"Medusa3":1.58,"The Hydra1":1.2,"The Hydra2":0.846,"The Hydra3":0.541,"Vale1":1.72,"Vale2":1.2,"Vale3":0.87};
+FO.power=[0.796,1.62,2.01,2.85,3.02,3.96,3.28,3.07,3.4,3.58,4.46,6.5,4.88,3.87,5.37,5.5,6.15,9.24];
+FO.evened={"Tusk1":2.46,"Tusk2":2.24,"Tusk3":2.07,"Rook1":1.04,"Rook2":1.49,"Rook3":1.54,"Sable1":1.34,"Sable2":1.51,"Sable3":1.15,"Brack1":1.07,"Brack2":1.11,"Brack3":0.542,"Kestra1":1.68,"Kestra2":0.785,"Kestra3":0.689,"Morrow1":0.947,"Morrow2":1.62,"Morrow3":1.42,"Garm1":1.36,"Garm2":1.29,"Garm3":1.42,"Gorm1":1.2,"Gorm2":1.38,"Gorm3":2.15,"Mako2":1.07,"Mako3":0.915,"Hilda2":1.47,"Hilda3":1.39,"Hollis2":1.64,"Hollis3":1.44,"Crag2":1.08,"Crag3":0.687,"Nessa3":1.16,"Mora3":2.11,"Cinder3":1.28,"Shade3":1.14,"The Ogre1":2.11,"The Ogre2":1.5,"The Ogre3":1.07,"Medusa1":1.69,"Medusa2":1.05,"Medusa3":0.812,"The Hydra1":1.02,"The Hydra2":0.91,"The Hydra3":0.476,"Vale1":1.67,"Vale2":1.11,"Vale3":1.12};
 })(typeof window==='undefined'?global.FO:window.FO);

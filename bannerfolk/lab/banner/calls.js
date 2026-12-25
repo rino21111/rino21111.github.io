@@ -1,7 +1,8 @@
 // Whoever you give up can be called back from the banner, once in every battle:
 // they appear where you point, do one thing, and are gone again. One call per
 // family, stronger with the stars they had. The hero carries the banner, so
-// nobody comes any more once the hero has fallen. What a call has done is
+// nobody comes any more once the hero has fallen. The hero can do the same thing
+// once, as somebody of their family, without being given up. What a call has done is
 // counted in health: taken off an enemy, healed or saved.
 (function (FO) {
 'use strict';
@@ -87,13 +88,13 @@ function hold() { const l=w.units.filter(u=>u.late); groups=1+new Set(l.map(u=>u
 function arrive() { if (!away.length) return; const at=due(), l=away.filter(u=>u.late===at); away=away.filter(u=>u.late!==at); for (const u of l) { u.target=null; u.retT=0; w.units.push(u); } FO.emit?.('late',l); }
 function begin(list=[],won=[]) {
   on={}; done={}; used={}; ids={}; away=[]; dealt={mine:{},theirs:{}}; lost=[]; fallen=[]; grounds=[];
-  for (const x of list) { on[x.family]=worth(x.family,x.stars); ids[x.family]=x.id; }
+  for (const x of list) { on[x.family]=worth(x.family,x.stars); ids[x.family]=x.hero?'':x.id; }
   for (const n of won) on[n]=0;
   if (TOUGH) { const l=w.units.filter(ours), h=l.find(u=>u.first), m=mean(l.map(u=>u.maxHp))*TOUGH; if (h&&h.maxHp<m) h.hp=h.maxHp=round(m); }
   whole={true:0,false:0}; for (const u of w.units) { u.start=u.maxHp; whole[ours(u)]+=u.start; }
 }
 const rally=R.rally;
-R.rally=(units,m={})=>{ if (m.chapter) R.law.hp=FO.chapterRules.LIVE[m.chapter-1]; rally(units,{...m,hero:null}); FO.chapterRules?.rally(units,m); begin(m.banner,m.won); };
+R.rally=(units,m={})=>{ if (m.chapter) R.law.hp=FO.chapterRules.LIVE[m.chapter-1]; rally(units,{...m,hero:null}); FO.chapterRules?.rally(units,m); begin([...(m.hero&&env.LONE==null?[{family:R.family(m.hero.id),id:m.hero.id,stars:R.step(m.hero.id),hero:true}]:[]),...m.banner||[]],m.won); };
 // Who is still to be called, and whether anyone would come.
 const left=()=>on?Object.keys(on).filter(f=>!used[f]):[], ready=f=>!!on&&!w.result&&f in on&&!used[f]&&(FREE||!!leader());
 // What is left of either side, and who did how much of the damage: to look back on.
@@ -107,7 +108,7 @@ const ARRIVE=.35;
 function call(f,q) {
   if (!ready(f)) return false;
   const a=line(f).aim, at={x:q.x,y:q.y}, one=a==='foe'||a==='mate'?closest(a==='foe'?foes():mates(),q):null, r=line(f).r||NEAR;
-  used[f]=w.time||.01; if (one) { at.x=one.x; at.y=one.y; } FO.emit?.('call',f,at,ids[f]||line(f).id,ARRIVE);
+  used[f]=w.time||.01; if (one) { at.x=one.x; at.y=one.y; } FO.emit?.('call',f,at,ids[f]??line(f).id,ARRIVE);
   FO.later(ARRIVE,()=>{
     if (!on||w.result) return;
     if (one?.alive) { at.x=one.x; at.y=one.y; }

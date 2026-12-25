@@ -96,6 +96,8 @@ function meet(g) {
   return {n,chapter:c,captain:l,last,crew:Array(many).fill(id),mine,foe:[],pool:shuffle(pool,rand),left:{mine:room,foe:THEIRS},
     aides,power:POWER[n-1],might:might(l,c),hero:g.hero,banner:g.banner.slice(),won:g.won.slice(),turn:room&&n%2?'mine':'foe',log:[]};
 }
+// A battle further on, as far as anybody can know: whom they bring, and that they pick two.
+const coming=(g,n)=>{ const l=foe(g,n), c=chapter(n), [id,many]=crewOf(l,c); return {n,chapter:c,captain:l,aides:part(n)===PER?g.lost.map(who):[],crew:Array(many).fill(id),foe:[],left:{foe:THEIRS}}; };
 function take(m,id) {
   if (!m.turn||!m.pool.includes(id)) return false;
   m[m.turn].push(id); m.left[m.turn]--; m.pool=m.pool.filter(x=>x!==id); m.log.push({side:m.turn,id});
@@ -163,5 +165,5 @@ function evolve(g,id,to) {
   if (id===g.hero.id) g.hero={...g.hero,id:to}; else g.band=g.band.map(x=>x===id?to:x);
   return true;
 }
-FO.chapterRules={LAST,PER,CHAPTERS,PLACES,CAP,FULL,POWER,STEP,HERO,LIVE,rivals,bosses,folk,part,chapter,ahead,boss,brings,who,begin,heroes,foe,land,meet,take,pick,rally,waves,groups,foes,after,over,canAgain,again,places,roomLeft,giveUp,can,evolve};
+FO.chapterRules={LAST,PER,CHAPTERS,PLACES,CAP,FULL,POWER,STEP,HERO,LIVE,rivals,bosses,folk,part,chapter,ahead,boss,brings,who,begin,heroes,foe,land,meet,take,pick,rally,waves,groups,coming,foes,after,over,canAgain,again,places,roomLeft,giveUp,can,evolve};
 })(typeof window==='undefined'?global.FO:window.FO);
