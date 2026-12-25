@@ -27,4 +27,4 @@ if __name__ == '__main__':
     theirs.build(Path(sys.argv[1]), changes,
         ('rules.js', 'roster.js', 'strength.js', 'abilities.js', 'patches.js', 'even.js', 'chapter.js', 'stage.js', 'road.js', 'cloth.js', 'screen.js', 'type.css', 'journey.css', 'banner.css'),
         (here, journey, draft), 'Bannerfolk patches',
-        'A rough playable test for the game Bannerfolk: one chapter of five battles and a boss. You take turns with a rival to pick fighters. After a battle you may give up one fighter for good, who becomes a patch of your banner, and everyone else gets a piece of what they did. Pixel art. Also called an auto battler, a draft or a roguelite.')
+        'A rough playable test for the game Bannerfolk: three chapters of five battles and a boss each. You take turns with a rival to pick fighters. After a battle you may give up one fighter for good, who becomes a patch of your banner, and everyone else gets a piece of what they did. Every boss you beat leaves a power on the banner. Pixel art. Also called an auto battler, a draft or a roguelite.')

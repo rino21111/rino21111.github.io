@@ -1,10 +1,10 @@
-// The chapter's screens: who sets out, the draft, what came of the battle, who
-// is given up for the banner, who evolves, and the end. All but the first and the
-// last stand on the battlefield (lab/draft/stage.js). The battle is the game's own.
+// The screens: who sets out, the draft, what came of the battle, what a boss leaves
+// behind, who is given up for the banner, who evolves, the next chapter, and the
+// end. All but the first and the last two stand on the battlefield (lab/draft/stage.js). The battle is the game's own.
 (function (FO) {
 'use strict';
 const R=FO.draftRules, C=FO.chapterRules, P=FO.patches, S=FO.draftStage, Road=FO.journeyRoad, D=FO.draft;
-const w=FO.world, v=FO.view, box=document.getElementById('draft'), KEY='bannerfolk.patches.1';
+const w=FO.world, v=FO.view, box=document.getElementById('draft'), KEY='bannerfolk.patches.2';
 const wait=ms=>new Promise(r=>setTimeout(r,ms*(D.pace??1))), calm=matchMedia('(prefers-reduced-motion: reduce)');
 const el=(tag,cls,html)=>{ const n=document.createElement(tag); if (cls) n.className=cls; if (html!=null) n.innerHTML=html; return n; };
 const text=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -18,12 +18,13 @@ const key=R.family, step=R.step;
 const face=(id,team)=>{ const i=FO.tokenImg(FO.units[id],team); i.draggable=false; return i; };
 const mug=(id,team=1,cls='')=>{ const i=face(id,team); i.className=cls; return i.outerHTML; };
 const stars=n=>n?`<i class="d-star">${'★'.repeat(n)}</i>`:'';
-let game, picked, over, aim, busy, view, stitching=null, kills={}, tags={};
+let game, picked, over, aim, cover, busy, view, stitching=null, kills={}, tags={};
 FO.fx.say=()=>{};
 // The banner is not raised here, so there is no button for it and no hint.
 Object.assign(FO.marchBanners,{update(){},use(){}});
 const isHero=id=>!!id && !!game?.hero && id===game.hero.id, called=id=>isHero(id)?game.hero.name:name(id), lead=()=>game.hero.name;
-const boss=()=>C.who(game.road.at(-1));
+const boss=()=>C.boss(game), nth=['','one','two','three','four','five','six'];
+const chapter=()=>C.chapter(Math.min(C.LAST,game.n)), brings=(c,n=C.ahead(game))=>C.brings(c,n);
 
 /* ---------- keeping a run ---------- */
 let last=Date.now();
@@ -32,13 +33,13 @@ const minutes=()=>{ const n=Math.max(1,Math.round((game.time||0)/60000)); return
 function load() {
   try {
     const g=JSON.parse(localStorage.getItem(KEY)), ok=l=>l.every(id=>R.table[id]);
-    if (g.road.every(C.who) && (!g.hero || ok([g.hero.id,...g.band,...g.banner.map(x=>x.id)])) && (!g.match || ok([...g.match.mine,...g.match.foe,...g.match.pool]))) game=g;
+    if (g.road.length===C.LAST && g.road.every(C.who) && (!g.hero || ok([g.hero.id,...g.band,...g.banner.map(x=>x.id)])) && (!g.match || ok([...g.match.mine,...g.match.foe,...g.match.pool]))) game=g;
     if (game?.match) game.match.captain=C.who(game.match.captain.name);
   } catch (_) { game=null; }
 }
 function start() { game={...C.begin(Math.floor(Math.random()*2**31)),kos:{},since:{},sum:{}}; go(home,'home'); }
 function go(screen,stage) {
-  picked=over=aim=null; view=screen; busy=false; stitching=null;
+  picked=over=aim=cover=null; view=screen; busy=false; stitching=null;
   if (stage) { game.stage=stage; save(); }
   box.hidden=false; box.className='';
   screen(true);
@@ -47,30 +48,37 @@ function go(screen,stage) {
 function field(screen,stage) { S.open(C.land(Math.min(C.LAST,game.n))); box.replaceChildren(S.layer); go(screen,stage); }
 const refresh=()=>view();
 S.onsize=()=>{ if (!stitching) refresh(); };
-addEventListener('resize',()=>{ if (view===home||view===end) { clearTimeout(refresh.t); refresh.t=setTimeout(Road.fit,80); } });
+addEventListener('resize',()=>{ if ([home,road,end].includes(view)) { clearTimeout(refresh.t); refresh.t=setTimeout(Road.fit,80); } });
 
 /* ---------- patches ---------- */
 // What somebody would leave, or has left: its name in its own colour.
-const patch=f=>P.patches[f], tint=f=>patch(f).color, tag=f=>`<b class="b-tag" style="--c:${tint(f)}">${patch(f).name}</b>`;
+const patch=f=>P.patches[f]||P.trophies[f], tint=f=>patch(f).color, tag=f=>`<b class="b-tag" style="--c:${tint(f)}">${patch(f).name}</b>`;
 const num=n=>Math.round(n).toLocaleString('en');
 // The patch itself, cut from cloth and sewn on.
 const swatch=(x,cls='')=>`<i class="b-patch ${cls}" style="--c:${tint(x.family)}">${mug(x.id)}<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="4.500" y="4.500" width="51" height="51" rx="3" pathLength="100"/></svg>${stars(x.stars)}</i>`;
-// The whole banner: four places, those that are taken, and maybe one to come.
-function cloth(ghost,small) {
-  const b=el('div','b-banner'+(small?' small':'')), art=FO.cloth.paint(), all=game.banner;
-  b.append(art);
-  for (let i=0;i<C.SLOTS;i++) {
-    const x=all[i], next=!x&&i===all.length&&ghost, s=el(x?'button':'span','b-place p'+i+(x?' full':next?' ghost':''),x?swatch(x):next?swatch({family:key(ghost),id:ghost,stars:step(ghost)},'maybe'):'');
-    if (x) { s.type='button'; s.setAttribute('aria-label',patch(x.family).name); s.onclick=()=>about_(x); }
+// What a boss left, cut round. All that is on the banner, one after another.
+const medal=(n,cls='')=>`<i class="b-patch b-medal ${cls}" style="--c:${tint(n)}">${mug(patch(n).id,0)}</i>`;
+const piece=(x,cls)=>x.boss?medal(x.boss,cls):swatch(x,cls), keyOf=x=>x.boss||x.family, whole=(l,won)=>[...l,...won.map(boss=>({boss}))];
+// The whole banner: its places, those that are taken, maybe one to come, and the
+// bosses at the ends of the pole. tap: what a tap on a patch does.
+function cloth(o={}) {
+  const all=game.banner, room=Math.max(C.places(game),all.length), cols=room>4?3:2, b=el('div','b-banner'+(o.small?' small':'')+(cols>2?' wide':'')+(o.tap?' pick':''));
+  b.append(FO.cloth.paint(cols));
+  for (let i=0;i<room;i++) {
+    const old=all[i], ghost=o.ghost&&(o.at!=null?i===o.at:i===all.length), x=ghost?{family:key(o.ghost),id:o.ghost,stars:step(o.ghost)}:old;
+    const s=el(old?'button':'span','b-place'+(ghost?' ghost':'')+(old?' full':''),x?swatch(x,ghost?'maybe':''):''), row=Math.floor(i/cols), in_=Math.min(cols,room-row*cols);
+    s.style.setProperty('--x',(i%cols-(in_-1)/2).toFixed(2)); s.style.setProperty('--y',row); s.style.setProperty('--turn',[-2.5,2,1.5,-2,2.5,-1.5][i]+'deg'); s.dataset.i=i;
+    if (old) { s.type='button'; s.setAttribute('aria-label',patch(old.family).name); s.onclick=()=>o.tap?o.tap(i):about_(old); }
     b.append(s);
   }
+  game.won.forEach((n,i)=>{ const s=el('button','b-end e'+i,medal(n)); s.type='button'; s.setAttribute('aria-label',patch(n).name); s.onclick=()=>about_({boss:n}); b.append(s); });
   return b;
 }
 function about_(x) {
-  const n=game.sum[x.family]||0;
-  over_page('j-page b-about',patch(x.family).name,`${swatch(x,'large')}<h2 style="color:${tint(x.family)}">${patch(x.family).name}</h2><p>${P.say(x.family,x.stars)}</p>${n?`<p class="soft">So far: ${tell(x.family,n)}.</p>`:''}<p class="soft">From the ${text(name(x.id))}, given up after battle ${x.n}.</p>`,'Close');
+  const f=keyOf(x), n=game.sum[f]||0;
+  over_page('j-page b-about',patch(f).name,`${piece(x,'large')}<h2 style="color:${tint(f)}">${patch(f).name}</h2><p>${x.boss?patch(f).say:P.say(f,x.stars)}</p>${n?`<p class="soft">So far: ${tell(f,n)}.</p>`:''}<p class="soft">${x.boss?'From '+text(the(x.boss)):`From the ${text(name(x.id))}, given up after battle ${x.n}`}.</p>`,'Close');
 }
-const verbs={healed:n=>`<b>${n}</b> health healed`,blocked:n=>`<b>${n}</b> damage blocked`,damage:n=>`<b>${n}</b> damage done`};
+const verbs={healed:n=>`<b>${n}</b> health healed`,blocked:n=>`<b>${n}</b> damage blocked`,damage:n=>`<b>${n}</b> damage done`,held:n=>`<b>${n}</b> turned to stone`};
 const tell=(f,n)=>n>0.5?verbs[patch(f).kind](num(n)):'did nothing';
 
 /* ---------- parts the screens share ---------- */
@@ -88,25 +96,27 @@ function show(h,...rows) {
   const f=el('footer','d-foot'); f.append(...rows.filter(Boolean)); if (h) box.append(h); box.append(f); return f;
 }
 // Where the chapter stands: five battles and the boss.
+const stretch=(c=chapter())=>game.road.slice((c-1)*C.PER,c*C.PER).map((r,i)=>({c:C.who(r),n:(c-1)*C.PER+i+1,x:game.log[(c-1)*C.PER+i]}));
 function trail(tap) {
   const t=el('ol','j-trail');
-  game.road.forEach((r,i)=>{
-    const x=game.log[i], l=el('li',(i===C.LAST-1?'boss':'draft')+(x?x.won?' won':' lost':i===game.log.length?' now':'')), c=C.who(r);
+  for (const {c,n,x} of stretch()) {
+    const l=el('li',(c.boss?'boss':'draft')+(x?x.won?' won':' lost':n===game.log.length+1?' now':''));
     l.innerHTML=`<b>${x?x.won?'⚑':'✕':mug(c.id,0)}</b>`; l.title=c.name; t.append(l);
-  });
+  }
   if (tap) { const b=button('b-trail','',ahead); b.setAttribute('aria-label','Who is coming'); b.append(t); return b; }
   return t;
 }
-// Who is still to come, and what they bring.
+// Who is still to come in this chapter and what they bring, and the bosses after it.
 function ahead() {
-  const rows=game.road.map((r,i)=>{ const c=C.who(r), x=game.log[i]; return `<li class="${x?'been':i===game.log.length?'now':''}">${mug(c.id,0)}<span><b>${c.name}</b><small>${x?x.won?'You won.':'You lost.':`Brings ${c.brings} and picks ${many[c.style]}.`}${c.boss&&!x?' '+c.does:''}</small></span></li>`; }).join('');
-  over_page('j-page b-road','The road',`<h2>The road</h2><ol>${rows}</ol>`,'Close');
+  const c=C.ahead(game), row=({c:l,n,x})=>`<li class="${x?'been':n===game.log.length+1?'now':''}">${mug(l.id,0)}<span><b>${l.name}</b><small>${x?x.won?'You won.':'You lost.':`Brings ${brings(l)} and picks ${many[l.style]}.`}${l.boss&&!x?' '+l.does:''}</small></span></li>`;
+  const later=[]; for (let k=c+1;k<=C.CHAPTERS;k++) { const b=C.boss(game,k); later.push(`<li class="far">${mug(b.id,0)}<span><b>${b.name}</b><small>Boss of chapter ${k}. ${b.does}</small></span></li>`); }
+  over_page('j-page b-road','The road',`<h2>Chapter ${c} of ${C.CHAPTERS}</h2><ol>${stretch(c).map(row).join('')}${later.join('')}</ol>`,'Close');
 }
 function head(title,line,extra) {
   const h=el('header','d-head'); h.append(el('div','d-you',`<h1>${text(title)}</h1>`)); if (extra) h.append(extra); if (line) h.append(el('p','b-next',line)); return h;
 }
 // Whoever comes next, in a few words.
-const coming=c=>{ const b=boss(), say=(w,c)=>`<span>${w}: <b>${c.name}</b>, ${c.brings}</span>`; return c===b?say('Next, the boss',b):say('Next',c)+say('Boss',b); };
+const coming=c=>{ const b=boss(), say=(w,c)=>`<span>${w}: <b>${c.name}</b>, ${brings(c)}</span>`; return c===b?say('Next, the boss',b):say('Next',c)+say('Boss',b); };
 const next=()=>C.who(game.road[Math.min(C.LAST,game.log.length+1)-1]);
 // Something over the whole screen, gone at a tap or Escape.
 function over_page(cls,label,html,words) {
@@ -117,29 +127,30 @@ function over_page(cls,label,html,words) {
   addEventListener('keydown',keys,true); box.append(all); FO.audio.unlock(); FO.audio.play('click'); ok.focus({preventScroll:true});
 }
 function guide() {
-  const x=game.banner[0]||{family:'troll',id:'troll',stars:0};
+  const x=game.banner[0]||{family:'troll',id:'troll',stars:0}, each=l=>l.map((n,i)=>`${nth[n]} in chapter ${i+1}`).join(', ').replace(/, ([^,]*)$/,' and $1');
   over_page('j-page','How to play',`<h2>How to play</h2><ul>
     <li><h3>Your team</h3><p>Before every battle you and your rival take turns to pick fighters. Whoever you pick stays with you.</p></li>
-    <li><h3>Your banner</h3>${swatch(x,'large')}<p>After a battle you can give up one fighter for good. They become a patch, and everyone still with you gets a piece of what that fighter did.</p><p>There is room for ${C.SLOTS} patches. With one star a patch is twice as strong, with two it is three times as strong.</p></li>
-    <li><h3>Stars</h3><p>After every battle one fighter evolves and gains a star.</p></li>
-    <li><h3>The boss</h3><p>If you lose a battle you go on, but that rival fights beside the boss. Beat ${text(the(boss().name))} to win.</p></li></ul>`,'Close');
+    <li><h3>Your banner</h3>${swatch(x,'large')}<p>After a battle you can give up one fighter for good. They become a patch, and everyone still with you gets a piece of what that fighter did.</p><p>There is room for ${each(C.PLACES)}. When the banner is full, a new patch can cover an old one.</p></li>
+    <li><h3>Stars</h3><p>After every battle one fighter evolves and gains a star. The most a fighter can have is ${each(C.CAP)}.</p><p>With one star a patch is twice as strong, with two it is three times as strong.</p></li>
+    <li><h3>Bosses</h3><p>Every chapter is five battles and a boss. If you lose a battle you go on, but that rival fights beside the boss. If the boss beats you, the run is over.</p><p>A boss you beat leaves a power on your banner.</p></li></ul>`,'Close');
   if (game.hero) box.querySelector('.j-page').append(button('d-back b-new','Start a new run',()=>{ S.close(); start(); }));
 }
 
 /* ---------- who sets out ---------- */
 const NEAR={ogre_stomper:1,medusa_gazer:1.7,hydra_great:.85,necro_king:2.1};
 const put=p=>{ const old=box.querySelector('.j-panel'), same=old.offsetHeight; old.replaceWith(p); if (p.offsetHeight!==same) p.style.minHeight=same+'px'; };
+const far=c=>({boss:c.id,near:NEAR[c.id]||1.2});
 function leaveRoad(then) { const c=Road.fade(); D.frame=null; then(); if (c) { box.append(c); c.onanimationend=()=>c.remove(); } }
 function home(first) {
   const all=C.heroes(game.seed), h=all[picked], p=el('div','j-panel'), b=boss();
   p.append(el('div','j-title','<h1>Choose a hero</h1>'),deck(all.map((x,i)=>card(x.id,{as:x.name,on:picked===i,under:`<small class="does">${name(x.id)}</small>`,go:()=>{ picked=i; home(); }})),3),
-    h?el('div','say',`<p><b class="who">${text(name(h.id))}</b> ${does(h.id)}</p>`):ask('Your hero fights in every battle. You can’t give them up.'));
+    h?el('div','say',`<p><b class="who">${text(name(h.id))}</b> ${does(h.id)}</p>`):ask(`${big(nth[C.CHAPTERS])} chapters, with a boss at the end of each. Your hero fights in every battle.`));
   const ok=button('d-go',h?'Set out with '+h.name:'Choose a hero',()=>{ game.hero={...h}; FO.audio.play('raise'); leaveRoad(meet); });
   ok.disabled=!h; p.append(acts(ok));
   if (first) {
-    Road.open(box,{land:3,crew:all.map(x=>x.id),boss:b.id,near:NEAR[b.id]||1.2},p);
+    Road.open(box,{land:C.land(1),crew:all.map(x=>x.id),...far(b)},p);
     const t=el('div','j-title sky'), plate=button('j-plate','',ahead);
-    plate.innerHTML=`${mug(b.id,0)}<span><b>${b.name}</b><small>${C.LAST-1} battles away</small></span>`; t.append(plate); box.append(t);
+    plate.innerHTML=`${mug(b.id,0)}<span><b>${b.name}</b><small>Boss of chapter 1</small></span>`; t.append(plate); box.append(t);
   } else put(p);
 }
 
@@ -169,7 +180,7 @@ function sides(m) {
 function versus(m) {
   const h=el('header','d-head versus'), c=m.captain, pips=(n,all)=>`<i class="pips">${Array.from({length:all},(_,i)=>`<u${i<n?' class="on"':''}></u>`).join('')}</i>`;
   h.innerHTML=`<div class="mine${m.turn==='mine'?' now':''}">${mug(game.hero.id)}<span><b>${text(lead())}</b><small>${m.left.mine?`Pick ${m.left.mine} more`:'Team of '+m.mine.length}</small>${pips(m.mine.length,C.FULL)}</span></div>`+
-    `<div class="foe${m.turn==='foe'?' now':''}">${mug(c.id,0)}<span><b>${c.name}</b><small>Brings ${c.brings}</small><small>Picks ${many[c.style]}</small></span></div>`;
+    `<div class="foe${m.turn==='foe'?' now':''}">${mug(c.id,0)}<span><b>${c.name}</b><small>Brings ${brings(c)}</small><small>Picks ${many[c.style]}</small></span></div>`;
   return h;
 }
 // Everything about a fighter: how they fight, and what they would leave.
@@ -188,13 +199,13 @@ function draft() {
   show(versus(m),m.turn?cards:null,id?about(id,{theirs:m.foe.includes(id)}):!m.turn?ask('Both teams are ready.'):!mine?ask(full?`Your team is full. ${c} is choosing.`:`${c} is choosing.`):ask(game.n===1&&!m.log.some(x=>x.side==='mine')?'Tap a card to see how a fighter fights, and the patch they would leave.':'Your turn to pick.'),acts(ok));
   const {full:size,list}=sides(m); S.link([]); stand(list);
   S.mark([...Array.from({length:m.mine.length+m.left.mine},(_,i)=>spot(place('mine',i,size),blue)),...Array.from({length:slots(m)},(_,i)=>spot(place('foe',i,slots(m)),m.last?violet:red))]);
-  const left=IN+(Math.ceil(size/3)-1)*FILE+48; S.look({x0:700-left,x1:700+reach(m)+(S.tall()?0:m.aides.length?110:74),y0:MID-RANK-62,y1:MID+RANK+38});
+  const wide=Math.max(...m.mine.map(id=>FO.units[id].r)), left=IN+(Math.ceil(size/3)-1)*FILE+Math.max(48,wide*1.5+18); S.look({x0:700-left,x1:700+reach(m)+(S.tall()?0:m.aides.length?110:74),y0:MID-RANK-62,y1:MID+RANK+38});
   if (m.turn==='foe'&&!busy) foeTurn();
 }
 function stand(list) { S.stand(list); for (const p of list) if (p.team===1&&isHero(p.id)) S.unit(p.key).size=1.12; }
 async function choose(id) {
   const m=game.match; if (busy||m.turn!=='mine'||!m.pool.includes(id)) return;
-  C.take(m,id); game.since[key(id)]=m.n; FO.audio.unlock(); FO.audio.play('raise'); picked=over=null; save();
+  C.take(m,id); game.since[key(id)]=m.n; game.kos[key(id)]=0; FO.audio.unlock(); FO.audio.play('raise'); picked=over=null; save();
   busy=true; draft();
   if (m.turn==='foe') { await wait(750); await foeTurn(true); } else { busy=false; draft(); }
 }
@@ -214,7 +225,7 @@ async function foeTurn(going) {
 const hud=el('div','b-hud'); hud.hidden=true; document.body.append(hud);
 let shown={}, lit={}, told={};
 function hudUp() {
-  shown={}; lit={}; told={}; hud.replaceChildren(...game.match.banner.map(x=>{ const s=el('span','',`${swatch(x)}<b></b>`); s.dataset.f=x.family; return s; })); hud.hidden=!game.match.banner.length;
+  shown={}; lit={}; told={}; const all=whole(game.match.banner,game.match.won); hud.replaceChildren(...all.map(x=>{ const s=el('span','',`${piece(x)}<b></b>`); s.dataset.f=keyOf(x); return s; })); hud.hidden=!all.length; hud.classList.toggle('many',all.length>5);
 }
 // Every patch says when it works: it lights up and counts, and there is a spark
 // of its colour where it happened. The first time in a battle it says its name.
@@ -227,7 +238,8 @@ FO.on('patch',(f,n,u)=>{
     if (u) { FO.fx.dots(u.x,u.y-u.def.r*.6,tint(f),5,70,2.6); if (!told[f]) { told[f]=true; FO.fx.text(u.x,u.y-u.def.r*2.4,patch(f).name,tint(f),16); } }
   }
 });
-FO.on('patch-rise',(u,foe)=>{ const c=tint(foe?'necromancer':'valkyrie'), r=u.def.r; FO.fx.pillar(u.x,u.y+r*.8,r*2.2,200,c,.5); FO.fx.wave(u.x,u.y+r*.8,r*2.4,c,3,.4); });
+FO.on('patch-rise',(u,foe,from)=>{ const c=tint(from||(foe?'necromancer':'valkyrie')), r=u.def.r; FO.fx.pillar(u.x,u.y+r*.8,r*2.2,200,c,.5); FO.fx.wave(u.x,u.y+r*.8,r*2.4,c,3,.4); });
+FO.on('stomp',u=>{ const y=u.y+u.def.r*.8, c=tint('The Ogre'); FO.fx.wave(u.x,y,110,c,5,.5); FO.fx.wave(u.x,y,70,c,3,.4); FO.audio.play('thump'); });
 async function battle() {
   const m=game.match; if (busy) return;
   busy=true; picked=over=null; FO.audio.unlock(); FO.audio.play('march');
@@ -249,29 +261,37 @@ async function battle() {
 FO.on('dusk',()=>document.getElementById('march').classList.remove('j-knows'));
 FO.on('death',(u,by)=>{ const f=!D.frame&&u.side!==1&&tags[by?.tag]; if (f) kills[f]=(kills[f]||0)+1; });
 function done(won,s) {
-  const m=game.match; hud.hidden=true; game.manual=!!s.leader; game.won=won; game.late=!won&&w.result?.kind==='stalemate'; game.did={...P.done}; game.last=kills;
+  const m=game.match; hud.hidden=true; game.manual=!!s.leader; game.won_=won; game.late=!won&&w.result?.kind==='stalemate'; game.did={...P.done}; game.last=kills;
   for (const f in kills) game.kos[f]=(game.kos[f]||0)+kills[f];
   for (const f in P.done) game.sum[f]=(game.sum[f]||0)+P.done[f];
-  C.after(game,m,won); const stage=m.last?'end':'after'; game.stage=stage; save();
-  setTimeout(()=>m.last?go(end):field(after),won?900:1300);
+  C.after(game,m,won); const over=C.over(game,m,won), stage=over?'end':'after'; game.stage=stage; save();
+  setTimeout(()=>over?go(end):field(after),won?900:1300);
 }
 D.won=(o,s)=>done(true,s); D.lost=(o,s)=>done(false,s);
 
 /* ---------- what came of it ---------- */
 // How much each patch did, next to each other, so they can be compared.
 function tally(list,did) {
-  const top=Math.max(1,...list.map(x=>did[x.family]||0));
-  return `<ul class="b-tally">${list.map(x=>{ const n=did[x.family]||0; return `<li style="--c:${tint(x.family)};--n:${(n/top*100).toFixed(0)}%">${swatch(x)}<span><b>${patch(x.family).name}</b><small>${tell(x.family,n)}</small><i><u></u></i></span></li>`; }).join('')}</ul>`;
+  const top=Math.max(1,...list.filter(x=>!x.boss).map(x=>did[x.family]||0));
+  return `<ul class="b-tally${list.length>4?' many':''}">${list.map(x=>{ const f=keyOf(x), n=did[f]||0; return `<li style="--c:${tint(f)};--n:${patch(f).kind==='held'?0:Math.min(100,n/top*100).toFixed(0)}%">${piece(x)}<span><b>${patch(f).name}</b><small>${tell(f,n)}</small><i><u></u></i></span></li>`; }).join('')}</ul>`;
 }
 const best=()=>game.match.mine.filter(id=>game.last?.[key(id)]).sort((a,b)=>game.last[key(b)]-game.last[key(a)])[0];
 function after(first) {
-  const m=game.match, won=game.won, c=m.captain, top=best(), row=(pic,words)=>`<li><i>${pic}</i><span>${words}</span></li>`, news=[];
+  const m=game.match, won=game.won_, c=m.captain, top=best(), row=(pic,words)=>`<li><i>${pic}</i><span>${words}</span></li>`, news=[];
   if (!won) news.push(row(mug(c.id,0,'foe'),`${game.late?'Time ran out, which counts as a loss. ':''}<b>${c.name}</b> will fight beside ${text(the(boss().name))}.`));
   if (top) news.push(row(mug(top),`${isHero(top)?text(lead()):'The '+text(name(top))} beat <b>${game.last[key(top)]}</b>, more than anyone else.`));
   const h=head(won?'Victory':'Defeat','',trail(true)); h.classList.add('big',won?'won':'lost');
-  const f=show(h,el('ul','j-news',news.join('')),m.banner.length?el('div','b-did','<h3>What your banner did</h3>'+tally(m.banner,game.did)):null,acts(button('d-go','Continue',()=>go(C.roomLeft(game)&&game.band.length?give:evolve,C.roomLeft(game)&&game.band.length?'give':'evolve'))));
+  const f=show(h,el('ul','j-news',news.join('')),m.banner.length+m.won.length?el('div','b-did','<h3>What your banner did</h3>'+tally(whole(m.banner,m.won),game.did)):null,acts(button('d-go','Continue',()=>m.last?go(prize,'prize'):go(give,'give'))));
   f.classList.add('result','told');
   band(); S.look({x0:700-170,x1:700+170,y0:MID-120,y1:MID+80},first);
+}
+
+/* ---------- what a boss leaves ---------- */
+async function prize(first) {
+  const n=game.won.at(-1), c=tint(n), f=patch(n);
+  show(head('Your banner','',trail(true)),el('div','b-give',`<h2 style="color:${c}">${f.name}</h2><p>${f.say}</p><p class="soft">${text(big(the(n)))} leaves this on your banner for good.</p>`),acts(button('d-go','Continue',()=>go(give,'give'))));
+  const hung=cloth(); hang(hung); band(); under(first);
+  if (first&&!calm.matches) { const m=hung.querySelector('.b-end:last-child'); m.classList.add('new'); FO.audio.play('raise'); await wait(650); if (view!==prize) return; FO.audio.play('thump'); hung.classList.add('beat'); for (const id of all()) { const u=S.unit(key(id)); if (u) { FO.fx.wave(u.x,u.y+u.def.r*.8,u.def.r*2.6,c,3,.45); FO.fx.glow(u.x,u.y,u.def.r*2.6,c,.6,.45); } } }
 }
 
 /* ---------- giving somebody up ---------- */
@@ -289,41 +309,41 @@ function hang(node) { let h=box.querySelector('.b-hang'); if (!h) { h=el('div','
 const grows=(f,s)=>patch(f).whole||P.worth(f,3)!==P.worth(f,0)?`<div class="b-steps" aria-label="By stars">${[0,1,2,3].map(n=>`<span class="${n===s?'on':''}">${n?stars(n):'<i class="d-star none">☆</i>'}<b>${P.worth(f,n)}${patch(f).whole||f==='knight'?'':'%'}</b></span>`).join('')}</div>`:'';
 function give(first) {
   if (stitching) return;
-  const id=picked, f=id&&key(id), free=C.roomLeft(game), list=all(), say=el('div','b-give'), choose=x=>()=>{ picked=picked===x?null:x; give(); };
-  if (id) say.innerHTML=`<p>${tag(f)} ${P.say(f,step(id))}</p>${grows(f,step(id))}<p class="soft">${record(id)}</p>`;
-  else say.innerHTML=`<p>Give up one fighter for good, and everyone else gets a piece of what they did. ${free===1?'There is room for <b>one</b> more patch.':`There is room for <b>${free}</b> patches.`}</p>`;
-  const yes=button('d-go b-yes',id?'Give up the '+name(id):'Give up one',()=>stitch(id)), no=button('d-back',id?'Back':'Keep everyone',()=>{ if (id) { picked=null; give(); } else { FO.audio.play('click'); go(evolve,'evolve'); } });
-  yes.disabled=!id; const row=acts(yes); row.insertBefore(no,yes);
-  const n=game.band.length;
+  const id=picked, f=id&&key(id), free=C.roomLeft(game), full=free<1, at=full?cover:null, old=at!=null&&game.banner[at], n=game.band.length, say=el('div','b-give');
+  const choose=x=>()=>{ picked=picked===x?null:x; cover=null; give(); };
+  if (id) say.innerHTML=`<p>${tag(f)} ${P.say(f,step(id))}</p>${old?`<p>It covers ${tag(old.family)}, which is gone then. ${P.say(old.family,old.stars)}</p>`:grows(f,step(id))}<p class="soft">${full&&!old?'Your banner is full. Tap the patch it should cover.':old?'':record(id)}</p>`;
+  else say.innerHTML=`<p>Give up one fighter for good, and everyone else gets a piece of what they did. ${full?'Your banner is full, so their patch covers an old one.':free===1?'There is room for <b>one</b> more patch.':`There is room for <b>${free}</b> patches.`}</p>`;
+  const yes=button('d-go b-yes',!id?'Give up one':full&&!old?'Choose a patch':'Give up the '+name(id),()=>stitch(id,at)), no=button('d-back',id?'Back':'Keep everyone',()=>{ if (id) { if (cover!=null) cover=null; else picked=null; give(); } else { FO.audio.play('click'); go(evolve,'evolve'); } });
+  yes.disabled=!id||full&&!old; const row=acts(yes); row.insertBefore(no,yes);
   show(head('Your banner',coming(next()),trail(true)),deck(game.band.map(x=>card(x,{on:x===id,go:choose(x)})),S.tall()?n>4?4:Math.max(3,n):n),say,row); box.classList.add('giving');
-  hang(cloth(id));
+  hang(cloth({ghost:full&&!old?null:id,at,tap:id&&full?i=>{ FO.audio.play('click'); cover=cover===i?null:i; give(); }:null}));
   band({on:id,go:x=>()=>{ FO.audio.unlock(); FO.audio.play('click'); choose(x)(); }});
   under(first);
 }
 // The band, with room above for the banner.
 function under(first) { const n=all().length, x=wideOf(n); S.look({x0:700-x,x1:700+x,y0:MID-low(n)-hangs(x),y1:MID+low(n)},first); }
 // How much of the field the banner covers, in the field's own measure.
-const hangs=x=>{ const h=(box.querySelector('.b-banner')?.offsetHeight||0)+6, {h:room}=S.room(), n=all().length; return h/Math.min(v.vw/(2*x),Math.max(60,room-h)/(2*low(n)),2.6); };
+const hangs=x=>{ const h=(box.querySelector('.b-banner')?.offsetHeight||0)+(game.won.length?15:6), {h:room}=S.room(), n=all().length; return h/Math.min(v.vw/(2*x),Math.max(60,room-h)/(2*low(n)),2.6); };
 function record(id) {
   const n=game.n+1-(game.since[key(id)]||game.n), k=game.kos[key(id)]||0;
   return `${n===1?'One battle':n+' battles'} with you, ${k||'no'} ${k===1?'enemy':'enemies'} beaten.`;
 }
 // They walk up to the banner, come apart in threads, and are sewn on. Then
 // everybody else gets their piece, one after another.
-async function stitch(id) {
+async function stitch(id,at) {
   if (stitching||!game.band.includes(id)) return;
-  const f=key(id), s=step(id), c=tint(f), fx=FO.fx, go_on=()=>{ stitching=null; go(evolve,'evolve'); }, mine=()=>stitching===f&&view===give;
+  const f=key(id), s=step(id), c=tint(f), fx=FO.fx, go_on=()=>{ stitching=null; go(evolve,'evolve'); }, place_=at??game.banner.length, mine=()=>stitching===f&&view===give;
   stitching=f; box.classList.add('sewing'); box.querySelectorAll('.d-foot button').forEach(b=>{ b.disabled=true; });
   FO.audio.unlock(); FO.audio.play('march');
   const high=MID-low(all().length)-14;
   band({on:id,at:{[id]:{x:700,y:high}}}); await wait(1000); if (!mine()) return;
-  const u=S.unit(f), at=on(u), {x,y}=u, r=u.def.r;
+  const u=S.unit(f), from=on(u), {x,y}=u, r=u.def.r;
   // From here on it is done, also for whoever loads the page again.
-  C.giveUp(game,id); game.stage='evolve'; save();
+  C.giveUp(game,id,at); game.stage='evolve'; save();
   fx.pillar(x,y+r*.8,r*2.6,260,c,.8); fx.glow(x,y,r*3.4,'#fff2b8',.9,.6); fx.sparks(x,y,c,26,200,.06); FO.audio.play('raise');
   band(); const hung=cloth(); hang(hung); hung.classList.add('sewn');
-  const place=hung.querySelector('.p'+(game.banner.length-1)), b=place.getBoundingClientRect(), p=place.firstChild;
-  if (!calm.matches) p.animate([{transform:`translate(${at.x-b.x-b.width/2}px,${at.y-b.y-b.height/2}px) scale(.5) rotate(-16deg)`,opacity:.2},{transform:'translate(0,-12px) scale(1.25) rotate(3deg)',opacity:1,offset:.7},{transform:'none'}],{duration:850*(D.pace??1),easing:'cubic-bezier(.3,.8,.4,1)'});
+  const place=hung.querySelector(`[data-i="${place_}"]`), b=place.getBoundingClientRect(), p=place.firstChild;
+  if (!calm.matches) p.animate([{transform:`translate(${from.x-b.x-b.width/2}px,${from.y-b.y-b.height/2}px) scale(.5) rotate(-16deg)`,opacity:.2},{transform:'translate(0,-12px) scale(1.25) rotate(3deg)',opacity:1,offset:.7},{transform:'none'}],{duration:850*(D.pace??1),easing:'cubic-bezier(.3,.8,.4,1)'});
   await wait(850); if (!mine()) return;
   place.classList.add('stitch'); FO.audio.play('thump'); await wait(750); if (!mine()) return;
   // The piece everyone gets.
@@ -335,13 +355,13 @@ const on=u=>{ const c=S.camera; return {x:(u.x-c.x)*c.z,y:(u.y-c.y)*c.z}; };
 
 /* ---------- evolving ---------- */
 function evolve(first) {
-  const able=all().filter(id=>C.can(id).length), id=picked, ways=id?C.can(id):[], say_=(f,a,b)=>`<p>${tag(f)} <span class="b-from">${P.worth(f,a)}</span> → <b>${P.worth(f,b)}${patch(f).whole||f==='knight'?'':'%'}</b></p>`;
+  const able=all().filter(id=>C.can(id,game).length), id=picked, ways=id?C.can(id,game):[], top=C.CAP[C.ahead(game)-1], say_=(f,a,b)=>`<p>${tag(f)} <span class="b-from">${P.worth(f,a)}</span> → <b>${P.worth(f,b)}${patch(f).whole||f==='knight'?'':'%'}</b></p>`;
   hang(null);
   if (!able.length) return onward();
   let cards, say, ok, back;
   if (!id) {
     cards=deck(able.map(x=>card(x,{go:()=>{ picked=x; aim=null; evolve(); }})),S.tall()?able.length>6||able.length===4?4:3:able.length);
-    say=ask('One of them gains a star. They get stronger, and so does the patch they would leave.'); ok=button('d-go','Choose who evolves',()=>{}); ok.disabled=true;
+    say=ask(`One of them gains a star. They get stronger, and so does the patch they would leave. ${top<3?`In chapter ${C.ahead(game)} fighters can have ${nth[top]} star${top>1?'s':''} at most.`:''}`); ok=button('d-go','Choose who evolves',()=>{}); ok.disabled=true;
   } else {
     cards=deck(ways.map(x=>card(x,{as:name(x),on:aim===x,under:`<small class="does">${text(does(x))}</small>`,go:()=>{ aim=x; evolve(); }})),S.tall()?ways.length>4?3:Math.min(3,Math.max(2,ways.length)):Math.max(3,ways.length));
     say=el('div','say ask',isHero(id)?`<p>${text(lead())} is your hero and leaves no patch.</p>`:say_(key(id),step(id),step(id)+1));
@@ -356,24 +376,40 @@ async function grow(id,to) {
   if (busy) return; busy=true; C.evolve(game,id,to); FO.audio.play('win'); picked=aim=null; save();
   evolve(); await wait(1100); if (view===evolve) onward();
 }
-function onward() { game.n++; game.match=null; FO.audio.play('march'); meet(); }
+function onward() { game.n++; game.match=null; FO.audio.play('march'); if (C.part(game.n)===1) go(road,'chapter'); else meet(); }
+
+/* ---------- the next chapter ---------- */
+// The road again, and what is different from here on.
+function road(first) {
+  const c=chapter(), b=boss(), p=el('div','j-panel b-chapter'), fresh=C.folk.filter(f=>P.patches[f].from===c), row=(pic,words)=>`<li><i>${pic}</i><span>${words}</span></li>`;
+  p.append(el('div','j-title',`<h1>Chapter ${c}</h1>`),el('ul','j-news',
+    row(stars(C.CAP[c-1]),`Fighters can have <b>${nth[C.CAP[c-1]]}</b> stars now.`)+
+    row('<i class="b-spare"></i>',`Your banner has room for <b>${nth[C.PLACES[c-1]]}</b> patches.`)+
+    row(mug(fresh[0]),`New fighters can join you: ${and(fresh.map(f=>name(f).toLowerCase()))}.`)),
+    acts(button('d-go','Set out',()=>{ FO.audio.play('raise'); leaveRoad(meet); })));
+  Road.open(box,{land:C.land(game.n),crew:all(),...far(b)},p);
+  const t=el('div','j-title sky'), plate=button('j-plate','',ahead);
+  plate.innerHTML=`${mug(b.id,0)}<span><b>${b.name}</b><small>Boss of chapter ${c}</small></span>`; t.append(plate); box.append(t);
+  if (first) FO.audio.play('win');
+}
 
 /* ---------- the end ---------- */
 function end(first) {
-  const m=game.match, won=game.won, b=m.captain, p=el('div','j-panel end'), t=el('div','j-title',`<h1>${won?'You won':b.name+' won'}</h1><p>You played for ${minutes()}.</p>`);
+  const m=game.match, won=game.won_, b=m.captain, p=el('div','j-panel end'), t=el('div','j-title',`<h1>${won?'You won':b.name+' won'}</h1><p>${won?`You beat all ${nth[C.CHAPTERS]} bosses`:`You reached the boss of chapter ${m.chapter}`} in ${minutes()}.</p>`);
   t.prepend(trail());
-  const lines=[]; if (game.late) lines.push('Time ran out, which counts as a loss.'); if (game.lost.length) lines.push(`${and(game.lost)} fought beside ${text(the(b.name))}.`);
-  p.append(cloth(null,true),t); if (lines.length) p.append(ask(lines.join(' ')));
-  p.append(game.banner.length?el('div','b-did','<h3>What your banner did in this battle</h3>'+tally(game.banner,game.did)):ask('Your banner had no patches.'),acts(button('d-go','Play again',()=>leaveRoad(start))));
-  if (first) { Road.open(box,won?{land:3,crew:all(),boss:null}:{land:C.land(C.LAST),crew:[],boss:b.id,near:NEAR[b.id]||1.2},p); FO.audio.play(won?'win':'lose'); }
+  const lines=[], all_=whole(m.banner,m.won); if (game.late) lines.push('Time ran out, which counts as a loss.'); if (m.aides.length) lines.push(`${and(m.aides.map(a=>a.name))} fought beside ${text(the(b.name))}.`);
+  p.append(cloth({small:true}),t); if (lines.length) p.append(ask(lines.join(' ')));
+  p.append(all_.length?el('div','b-did','<h3>What your banner did in this battle</h3>'+tally(all_,game.did)):ask('Your banner had no patches.'),acts(button('d-go','Play again',()=>leaveRoad(start))));
+  if (first) { Road.open(box,won?{land:C.land(1),crew:all(),boss:null}:{land:C.land(m.n),crew:[],...far(b)},p); FO.audio.play(won?'win':'lose'); }
 }
 
 load();
 D.called=u=>u.team===1&&isHero(u.def.id)?lead():'';
 D.health=u=>Math.round(R.health(u.def.id)*(isHero(u.def.id)?C.HERO:1));
-D.debug={get game(){return game;},set game(g){game=g;},go,field,meet,screens:{home,draft,after,give,evolve,end}};
+D.debug={get game(){return game;},set game(g){game=g;},go,field,meet,screens:{home,draft,after,prize,give,evolve,road,end}};
 if (!game) start();
 else if (game.stage==='home') go(home);
+else if (game.stage==='chapter') go(road);
 else if (game.stage==='end') go(end);
-else field({draft,after,give,evolve}[game.stage]);
+else field({draft,after,prize,give,evolve}[game.stage]);
 })(window.FO);

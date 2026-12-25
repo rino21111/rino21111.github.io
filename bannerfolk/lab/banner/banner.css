@@ -15,7 +15,13 @@
 .b-banner {position:relative;width:var(--w,190px);aspect-ratio:100/112;transform-origin:50% 6%;animation:b-sway 5.5s ease-in-out infinite;--p:calc(var(--w,190px)*.335)} .b-banner.small {--w:132px;margin:0 auto}
 .b-cloth {position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;filter:drop-shadow(0 8px 6px #0007)}
 #draft .b-place {position:absolute;width:var(--p);height:var(--p);border-radius:4px;box-sizing:border-box} .b-place:not(.full):not(.ghost) {border:2px dashed #f9c55d70;background:#0003}
-.p0,.p2 {left:14.500%} .p1,.p3 {right:14.500%} .p0,.p1 {top:15%} .p2,.p3 {top:49.500%} .p0 .b-patch {rotate:-2.500deg} .p1 .b-patch {rotate:2deg} .p2 .b-patch {rotate:1.500deg} .p3 .b-patch {rotate:-2deg}
+.b-banner.wide {width:calc(var(--w,190px)*1.36);aspect-ratio:136/112}
+#draft .b-place {left:calc(50% + var(--x)*var(--p)*1.08);margin-left:calc(var(--p)*-.5);top:calc(15% + var(--y)*34.500%)} .b-place .b-patch {rotate:var(--turn)}
+.b-banner.pick .b-place.full:not(.ghost) .b-patch {animation:b-pick .8s ease-in-out infinite alternate} @keyframes b-pick {from{box-shadow:0 0 0 1.500px #ffce7e88} to{box-shadow:0 0 0 2.500px #ffce7e,0 0 14px #ffce7eaa}}
+/* What a boss left: round, at the ends of the pole. */
+.b-patch.b-medal {border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff5,#0000 60%),color-mix(in srgb,var(--c) 58%,#1a1420);box-shadow:0 0 0 2px #8e5040,0 0 0 4px #f9c55d,0 2px 5px 3px #0009} #draft .b-medal img,.b-hud .b-medal img {inset:6%;width:88%;height:88%;transform:scaleX(-1)}
+.b-hang:has(.b-end) {padding-top:9px} #draft .b-end {position:absolute;top:0;z-index:2;--p:calc(var(--w,190px)*.2);width:var(--p);height:var(--p);transform:translate(-50%,-18%);border-radius:50%} #draft .b-end.e0 {left:1%} #draft .b-end.e1 {left:99%} #draft .b-end.e2 {left:50%;top:2%}
+.b-end.new .b-patch {animation:b-land .7s cubic-bezier(.3,.8,.4,1) both} @keyframes b-land {0%{transform:translateY(120px) scale(3);opacity:0} 60%{opacity:1} 80%{transform:scale(1.25)} 100%{transform:none}}
 .ghost .b-patch {animation:b-ghost 1.1s ease-in-out infinite alternate}
 .stitch .b-patch rect {stroke-dasharray:100;animation:b-stitch .7s linear both} .b-banner.beat {animation:b-beat .5s ease-out}
 .b-hang {position:absolute;z-index:2;left:0;right:0;top:var(--top,70px);display:grid;justify-items:center;pointer-events:none} .b-hang .full {pointer-events:auto}
@@ -35,22 +41,25 @@
 /* ---------- what the banner did ---------- */
 .b-did {display:grid;gap:8px} #draft .b-did h3 {font-size:19px;color:var(--soft)} .b-tally {display:grid;grid-template-columns:1fr 1fr;gap:11px 12px} .b-tally li {--p:36px;display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;text-align:left} .b-tally li>span {display:grid;gap:2px} .b-tally li>span>b {font:400 17px/1 var(--type);color:var(--c)} .b-tally small {font-size:12.500px;line-height:1.1;color:var(--soft)} .b-tally small b {color:#fff} .b-tally li>span>i {display:block;height:4px;border-radius:3px;background:#ffffff14;margin-top:2px}
 .b-tally u {display:block;height:100%;width:var(--n);min-width:2px;border-radius:3px;background:var(--c)}
+.b-tally.many {gap:7px 12px} .b-tally.many li {--p:30px;grid-template-columns:30px minmax(0,1fr);gap:9px} .b-tally .b-medal {box-shadow:0 0 0 1.500px #f9c55d} .b-tally.many li>span {gap:1px} .b-tally.many li>span>b {font-size:15.500px} .b-tally.many small {font-size:12px}
 .end .b-tally {width:min(100%,380px);margin:0 auto!important} .end .b-did {text-align:center} .end .b-tally li {text-align:left}
 .d-head.big h1 {font-size:44px!important}
 
 /* ---------- the road ahead ---------- */
 #draft .b-trail {pointer-events:auto;align-self:start} .b-trail .j-trail li,.j-panel .j-trail li {width:24px;height:24px;overflow:hidden} .j-trail li img {width:24px;height:24px;transform:scaleX(-1)} #draft .j-trail li+li {margin-left:7px} .j-trail li+li::before {width:5px!important;margin-right:1px!important} #draft .j-trail .boss {width:30px;height:30px} #draft .j-trail .now {background:#2a3650;border-color:var(--gold)} .j-trail li {overflow:visible!important}
 .b-road ol {display:grid;gap:2px;margin-top:10px!important} #draft .b-road li {display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;justify-items:start;text-align:left;padding:5px 6px;border-radius:8px} .b-road li img {width:44px;height:44px;transform:scaleX(-1)} .b-road li b {display:block;font:400 21px/1 var(--type);color:var(--them)} .b-road li small {font-size:13px;line-height:1.25;color:var(--soft)} .b-road .now {background:#ffce7e22;box-shadow:inset 0 0 0 1.500px var(--gold)} .b-road .been {opacity:.5}
+.b-road .far {opacity:.8} .b-road .far b {color:#d0b2ff}
+.b-chapter .j-news {width:min(100%,360px);margin:2px auto 6px!important} .b-chapter .j-news li {grid-template-columns:50px minmax(0,1fr)} .b-chapter .j-news li>i>.d-star {font-size:17px} .b-spare {width:30px;height:30px;border-radius:4px;border:2px dashed #f9c55d;background:#91253a;box-sizing:border-box}
 .b-about {display:grid;justify-items:center;gap:4px} #draft .j-page p.soft {margin-top:4px!important;color:var(--soft)}
 
 /* ---------- in the battle ---------- */
-.b-hud {position:fixed;z-index:20;left:12px;top:62px;display:flex;gap:7px;pointer-events:none;--p:38px;--gold:#ffce7e} .b-hud[hidden] {display:none} .b-hud>span {display:grid;justify-items:center;gap:4px} .b-hud>span>b {font:400 16px/1 "Jersey 20",sans-serif;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;min-height:16px} .b-hud .d-star {font-style:normal;color:var(--gold)} .b-hud .hot .b-patch {animation:b-hot .5s ease-out}
+.b-hud {position:fixed;z-index:20;left:12px;top:62px;display:flex;gap:7px;pointer-events:none;--p:38px;--gold:#ffce7e} .b-hud[hidden] {display:none} .b-hud.many {--p:33px;gap:7px 8px} .b-hud .b-medal {box-shadow:0 0 0 1.500px #f9c55d,0 2px 4px #000a} .b-hud>span {display:grid;justify-items:center;gap:4px} .b-hud>span>b {font:400 16px/1 "Jersey 20",sans-serif;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;min-height:16px} .b-hud .d-star {font-style:normal;color:var(--gold)} .b-hud .hot .b-patch {animation:b-hot .5s ease-out}
 @keyframes b-hot {0%{box-shadow:0 0 0 3px #fff,0 0 16px 4px var(--c);filter:brightness(1.5)} 100%{box-shadow:0 2px 3px #0008;filter:none}}
 #march :is(#mbOrder,#marchNew,#marchExit) {display:none!important}
 #draft .b-new {width:100%;margin-top:8px}
 
 @media (max-width:440px) { #draft .b-vs {line-height:.95;white-space:normal;text-align:center;padding:0 2px;justify-content:center} .giving .d-foot {--tall:86px} }
 @media (max-width:389px) { #draft .b-vs {font-size:13px} .giving .d-foot {--tall:84px!important} .giving .d-foot .card {padding-left:2px;padding-right:2px} .b-say {min-height:88px} #draft .d-head:has(.b-next) h1 {font-size:26px} .b-next {font-size:12px!important;gap:4px 9px} }
-@media (max-width:759px) and (max-height:700px) { .b-hang {--w:116px;--top:67px} .giving .d-foot {--tall:74px;gap:6px} .b-give {min-height:92px;font-size:13.500px;gap:5px} }
+@media (max-width:759px) and (max-height:700px) { .end .b-banner.small {--w:92px} .b-hang {--w:116px;--top:67px} .giving .d-foot {--tall:74px;gap:6px} .b-give {min-height:92px;font-size:13.500px;gap:5px} }
 @media (min-width:760px) { .b-hang {--w:220px;--top:86px} .b-give {font-size:17px;width:min(100%,640px)} #draft .b-give h2 {font-size:36px} .b-did {width:min(100%,560px)} .b-tally {gap:14px 28px} .end .b-tally {width:auto} .b-hud {--p:52px;left:22px;top:84px} .d-head.big h1 {font-size:56px!important} .b-say {min-height:76px} .b-line {justify-content:center;grid-template-columns:14px auto} }
-@media (prefers-reduced-motion:reduce) { .b-banner,.ghost .b-patch,.stitch .b-patch rect {animation:none!important} }
+@media (prefers-reduced-motion:reduce) { .b-banner,.b-end.new .b-patch,.pick .b-patch,.ghost .b-patch,.stitch .b-patch rect {animation:none!important} }

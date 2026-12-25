@@ -27,12 +27,12 @@ const play=from=>Promise.all(Array.from({length:CORES},(_,i)=>new Promise(ok=>fo
       g.forEach((x,i)=>{ w[i]+=x*.02; });
     }
     const spread=Math.sqrt(w.reduce((s,x)=>s+x*x,0)/w.length);
-    ids.forEach((x,i)=>{ all[x]=+Math.max(.05,all[x]*Math.exp(-SPEED*Math.max(-1.2,Math.min(1.2,w[i])))).toPrecision(3); });
+    ids.forEach((x,i)=>{ all[x]=+Math.max(.003,all[x]*Math.exp(-SPEED*Math.max(-1.2,Math.min(1.2,w[i])))).toPrecision(3); });
     
     write(all); console.log('round',r+1,'fights',games.length,'spread',spread.toFixed(2),'strongest',ids.map((x,i)=>[w[i],x]).sort((a,b)=>b[0]-a[0]).slice(0,4).map(x=>x[1]+' '+x[0].toFixed(1)).join(', '));
   }
 })();
 function write(all) {
   const rows={}, {R}=require('./load'); for (const x in all) (rows[R.family(x)]??=[]).push(`${x}:${all[x]}`);
-  fs.writeFileSync(file,`// How much everyone in the chapter is made stronger or weaker, so that no one is\n// simply the best. Written by rate.js from fights between random teams.\n(function (FO) {\n'use strict';\nFO.strength={\n${Object.values(rows).map(r=>'  '+r.join(', ')+',').join('\n')}\n};\n})(typeof window==='undefined'?global.FO:window.FO);\n`);
+  fs.writeFileSync(file,`// How much everyone in the chapters is made stronger or weaker, so that no one is\n// simply the best. Written by rate.js from fights between random teams.\n(function (FO) {\n'use strict';\nFO.strength={\n${Object.values(rows).map(r=>'  '+r.join(', ')+',').join('\n')}\n};\n})(typeof window==='undefined'?global.FO:window.FO);\n`);
 }

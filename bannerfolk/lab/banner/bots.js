@@ -1,10 +1,12 @@
-// Bots that play the chapter: node lab/banner/bots.js PART PARTS RUNS WHO [FROM]
+// Bots that play the chapters: node lab/banner/bots.js PART PARTS RUNS WHO [FROM]
 //   random    anything
 //   keep      never gives anybody up
 //   first     gives somebody up whenever they can, anybody
 //   star      whenever they can, whoever has the most stars
 //   ripe      somebody who has a star or more, and nobody else
 //   only:x    x first of all, whoever has them, then like star
+// Where the banner is full they sew over the patch with the fewest stars, if the
+// new one has more; unless they say themselves which one (cover).
 // All of them but random take stars in the draft and evolve somebody sensibly.
 'use strict';
 const {F,R,C,P,play}=require('./load'), fam=R.family;
@@ -18,7 +20,8 @@ const minds={
   only:x=>({pick:(g,m,r,id)=>(fam(id)===x?9:0)+R.step(id)+r(),give:(g,id,r)=>(fam(id)===x?9:0)+R.step(id)+r()+.1,grow:(g,id,r)=>(id===g.hero.id?.3:0)+r()}),
 };
 // One run. Every battle is a line, and `mind` may look at everything there is.
-function run(seed,mind,{late=false,log}={}) {
+const thin=(g,id)=>{ const l=g.banner.map(x=>x.stars), at=l.indexOf(Math.min(...l)); return R.step(id)>l[at]?at:-1; };
+function run(seed,mind,{on=!!process.env.ON,log}={}) {
   const g=C.begin(seed), r=R.dice(seed^0x77), out=[];
   g.hero=mind.hero?near(C.heroes(seed),h=>mind.hero(g,h,r)):C.heroes(seed)[Math.floor(r()*3)];
   for (;g.n<=C.LAST;g.n++) {
@@ -26,13 +29,21 @@ function run(seed,mind,{late=false,log}={}) {
     while (m.turn) C.take(m,m.turn==='foe'?C.pick(m):near(m.pool,id=>mind.pick(g,m,r,id)));
     const x=play(m,(g.seed^Math.imul(g.n,0x2545f491))>>>0);
     C.after(g,m,x.won);
-    out.push({n:g.n,who:m.captain.name,won:x.won,time:x.time,mine:m.mine,foe:m.foe,banner:m.banner.map(b=>[b.family,b.stars,b.n]),done:x.done,left:x.left});
+    out.push({n:g.n,who:m.captain.name,c:m.chapter,won:x.won,has:m.won,aides:m.aides.map(a=>a.name),time:x.time,mine:m.mine,foe:m.foe,banner:m.banner.map(b=>[b.family,b.stars,b.n]),done:x.done,left:x.left});
     log?.(g,m,x);
-    if (m.last) return {seed,won:x.won,lost:g.lost.length,out,banner:g.banner,band:m.mine};
+    if (C.over(g,m,x.won)&&(!on||m.n===C.LAST)) return {seed,won:x.won,reached:m.chapter,out,banner:g.banner,band:m.mine};
+    // To measure the later chapters, a run can go on past a boss that won.
+    if (m.last&&!x.won) { g.won.push(m.captain.name); g.lost=[]; }
     mind.look?.(g,r);
-    if (C.roomLeft(g)&&g.band.length>1) { const who=near(g.band,id=>mind.give(g,id,r)); if (mind.give(g,who,r)>0) C.giveUp(g,who); }
-    const able=[g.hero.id,...g.band].filter(id=>C.can(id).length);
-    if (able.length) { const who=near(able,id=>mind.grow(g,id,r)), to=mind.form?near(C.can(who),x=>mind.form(g,x,r)):C.can(who)[Math.floor(r()*C.can(who).length)]; C.evolve(g,who,to); }
+    if (g.band.length>1) {
+      const who=near(g.band,id=>mind.give(g,id,r));
+      if (mind.give(g,who,r)>0) {
+        if (C.roomLeft(g)>0) C.giveUp(g,who);
+        else { const at=mind.cover?mind.cover(g,who,r):thin(g,who); if (at>=0) C.giveUp(g,who,at); }
+      }
+    }
+    const able=[g.hero.id,...g.band].filter(id=>C.can(id,g).length);
+    if (able.length) { const who=near(able,id=>mind.grow(g,id,r)), ways=C.can(who,g), to=mind.form?near(ways,x=>mind.form(g,x,r)):ways[Math.floor(r()*ways.length)]; C.evolve(g,who,to); }
   }
 }
 const mindOf=s=>s.startsWith('only:')?minds.only(s.slice(5)):minds[s];

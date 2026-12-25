@@ -2,8 +2,11 @@
 // the game's own pixels. The patches lie over it (banner.css).
 (function (FO) {
 'use strict';
-const W=100,H=112, dark='#451d3a', field=['#692239','#7f2539','#91253a','#a42a3c'], gold=['#8e5040','#bf762d','#f9c55d','#fff6cb'], wood=['#5c302a','#96472f','#f2bf73'];
-function paint() {
+const wide=cols=>cols>2?136:100;
+const H=112, dark='#451d3a', field=['#692239','#7f2539','#91253a','#a42a3c'], gold=['#8e5040','#bf762d','#f9c55d','#fff6cb'], wood=['#5c302a','#96472f','#f2bf73'];
+// cols: how many patches lie side by side.
+function paint(cols=2) {
+  const W=wide(cols);
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; cv.className='b-cloth'; const c=cv.getContext('2d');
   const box=(x,y,w,h,ink)=>{ c.fillStyle=ink; c.fillRect(x,y,w,h); };
   // The pole, its ends and the cords.
@@ -22,5 +25,5 @@ function paint() {
   c.globalAlpha=.8; box(L+3,top+4,1,H-34,gold[1]); box(R-4,top+4,1,H-34,gold[1]); box(L+3,top+4,R-L-6,1,gold[1]); c.globalAlpha=1;
   return cv;
 }
-FO.cloth={paint,W,H};
+FO.cloth={paint,wide,H};
 })(window.FO);
