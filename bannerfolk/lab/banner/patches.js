@@ -9,7 +9,7 @@ const env=typeof process!=='undefined'&&process.env||{}, set=(k,d)=>env[k]?{...d
 // By stars: how much stronger a patch is than one from a fighter without any.
 const GROWTH=env.GROWTH?JSON.parse(env.GROWTH):[1,2,3,4];
 // What a patch is worth without a star, in hundredths unless its line says so.
-const base=set('PATCH',{troll:.7,knight:3,shielder:20,viking:55,pikeman:50,archer:24,wizard:15,ninja:42,witch:10,alchemist:.6,bomber:6,hedgehog:20,monkey:11,valkyrie:1,necromancer:7,golem:10,vampire:11,werewolf:1.3,boar:21,snowman:10,cub:22,dryad:12,catapult:75,minotaur:30,babydragon:3,ghost:5,mummy:8});
+const base=set('PATCH',{troll:.7,knight:4,shielder:24,viking:60,pikeman:50,archer:24,wizard:15,ninja:42,witch:10,alchemist:0.5,bomber:5,hedgehog:20,monkey:11,valkyrie:1,necromancer:5.5,golem:10,vampire:11,werewolf:1.3,boar:21,snowman:10,cub:25,dryad:12,catapult:85,minotaur:42,babydragon:4.5,ghost:7,mummy:6});
 const BIG=18, FAR=100, NEAR=95, OPENING=10, LINGER=3, FIFTH=5, LOW=1/3;
 const p=n=>`<b>${n}</b>`, pc=n=>p(n+'%');
 // kind: what its number counts. say: the whole of it, in one line. whole: it goes
@@ -44,7 +44,7 @@ const patches={
   mummy:{from:3,name:'Curse',color:'#d6c48a',kind:'damage',say:n=>`Whoever beats one of yours loses ${pc(n)} of their full health.`},
 };
 // What a boss leaves on the banner. These have no stars.
-const STOMP=5, STONE=6, HELD=3;
+const STOMP=4, STONE=4, HELD=4;
 const trophies={
   'The Ogre':{id:'ogre_stomper',name:'Stomp',color:'#e0a070',kind:'damage',say:`Your hero stomps every ${p(STOMP)} seconds. Enemies near them fall over and take damage.`},
   Medusa:{id:'medusa_gazer',name:'Stone',color:'#b8c0a8',kind:'held',say:`Every ${p(STONE)} seconds an enemy turns to stone for ${p(HELD)} seconds.`},
@@ -136,7 +136,7 @@ FO.kill=function (t,src,o) {
   if (on&&t.alive&&ours(t)&&t.tag) {
     if (back>0&&src&&src!==t) { back--; t.hp=round(t.maxHp*.5); t.st=[]; count('valkyrie',t.hp,t); FO.emit?.('patch-rise',t); return; }
     if (on.mummy&&src?.alive&&src.side!==1) count('mummy',extra(src,src.maxHp*on.mummy/100,t),src);
-    if (has['The Hydra']&&heads>0) { const {x,y}=t; heads--; FO.later(.5,()=>{ if (on&&!w.result) send('hydraling',x,y,'The Hydra',power*.28); }); }
+    if (has['The Hydra']&&heads>0) { const {x,y}=t; heads--; FO.later(.5,()=>{ if (on&&!w.result) send('hydraling',x,y,'The Hydra',power*.16); }); }
     if (on.bomber) {
       const {x,y}=t, n=t.maxHp*on.bomber/100, out=kill.call(this,t,src,o);
       let sum=0; w.forNear(x,y,NEAR+FO.maxR,e=>{ if (e.alive&&e.side!==1&&!e.untargetable&&hypot(e.x-x,e.y-y)<NEAR+e.def.r) sum+=extra(e,n,t); });
@@ -160,11 +160,11 @@ FO.step=function (dt) {
   const out=step.call(this,dt);
   if (!on||w.result) return out;
   beat+=dt; const tick=beat>=.25?beat:0; if (tick) beat=0;
-  if (!clock.begun) { clock.begun=true; if (has.Vale) { const mine=w.units.filter(u=>u.alive&&ours(u)), x=mine.reduce((s,u)=>s+u.x,0)/mine.length, y=mine.reduce((s,u)=>s+u.y,0)/mine.length; for (let i=0;i<4;i++) send('skeleton',x+70,y+(i-1.5)*44,'Vale',power*1.6); } }
+  if (!clock.begun) { clock.begun=true; if (has.Vale) { const mine=w.units.filter(u=>u.alive&&ours(u)), x=mine.reduce((s,u)=>s+u.x,0)/mine.length, y=mine.reduce((s,u)=>s+u.y,0)/mine.length; for (let i=0;i<4;i++) send('skeleton',x+70,y+(i-1.5)*44,'Vale',power*1.1); } }
   if (on.babydragon&&!clock.burnt&&open!=null) { clock.burnt=true; for (const u of w.units.slice()) if (u.alive&&!ours(u)&&!u.untargetable) { const {x,y}=u; count('babydragon',extra(u,u.maxHp*on.babydragon/100,null),u); FO.fx?.flame?.(x,y); } }
   if (open!=null&&has['The Ogre']&&(clock.stomp+=dt)>=STOMP) {
     const h=w.units.find(u=>u.alive&&ours(u)&&u.first); clock.stomp=0;
-    if (h) { FO.emit?.('stomp',h); w.forNear(h.x,h.y,NEAR+FO.maxR,e=>{ if (e.alive&&!ours(e)&&!e.untargetable&&hypot(e.x-h.x,e.y-h.y)<NEAR+e.def.r) { FO.applyStatus(e,'stun',e.boss?.6:1.2,h); count('The Ogre',extra(e,h.maxHp*.12,h),e); } }); }
+    if (h) { FO.emit?.('stomp',h); w.forNear(h.x,h.y,NEAR+FO.maxR,e=>{ if (e.alive&&!ours(e)&&!e.untargetable&&hypot(e.x-h.x,e.y-h.y)<NEAR+e.def.r) { FO.applyStatus(e,'stun',e.boss?.6:1.2,h); count('The Ogre',extra(e,h.maxHp*.25,h),e); } }); }
   }
   if (open!=null&&has.Medusa&&(clock.stone+=dt)>=STONE) {
     clock.stone=0; const l=w.units.filter(u=>u.alive&&!ours(u)&&!u.untargetable&&!u.stunned&&!u.boss), t=l.length?l.reduce((a,b)=>b.hp>a.hp?b:a):w.units.find(u=>u.alive&&!ours(u)&&u.boss&&!u.stunned);
