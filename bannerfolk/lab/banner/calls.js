@@ -8,7 +8,7 @@
 'use strict';
 const R=FO.draftRules, w=FO.world, {min,max,hypot,round}=Math;
 const env=typeof process!=='undefined'&&process.env||{};
-const NEAR=105, HALF=.5, FREE=!!env.FREE;
+const NEAR=env.NEAR?+env.NEAR:105, HALF=.5, FREE=!!env.FREE;
 const p=n=>`<b>${n}</b>`, pc=n=>p(n+'%'), secs=n=>`${p(n)} seconds`;
 const alive=u=>u.alive&&!u.under&&!u.carried, ours=u=>u?.side===1, foe=u=>alive(u)&&u.side!==1&&!u.untargetable, mate=u=>alive(u)&&ours(u);
 const foes=()=>w.units.filter(foe), mates=()=>w.units.filter(mate), dist=(a,b)=>hypot(a.x-b.x,a.y-b.y);
@@ -73,6 +73,7 @@ const trophies={
   'The Hydra':{id:'hydra_great',name:'Young hydras',color:'#8ad08a',aim:'spot',say:`${p('Two')} young hydras fight for you.`,do:(q,n,f)=>{ help('hydraling',q,.6,2,f); }},
   Vale:{id:'necro_king',name:'Skeletons',color:'#b48aff',aim:'spot',say:`${p('Five')} skeletons fight for you.`,do:(q,n,f)=>{ help('skeleton',q,.35,5,f); }},
 };
+if (env.UP) for (const f of ['bomber','catapult','alchemist','minotaur','vampire','snowman','ghost','troll','golem','monkey']) calls[f].n=calls[f].n.map(x=>x*env.UP);
 const FORCE=env.CALLS?JSON.parse(env.CALLS):{};
 for (const f in FORCE) calls[f].n=FORCE[f];
 for (const x of [...Object.values(calls),...Object.values(trophies)]) { x.kind??='damage'; x.unit??='%'; }

@@ -44,7 +44,7 @@ function says(f) {
 // list: [{f, html, name, words}]. hero: who carries the banner.
 // groups: [{at, behind, html}]
 function up(list,hero,groups=[]) {
-  soon.replaceChildren(...groups.filter(g=>g.at).map(g=>{ const n=el('div','w-in'+(g.behind?' back':''),`${g.html}<b></b>`); n.at=g.at; return n; })); soon.hidden=false;
+  soon.replaceChildren(...groups.filter(g=>g.at).map(g=>{ const n=el('div','w-in'+(g.behind?' back':''),`${g.html}<b></b>`); n.at=g.at; return n; })); soon.hidden=false; count();
   items=list; boss=hero; aim=at=read=null; come=[]; pace=1; row.replaceChildren(); said='';
   for (const x of list) {
     const b=el('button','',`${x.html}<b>${x.name}</b>`); b.type='button'; b.dataset.f=x.f; b.style.setProperty('--c',line(x.f).color);
@@ -67,15 +67,17 @@ function drop() { aim=at=null; field.hidden=true; sync(); }
 // Dragged from the button straight onto the field.
 function grab(e,b) {
   const id=e.pointerId, from={x:e.clientX,y:e.clientY}; let out=false;
-  const move=e=>{ if (e.pointerId!==id) return; if (!out&&hypot(e.clientX-from.x,e.clientY-from.y)>14) out=true; if (out) { at=over(e)?null:spot(e); sync(); } };
+  const move=e=>{ if (e.pointerId!==id) return; if (!out&&hypot(e.clientX-from.x,e.clientY-from.y)>14) out=true; if (out) { at=over(e)?null:spot(e,true); sync(); } };
   const end=e=>{ if (e.pointerId!==id) return; removeEventListener('pointermove',move); removeEventListener('pointerup',end); removeEventListener('pointercancel',end); if (out&&e.type==='pointerup') { if (at) send(); else drop(); } };
   addEventListener('pointermove',move); addEventListener('pointerup',end); addEventListener('pointercancel',end);
 }
 const over=e=>{ const r=bar.getBoundingClientRect(); return e.clientY>r.top-6; };
-const spot=e=>({x:v.cam.x+e.clientX/v.cam.z,y:v.cam.y+(e.clientY-(e.pointerType==='touch'?26:0))/v.cam.z});
-field.addEventListener('pointerdown',e=>{ if (e.button) return drop(); e.preventDefault(); held=e.pointerId; at=spot(e); sync(); });
-field.addEventListener('pointermove',e=>{ if (e.pointerType==='touch'&&held!==e.pointerId) return; at=spot(e); sync(); });
-field.addEventListener('pointerup',e=>{ if (e.button) return; held=null; at=spot(e); send(); });
+// A tap counts where it lands. Whoever drags a finger sees the place above it.
+const spot=(e,drag)=>({x:v.cam.x+e.clientX/v.cam.z,y:v.cam.y+(e.clientY-(drag&&e.pointerType==='touch'?30:0))/v.cam.z});
+let down_=null; const dragged=e=>down_&&(down_.far||=hypot(e.clientX-down_.x,e.clientY-down_.y)>12);
+field.addEventListener('pointerdown',e=>{ if (e.button) return drop(); e.preventDefault(); held=e.pointerId; down_={x:e.clientX,y:e.clientY}; at=spot(e); sync(); });
+field.addEventListener('pointermove',e=>{ if (e.pointerType==='touch'&&held!==e.pointerId) return; at=spot(e,dragged(e)); sync(); });
+field.addEventListener('pointerup',e=>{ if (e.button) return; held=null; at=spot(e,dragged(e)); down_=null; send(); });
 field.addEventListener('contextmenu',e=>{ e.preventDefault(); drop(); });
 addEventListener('keydown',e=>{ if (bar.hidden) return; if (e.key==='Escape'&&aim) { e.stopPropagation(); drop(); } const i=+e.key-1; if (i>=0&&items[i]&&fighting()) { e.stopPropagation(); pick(items[i].f); } },true);
 function send() {

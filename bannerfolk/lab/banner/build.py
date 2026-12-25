@@ -24,6 +24,8 @@ changes = theirs.changes + [
     # Time nearly stops while you aim, and hand.js draws on the field.
     (MARCH, 'const step = dt*speed*(FO.bannerMoment?.pace(dt,speed) ?? 1);', 'const step = dt*speed*(FO.draft.slow?.() ?? 1);'),
     (MARCH, '  lead?.draw(pen,v,reduced.matches);', '  lead?.draw(pen,v,reduced.matches);\n  if (phase===\'fight\') FO.draft.draw?.(pen,v);'),
+    # No rings from the game's own hints before a fight.
+    (MARCH, 'if (answers && s.field>1 && (phase===\'choice\'||phase===\'ready\')) {', 'if (false) {'),
     # No numbers over whoever the hero hits.
     ('js/march-leader.js', '  if (!actor || source!==actor || victim.side===actor.side || !amount) return;', '  return;'),
     # Fighters as large as the screen allows: the camera also comes closer again.

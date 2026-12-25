@@ -4,7 +4,7 @@
 (function (FO) {
 'use strict';
 const R=FO.draftRules, C=FO.chapterRules, P=FO.patches, S=FO.draftStage, Road=FO.journeyRoad, D=FO.draft;
-const w=FO.world, v=FO.view, box=document.getElementById('draft'), KEY='bannerfolk.patches.2';
+const w=FO.world, v=FO.view, box=document.getElementById('draft'), KEY='bannerfolk.patches.3';
 const wait=ms=>new Promise(r=>setTimeout(r,ms*(D.pace??1))), calm=matchMedia('(prefers-reduced-motion: reduce)');
 const el=(tag,cls,html)=>{ const n=document.createElement(tag); if (cls) n.className=cls; if (html!=null) n.innerHTML=html; return n; };
 const text=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
