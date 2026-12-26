@@ -59,7 +59,7 @@ function wise(r,{place=true,time=true,again,m,keep=!!m&&!m.last,safe=null}={}) {
   const PATIENT=PAR*(again?.5+r():1); let t=1; const at={}; return dt=>{
     if (w.time<t) return; t=w.time+.25; const u=usual(), h=P.leader(); let top=null;
     if (!foes().length||!mates().length) return; const won=keep&&P.leader()&&ahead()>(safe??SAFE);
-    for (const f of P.left()) { const save=keep&&P.times(f)<2; if (save&&won) continue; const [q,v]=best(f,P.on[f]); if (!q) continue; const par=time?PATIENT*u*fade()*(!h?0:h.hp<h.maxHp*.35?.3:1)*(save?SAVE:1):0; // Once the hero has fallen it is now or never.
+    for (const f of P.left()) { const save=keep&&P.spare()<=(P.KEPT||2); if (save&&won) continue; const [q,v]=best(f,P.on[f]); if (!q) continue; const par=time?PATIENT*u*fade()*(!h?0:h.hp<h.maxHp*.35?.3:1)*(save?SAVE:1):0; // Once the hero has fallen it is now or never.
       if (time?v>=par&&v>0:w.time>(at[f]??=2+r()*18)) if (!top||v/(par+1)>top[2]) top=[f,q,v/(par+1)]; }
     if (top&&P.call(top[0],place?top[1]:pickOf(spots(top[0]),r))) t=w.time+.6;
   };

@@ -14,6 +14,6 @@ let plan=null; const step=F.step;
 F.step=function (dt) { plan?.(dt); return step.call(this,dt); };
 function play(m,seed,caller) {
   plan=caller||null; const won=fight(m.mine,[...m.crew,...m.foe],seed,null,m.n,m), us=F.world.units; plan=null;
-  return {won,time:F.world.time,done:{...F.patches.done},seen:F.patches.report(),used:{...F.patches.used},kept:C?C.unused():{},left:us.filter(u=>u.alive&&u.team===1&&u.tag).length,foes:us.filter(u=>u.alive&&u.side!==1).length};
+  return {won,time:F.world.time,done:{...F.patches.done},seen:F.patches.report(),used:{...F.patches.used},kept:C?C.unused():0,left:us.filter(u=>u.alive&&u.team===1&&u.tag).length,foes:us.filter(u=>u.alive&&u.side!==1).length};
 }
 module.exports={F,R,C,P:F.patches,fight,play};

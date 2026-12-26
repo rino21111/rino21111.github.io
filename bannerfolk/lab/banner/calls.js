@@ -22,7 +22,7 @@ const hurt=R.hurt, leader=()=>w.units.find(u=>u.alive&&ours(u)&&u.first), // Als
   holder=()=>w.units.find(u=>u.alive&&u.first);
 
 /* ---------- what a call does ---------- */
-let on=null, dealt={mine:{},theirs:{}}, taken={}, stuck={}, burnt=0, maker='', fell=null, whole={}, done={}, used={}, more={}, ids={}, lost=[], fallen=[], grounds=[], now_='', quiet=false;
+let on=null, dealt={mine:{},theirs:{}}, taken={}, stuck={}, burnt=0, maker='', fell=null, whole={}, done={}, used={}, budget=0, extra=0, ids={}, lost=[], fallen=[], grounds=[], now_='', quiet=false;
 const count=(f,n)=>{ if (f&&n>0) done[f]=(done[f]||0)+n; };
 // A share of somebody's full health.
 const share=(u,n)=>u.maxHp*n/100*(u.chief?BOSS:u.boss?HALF:1), time=(u,s)=>u.boss?s*HALF:s;
@@ -119,9 +119,9 @@ regen.onUpdate=function (u) {
   // Once everybody hits harder, trolls heal less and less, or a last one could outlast a whole team.
   u.hp=was+(u.hp-was)/late()**2; if (!ours(u)) healed[named(u)]=(healed[named(u)]||0)+u.hp-was;
 };
-function begin(list=[],won=[],kept={}) {
+function begin(list=[],won=[],kept=0) {
   healed={}; falls=[]; team=w.units.filter(ours).length;
-  on={}; done={}; used={}; more={...kept}; ids={}; away=[]; dealt={mine:{},theirs:{}}; taken={}; stuck={}; burnt=0; fell=null; maker=w.units.find(u=>ours(u)&&R.family(u.def.id)==='necromancer')?.def.id||''; lost=[]; fallen=[]; grounds=[];
+  on={}; done={}; used={}; budget=hand(list.length+won.length,kept); extra=+kept||0; ids={}; away=[]; dealt={mine:{},theirs:{}}; taken={}; stuck={}; burnt=0; fell=null; maker=w.units.find(u=>ours(u)&&R.family(u.def.id)==='necromancer')?.def.id||''; lost=[]; fallen=[]; grounds=[];
   for (const x of list) { on[x.family]=worth(x.family,x.stars); ids[x.family]=x.hero?'':x.id; }
   for (const n of won) on[n]=0;
   if (TOUGH) { const l=w.units.filter(ours), h=l.find(u=>u.first), m=mean(l.map(u=>u.maxHp))*TOUGH; if (h&&h.maxHp<m) h.hp=h.maxHp=round(m); }
@@ -130,8 +130,12 @@ function begin(list=[],won=[],kept={}) {
 const rally=R.rally;
 R.rally=(units,m={})=>{ if (m.chapter) R.law.hp=FO.chapterRules.LIVE[m.chapter-1]; rally(units,{...m,hero:null}); FO.chapterRules?.rally(units,m); begin(FO.chapterRules&&m.hero?FO.chapterRules.calls(m):m.banner||[],m.won,m.kept); };
 // Who is still to be called, and whether anyone would come.
-// used: how often everyone was called. times: how often they still can be.
-const times=f=>on&&f in on?1+(more[f]||0)-(used[f]||0):0, left=()=>on?Object.keys(on).filter(times):[], ready=f=>!w.result&&times(f)>0&&(FREE||!!holder()||grace()>0);
+// However many there are to call, there are so many calls in a battle, each for somebody else.
+// What was kept from the last one comes on top, and with that somebody can be called again.
+const HAND=env.HAND?+env.HAND:4, hand=(n,kept)=>min(HAND,n)+(+kept||0);
+// used: how often everyone was called. spare: how many calls are left. times: how often somebody still can be called.
+const spare=()=>on?max(0,budget-Object.values(used).reduce((s,n)=>s+n,0)):0, again=()=>max(0,extra-Object.values(used).reduce((s,n)=>s+n-1,0));
+const times=f=>on&&f in on?used[f]?used[f]<2?min(1,again(),spare()):0:min(1,spare()):0, left=()=>on?Object.keys(on).filter(times):[], ready=f=>!w.result&&times(f)>0&&(FREE||!!holder()||grace()>0);
 // How long somebody can still be called once the hero has fallen, and who gets back up first.
 const LASTS=env.LASTS?+env.LASTS:6, grace=()=>on&&fell!=null?max(0,fell+LASTS-w.time):0, next=()=>lost.find(x=>x.first)||lost.at(-1); grace.lasts=LASTS;
 // What is left of either side, and who did how much of the damage: to look back on.
@@ -214,5 +218,5 @@ FO.step=function (dt) {
   if (tick) { grounds=grounds.filter(g=>g.until>w.time); for (const g of grounds) near(foes(),g.q).forEach(u=>wound(u,share(u,g.n)*tick,g.f)); }
   return out;
 };
-FO.patches={patches:calls,trophies,worth,say,begin,rest,within,call,ready,left,times,line,grace,safe,self,weak,get next(){return next();},NEAR,GROWTH:[1,1.35,1.7,2.05,2.4],foes,mates,near,closest,leader,holder,LONG,get away(){return away;},get due(){return due();},get groups(){return groups;},get on(){return on;},get used(){return used;},get done(){return done;},get lost(){return lost;},get fallen(){return fallen;},get grounds(){return grounds;},report};
+FO.patches={patches:calls,trophies,worth,say,begin,rest,within,call,ready,left,times,spare,hand,HAND,get budget(){return budget;},line,grace,safe,self,weak,get next(){return next();},NEAR,GROWTH:[1,1.35,1.7,2.05,2.4],foes,mates,near,closest,leader,holder,LONG,get away(){return away;},get due(){return due();},get groups(){return groups;},get on(){return on;},get used(){return used;},get done(){return done;},get lost(){return lost;},get fallen(){return fallen;},get grounds(){return grounds;},report};
 })(typeof window==='undefined'?global.FO:window.FO);

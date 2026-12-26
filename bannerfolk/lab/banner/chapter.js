@@ -102,7 +102,7 @@ function meet(g) {
   const like=free.filter(f=>kind(f)===l.style).slice(0,2);
   for (const f of [...like,...free.filter(f=>!like.includes(f))]) if (pool.length<room+THEIRS+SPARE) pool.push(star(f));
   return {n,chapter:c,captain:l,last,crew:Array(many).fill(id),mine,foe:[],pool:shuffle(pool,rand),left:{mine:room,foe:THEIRS},
-    aides,power:POWER[n-1],might:might(l,c),hero:g.hero,banner:g.banner.slice(),kept:{...g.kept},won:g.won.slice(),turn:room&&n%2?'mine':'foe',log:[]};
+    aides,power:POWER[n-1],might:might(l,c),hero:g.hero,banner:g.banner.slice(),kept:+g.kept||0,won:g.won.slice(),turn:room&&n%2?'mine':'foe',log:[]};
 }
 // A battle further on, as far as anybody can know: whom they bring, and that they pick two.
 const coming=(g,n)=>{ const l=foe(g,n), c=chapter(n), [id,many]=crewOf(l,c); return {n,chapter:c,captain:l,aides:part(n)===PER?g.lost.map(who):[],crew:Array(many).fill(id),foe:[],left:{foe:THEIRS}}; };
@@ -153,12 +153,12 @@ function groups(m) {
 // After a battle everybody stays. Whoever beat you will stand by the boss of the
 // chapter. A boss you beat leaves something on your banner.
 function after(g,m,won,left=unused(),seen=null) {
-  g.kept=Object.fromEntries(Object.entries(won||LOSER?left:{}).map(([f,n])=>[f,Math.min(KEEP,n)]).filter(x=>x[1])); g.best=best(m,seen);
+  g.kept=won||LOSER?Math.min(KEEP,left):0; g.best=best(m,seen);
   g.band=m.mine.filter(id=>id!==g.hero.id); g.log.push({n:g.n,who:m.captain.name,won});
   if (m.last) { if (won) { g.won.push(m.captain.name); g.lost=[]; } } else if (!won) g.lost.push(m.captain.name);
 }
-// Whoever wins keeps the calls they did not use for the next battle, up to so many of each.
-const KEEP=set('KEEP',1), LOSER=set('LOSER',0), unused=()=>Object.fromEntries(P.left().map(f=>[f,P.times(f)]));
+// Whoever wins keeps the calls they did not use for the next battle, up to so many.
+const KEEP=set('KEEP',2), LOSER=set('LOSER',0), unused=()=>P.left().length?P.spare():0;
 // Whoever of the band did the most damage in a battle leaves a stronger patch right after it.
 const BEST=set('BEST',1), best=(m,seen)=>{ const l=m.mine.filter(id=>id!==m.hero.id&&seen?.did?.[id]>0); return l.length?most(l,id=>seen.did[id]):null; };
 const starsOf=(g,id)=>step(id)+(BEST&&id===g.best?BEST:0);
@@ -173,7 +173,7 @@ const places=g=>PLACES[ahead(g)-1], roomLeft=g=>places(g)-g.banner.length;
 function giveUp(g,id,at) {
   if (!g.band.includes(id)||!(roomLeft(g)>0||g.banner[at])) return null;
   const x={family:family(id),id,stars:starsOf(g,id),n:g.n};
-  g.band=g.band.filter(x=>x!==id); if (roomLeft(g)>0) g.banner.push(x); else { delete g.kept?.[g.banner[at].family]; g.banner[at]=x; } return x;
+  g.band=g.band.filter(x=>x!==id); if (roomLeft(g)>0) g.banner.push(x); else g.banner[at]=x; return x;
 }
 const can=(id,g)=>step(id)<(g?CAP[ahead(g)-1]:3)?next(id):[];
 function evolve(g,id,to) {
@@ -181,5 +181,5 @@ function evolve(g,id,to) {
   if (id===g.hero.id) g.hero={...g.hero,id:to}; else g.band=g.band.map(x=>x===id?to:x);
   return true;
 }
-FO.chapterRules={LAST,PER,CHAPTERS,PLACES,CAP,FULL,POWER,STEP,HERO,tough,LIVE,rivals,bosses,folk,part,chapter,ahead,boss,brings,who,begin,heroes,foe,land,meet,take,pick,rally,waves,groups,coming,foes,after,over,canAgain,again,places,roomLeft,giveUp,can,evolve,calls,best,starsOf,unused,BEST};
+FO.chapterRules={LAST,PER,CHAPTERS,PLACES,CAP,FULL,POWER,STEP,HERO,tough,LIVE,rivals,bosses,folk,part,chapter,ahead,boss,brings,who,begin,heroes,foe,land,meet,take,pick,rally,waves,groups,coming,foes,after,over,canAgain,again,places,roomLeft,giveUp,can,evolve,calls,best,starsOf,unused,BEST,KEEP};
 })(typeof window==='undefined'?global.FO:window.FO);
