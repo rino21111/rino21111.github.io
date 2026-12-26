@@ -1,6 +1,7 @@
 // Many whole runs on all cores, and what came of them:
 //   node lab/banner/many.js RUNS [FROM] [CALL]     CALL: wise (default), quick, hasty ... (callers.js)
 //   node lab/banner/many.js read FILE...           only adds up what was written before
+//   node lab/banner/many.js even SPEED FILE...     says how to even out the rivals
 // WHO=1 adds how it went against every rival and for every hero.
 // Whatever chapter.js and calls.js read from the environment works here too.
 'use strict';
@@ -20,6 +21,17 @@ function sum(name,l) {
   }
 }
 if (process.argv[2]==='read') { for (const f of process.argv.slice(3)) sum(path.basename(f),fs.readFileSync(f,'utf8').trim().split('\n').map(JSON.parse)); process.exit(); }
+// How strong every rival has to be made (FO.evened in even.js) for all of them to be beaten
+// about as often in the same battle. Every file is held against itself.
+if (process.argv[2]==='even') {
+  const might={...global.FO.evened}, by={}, line=[], L=p=>{ p=Math.max(.03,Math.min(.97,p)); return Math.log(p/(1-p)); };
+  for (const f of process.argv.slice(4)) {
+    const o=fs.readFileSync(f,'utf8').trim().split('\n').flatMap(x=>JSON.parse(x).out), won=o=>o.once??o.won?1:0, base={}; for (const x of o) { const b=base[x.n]??=[0,0]; b[0]+=won(x); b[1]++; }
+    for (const x of o) { const b=by[x.who+x.c]??=[0,0,0]; b[0]+=won(x); b[1]+=base[x.n][0]/base[x.n][1]; b[2]++; }
+  }
+  for (const [k,[w,want,n]] of Object.entries(by)) { const d=L((w+6*want/n)/(n+6))-L(want/n), old=might[k]||1; might[k]=+(old*Math.exp(+process.argv[3]*Math.max(-1.6,Math.min(1.6,d)))).toPrecision(3); if (Math.abs(d)>.35) line.push(`${k} ${pc(w,n)} of ${n}, others ${pc(want,n)}: ${old} > ${might[k]}`); }
+  console.log(line.join('\n')); console.log('FO.evened='+JSON.stringify(might)+';'); process.exit();
+}
 const runs=+process.argv[2]||96, from=+process.argv[3]||0, call=process.argv[4]||'wise', cores=+process.env.CORES||Math.max(2,os.cpus().length-2), out=path.join(os.tmpdir(),`banner-${call}-${from}-${runs}-${process.pid}.jsonl`), t0=Date.now();
 Promise.all(Array.from({length:cores},(_,i)=>new Promise(ok=>{ let s=''; const c=spawn('node',[path.join(__dirname,'learn.js'),'play',i,cores,runs,path.join(__dirname,'mind.json'),from,'.05'],{env:{...process.env,CALL:call},stdio:['ignore','pipe','inherit']}); c.stdout.on('data',d=>{ s+=d; }); c.on('close',()=>ok(s.trim())); }))).then(l=>{
   const all=l.filter(Boolean).join('\n'); fs.writeFileSync(out,all+'\n'); sum(call,all.split('\n').map(JSON.parse)); console.log(`${Math.round((Date.now()-t0)/1000)} s on ${cores} cores, kept in ${out}`);
