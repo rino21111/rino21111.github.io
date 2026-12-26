@@ -46,7 +46,9 @@ const mind=(w,noise)=>{
     // Whoever goes takes the place that is free, or the one where it helps most.
     give:(g,id,r)=>best(w,g,id)[0]-g.keep+luck(r),
     cover:(g,id)=>best(w,g,id)[1],
-    grow:(g,id,r)=>{ const up=C.can(id,g)[0], band=[him(g),...g.band].map(x=>x===id?up:x); let v=hope(w,g,band,g.banner);
+    // GROW: a fixed way instead, the hero first (hero), last (others), or whoever is furthest behind (even).
+    grow:(g,id,r)=>{ const way=process.env.GROW; if (way) return (way==='even'?-R.step(id):(id===him(g))===(way==='hero')?9:0)+r();
+      const up=C.can(id,g)[0], band=[him(g),...g.band].map(x=>x===id?up:x); let v=hope(w,g,band,g.banner);
       // Or it is for the banner, the next time round.
       if (id!==him(g)) v=Math.max(v,best(w,{...g,n:g.n+1,band:band.slice(1)},up)[0]-.005); return v+luck(r); },
   };

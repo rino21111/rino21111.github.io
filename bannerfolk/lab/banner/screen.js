@@ -137,7 +137,7 @@ function over_page(cls,label,html,words) {
 function guide() {
   const x=game.banner[0]||{family:'troll',id:'troll',stars:0}, each=l=>l.map((n,i)=>`${nth[n]} in chapter ${i+1}`).join(', ').replace(/, ([^,]*)$/,' and $1');
   over_page('j-page','How to play',`<h2>How to play</h2><ul>
-    <li><h3>Your team</h3><p>Before every battle you and your rival take turns to pick fighters. Whoever you pick stays with you.</p></li>
+    <li><h3>Your team</h3><p>Before every battle you and your rival take turns to pick fighters. Whoever you pick stays with you. After a battle one of your fighters gains a star, which adds ${Math.round(C.STEP*100)}% health and damage.</p></li>
     <li><h3>Your banner</h3>${swatch(x,'large')}<p>After a battle you can give up one fighter for good. They become a patch, and you can call them back once in every battle. Whoever did the most damage in the last battle gets one star more as a patch.</p><p>There is room for ${each(C.PLACES)}. After that a new patch covers an old one.</p></li>
     <li><h3>In a battle</h3><p>Tap a button, then the place. Time nearly stops while you choose. Every button works once in a battle. If you win without using it, it works twice in the next battle.</p><p>Tap the field and ${game.hero?text(lead()):'your hero'} goes there, stays, and only fights whoever comes close enough. Tap an enemy and ${game.hero?text(lead()):'your hero'} attacks. Tap ${game.hero?text(lead()):'your hero'} and they fight on their own again. If ${game.hero?text(lead())+' falls':'your hero falls'}, you have ${P.grace.lasts} seconds left for calls.</p></li>
     <li><h3>Chapters</h3><p>Five battles and a boss. A rival who beats you fights beside the boss, and if the boss beats you the run is over. Once in every chapter you can fight a lost battle again, and pick your new fighters for it again.</p></li></ul>`,'Close');
@@ -379,7 +379,7 @@ function evolve(first) {
   let cards, say, ok, back;
   if (!id) {
     cards=deck(able.map(x=>card(x,{go:()=>{ picked=x; aim=null; evolve(); }})),S.tall()?able.length>6||able.length===4?4:3:able.length);
-    say=ask(`One of them gains a star. They get stronger, and so does what they do when you call them. ${top<3?`In chapter ${C.ahead(game)} fighters can have ${nth[top]} star${top>1?'s':''} at most.`:''}`); ok=button('d-go','Choose who evolves',()=>{}); ok.disabled=true;
+    say=ask(`One of them gains a star. Every star adds ${Math.round(C.STEP*100)}% health and damage, and their call gets stronger. ${top<3?`In chapter ${C.ahead(game)} fighters can have ${nth[top]} star${top>1?'s':''} at most.`:''}`); ok=button('d-go','Choose who evolves',()=>{}); ok.disabled=true;
   } else {
     cards=deck(ways.map(x=>card(x,{as:name(x),on:aim===x,under:`<small class="does">${text(does(x))}</small>`,go:()=>{ aim=x; evolve(); }})),S.tall()?ways.length>4?3:Math.min(3,Math.max(2,ways.length)):Math.max(3,ways.length));
     say=el('div','say ask',say_(key(id),step(id),step(id)+1));
