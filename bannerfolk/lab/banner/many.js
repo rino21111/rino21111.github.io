@@ -13,6 +13,9 @@ function sum(name,l) {
   console.log(`${name}: ${n} runs | bosses beaten ${[1,2,3].map(c=>pc(l.filter(g=>g.won||g.reached>c).length,n)).join(' ')} | battles won ${by.slice(0,6).join(' ')} / ${by.slice(6,12).join(' ')} / ${by.slice(12).join(' ')} | median battle ${Math.round(mid(l.flatMap(x=>x.out.map(o=>o.time))))} s`);
   // How many of the calls they had they made, and how many battles somebody was called twice in.
   const o=l.flatMap(x=>x.out).filter(o=>o.kept), had=o.reduce((s,o)=>s+o.banner.length+o.has.length+1+Object.values(o.kept).reduce((s,n)=>s+n,0),0), made=o.flatMap(o=>Object.values(o.used)); if (o.length) console.log(`   made ${pc(made.reduce((s,n)=>s+n,0),had)} of their calls, ${pc(made.filter(n=>n>1).length,made.length)} of them called twice | gave up whoever did most ${pc(l.reduce((s,x)=>s+x.out.filter((o,i)=>o.best&&x.out[i+1]?.banner.some(b=>b[2]===o.n&&F(o.best)===b[0])).length,0),l.reduce((s,x)=>s+x.out.filter((o,i)=>x.out[i+1]?.banner.some(b=>b[2]===o.n)).length,0))} of the times`);
+  // How much of the enemies' health their own fighters took, not the calls, and how often half the team fell within four seconds.
+  const each=f=>[1,2,3].map(c=>{ const o=l.flatMap(x=>x.out).filter(o=>o.c===c&&o.own!=null); return o.length?Math.round(100*o.reduce((s,o)=>s+f(o),0)/o.length)+'%':'-'; }).join(' ');
+  console.log(`   their own fighters took ${each(o=>Math.min(1,o.own))} of the enemies' health | half the team fell within 4 s in ${each(o=>o.sudden>=.5?1:0)} of the battles`);
   // WHO=1: how often every rival was beaten at the first try, [battle, wins, times], and how far every hero came.
   if (process.env.WHO) {
     const by={}, hero={};

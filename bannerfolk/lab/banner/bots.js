@@ -32,7 +32,7 @@ function run(seed,mind,{on=!!process.env.ON,log}={}) {
     // A lost battle can be fought again, once a chapter. They keep it for the boss, unless it is the last chance.
     if (!x.won&&m.last&&C.canAgain(g)) { C.again(g); x=play(m,s,plans[CALL](R.dice(s^9),true,m)); }
     C.after(g,m,x.won,x.kept,x.seen);
-    out.push({n:g.n,who:m.captain.name,c:m.chapter,won:x.won,once,has:m.won,aides:m.aides.map(a=>a.name),time:x.time,mine:m.mine,foe:m.foe,banner:m.banner.map(b=>[b.family,b.stars,b.n]),done:x.done,left:x.left,used:x.used,kept:m.kept,best:g.best});
+    out.push({n:g.n,who:m.captain.name,c:m.chapter,won:x.won,once,has:m.won,aides:m.aides.map(a=>a.name),time:x.time,mine:m.mine,foe:m.foe,banner:m.banner.map(b=>[b.family,b.stars,b.n]),done:x.done,left:x.left,used:x.used,kept:m.kept,best:g.best,own:x.seen.own,sudden:x.seen.sudden});
     log?.(g,m,x);
     if (C.over(g,m,x.won)&&(!on||m.n===C.LAST)) return {seed,won:x.won,reached:m.chapter,out,banner:g.banner,band:m.mine};
     // To measure the later chapters, a run can go on past a boss that won.

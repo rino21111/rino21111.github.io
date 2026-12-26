@@ -91,6 +91,7 @@ const trophies={
 };
 const FORCE=env.CALLS?JSON.parse(env.CALLS):{};
 for (const f in FORCE) calls[f].n=FORCE[f];
+if (env.PART) for (const f of 'bomber catapult babydragon alchemist wizard minotaur vampire mummy'.split(' ')) calls[f].n=calls[f].n.map(n=>round(n*env.PART*2)/2);
 for (const x of [...Object.values(calls),...Object.values(trophies)]) { x.kind??='damage'; x.unit??='%'; }
 // A fourth star only ever comes on top (chapter.js): as much more again as the third.
 for (const x of Object.values(calls)) x.n=[...x.n,min(x.most||999,x.n[3]*2-x.n[2])];
@@ -109,6 +110,9 @@ function arrive() { if (!away.length) return; const at=due(), l=away.filter(u=>u
 function rest() { on=null; used={}; done={}; away=[]; lost=[]; fallen=[]; grounds=[]; fell=null; }
 // How much the other side healed all by itself, to say so afterwards.
 let healed={};
+// When yours fell, for the bots: how large a part of the team fell within four seconds.
+let falls=[], team=0;
+const sudden=()=>max(0,...falls.map(a=>falls.filter(b=>b>=a&&b-a<=4).length))/(team||1);
 const regen=FO.traits.regen, heals=regen.onUpdate;
 regen.onUpdate=function (u) {
   const was=u.hp; heals.apply(this,arguments); if (!on||u.hp<=was) return;
@@ -116,7 +120,7 @@ regen.onUpdate=function (u) {
   u.hp=was+(u.hp-was)/late()**2; if (!ours(u)) healed[named(u)]=(healed[named(u)]||0)+u.hp-was;
 };
 function begin(list=[],won=[],kept={}) {
-  healed={};
+  healed={}; falls=[]; team=w.units.filter(ours).length;
   on={}; done={}; used={}; more={...kept}; ids={}; away=[]; dealt={mine:{},theirs:{}}; taken={}; stuck={}; burnt=0; fell=null; maker=w.units.find(u=>ours(u)&&R.family(u.def.id)==='necromancer')?.def.id||''; lost=[]; fallen=[]; grounds=[];
   for (const x of list) { on[x.family]=worth(x.family,x.stars); ids[x.family]=x.hero?'':x.id; }
   for (const n of won) on[n]=0;
@@ -135,7 +139,7 @@ function report() {
   const left=mine=>[...w.units,...away].reduce((s,u)=>s+(u.alive&&u.start&&!u.sent&&ours(u)===mine?min(own(u,u.hp),u.start):0),0)/(whole[mine]||1);
   const top=l=>{ const all=Object.values(l).reduce((s,x)=>s+x,0), id=Object.keys(l).sort((a,b)=>l[b]-l[a])[0]; return id?{id,part:l[id]/all}:null; };
   const parts=(l,of)=>{ const all=Object.values(of).reduce((s,x)=>s+x,0)||1; return Object.fromEntries(Object.entries(l).map(([k,x])=>[k,x/all])); };
-  return {mine:left(true),theirs:left(false),up:[...w.units,...away].filter(u=>u.alive&&u.boss&&!ours(u)).map(named),best:top(dealt.mine),worst:top(dealt.theirs),did:parts(dealt.mine,dealt.mine),took:parts(taken,taken),held:{...stuck},healed:{...healed},whole:whole[false],fire:burnt/(burnt+Object.values(dealt.theirs).reduce((s,x)=>s+x,0)||1)};
+  return {mine:left(true),theirs:left(false),up:[...w.units,...away].filter(u=>u.alive&&u.boss&&!ours(u)).map(named),best:top(dealt.mine),worst:top(dealt.theirs),did:parts(dealt.mine,dealt.mine),took:parts(taken,taken),held:{...stuck},healed:{...healed},whole:whole[false],sudden:sudden(),own:Object.values(dealt.mine).reduce((s,x)=>s+x,0)/(whole[false]||1),fire:burnt/(burnt+Object.values(dealt.theirs).reduce((s,x)=>s+x,0)||1)};
 }
 // They need a moment to arrive. One enemy or fighter is followed until then.
 const ARRIVE=.35;
@@ -179,6 +183,7 @@ FO.kill=function (t,src,o) {
   if (!t.alive) {
     // The battle is not over while somebody is still on the way.
     if (away.length&&!mine&&!w.units.some(u=>u.alive&&u.side!==1)) arrive();
+    if (t.tag&&mine&&!t.sent) falls.push(w.time);
     if (t.tag) lost.push(x); else if (!mine&&plain) fallen.push(x);
     if (t.first&&!holder()) { fell=w.time; FO.emit?.('hero-fell',at); }
     if (bad) { FO.emit?.('call-land',at,NEAR,bad.f); near(foes(),at).forEach(u=>lose(u,bad.n,bad.f)); }

@@ -24,7 +24,7 @@ const STEP=set('STEP',.2), HERO=set('HERO',1.35), LIVE=set('LIVE',[1.3,1.5,1.8])
 // team does not fall within a few seconds.
 const SOFT=set('SOFT',[1,.75,.5]);
 // What the other side brings along fights this much harder from battle to battle.
-const POWER=set('POWER',FO.power||Array(LAST).fill(1)), AIDE=set('AIDE',.6);
+const POWER=set('POWER',FO.power||Array(LAST).fill(1)).map((x,i)=>x*(+env['K'+(1+Math.floor(i/PER))]||1)), AIDE=set('AIDE',.6);
 for (const id in FO.strength) R.table[id][2]=FO.strength[id];
 // How much stronger the hero is than the same fighter in the band. Heroes who fight up close get hit more, so they get more.
 const TOUGH=set('TOUGHER',{knight:1.25,viking:1.22,shielder:1.25,valkyrie:1.07,pikeman:1.05,archer:1.09,alchemist:1.25,witch:.95,wizard:.81,ninja:.82}), tough=id=>HERO*(TOUGH[family(id)]||1);
