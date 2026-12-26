@@ -20,6 +20,9 @@ const PLACES=set('PLACES',[4,5,6]), CAP=set('CAP',[1,2,3]);
 const FIRST=4, PICKS=2, THEIRS=2, SPARE=2, STARS=set('STARS',[0,.2,.35,.5,.6,.7, .8,.9,1.05,1.2,1.3,1.4, 1.5,1.6,1.75,1.9,2,2.1]);
 // Everybody has more health from chapter to chapter, so there is time to use the banner.
 const STEP=set('STEP',.2), HERO=set('HERO',1.35), LIVE=set('LIVE',[1.3,1.5,1.8]);
+// The further on, the less a strong enemy hits and the longer they stand, so that a
+// team does not fall within a few seconds.
+const SOFT=set('SOFT',[1,.75,.5]);
 // What the other side brings along fights this much harder from battle to battle.
 const POWER=set('POWER',FO.power||Array(LAST).fill(1)), AIDE=set('AIDE',.6);
 for (const id in FO.strength) R.table[id][2]=FO.strength[id];
@@ -123,7 +126,7 @@ function rally(units,m) {
     join(u,i>=0?'crew':l?l===m.captain?'lead':'aide':'foe');
     if (i>=0) crew.splice(i,1); else if (!l) continue;
     const k=m.power*m.might*(l?l.lead*(l===m.captain?1:AIDE):1);
-    u.fit=k; u.boss=!!l; u.chief=!!l?.boss; u.hp=u.maxHp=Math.max(1,Math.round(d.hp*LIVE[m.chapter-1]*k*(l&&l.body||1)));
+    const soft=SOFT[m.chapter-1]; u.fit=k*soft; u.boss=!!l; u.chief=!!l?.boss; u.hp=u.maxHp=Math.max(1,Math.round(d.hp*LIVE[m.chapter-1]*k/soft*(l&&l.body||1)));
   }
   // Whoever comes later comes from the edge (calls.js), in ranks.
   for (const x of late) if (x.at) x.units.forEach((u,i)=>{ const rows=Math.min(5,x.units.length), wide=u.def.r<=12?38:52, col=Math.floor(i/rows), here=Math.min(rows,x.units.length-col*rows); u.x=700+(x.behind?-1:1)*(EDGE+col*wide); u.y=440+(i%rows-(here-1)/2)*wide; u.face=x.behind?1:-1; });
