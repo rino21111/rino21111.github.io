@@ -53,10 +53,12 @@ const rivals=[
   {name:'Cinder',id:'dragon',style:'giant',comes:[9,0,18],from:3,lead:.08,crew:[0,0,['babydragon',3,'baby dragons']]},
   {name:'Shade',id:'assassin_phantom',style:'fast',comes:[9,0,18],behind:[0,2],from:3,lead:1.5,crew:[0,0,['assassin',5,'assassins']]},
 ];
+// A boss always comes last: one who came first, against everybody, was gone in
+// thirteen seconds, before the others were even there.
 const bosses=[
   {name:'The Ogre',id:'ogre_stomper',style:'giant',comes:[9,0,18],lead:.15,body:2.5,crew:[['golem',2,'golems'],['golem_kiln',2,'kilns'],['golem_lava',2,'lava-golems']],does:'He stomps, and everyone near him falls over.'},
-  {name:'Medusa',id:'medusa_gazer',style:'shooter',comes:[0,18,9],lead:.12,body:2,crew:[['snake',7,'snakes'],['snake_viper',7,'vipers'],['snake_python',5,'pythons']],does:'She turns one of yours to stone every few seconds.'},
-  {name:'The Hydra',id:'hydra_great',style:'fast',comes:[18,9,0],lead:.11,body:3.6,crew:[['hydraling',2,'young hydras'],['hydraling',3,'young hydras'],['hydraling',4,'young hydras']],does:'It grows two heads for each one it loses.'},
+  {name:'Medusa',id:'medusa_gazer',style:'shooter',comes:[0,9,18],lead:.12,body:2,crew:[['snake',7,'snakes'],['snake_viper',7,'vipers'],['snake_python',5,'pythons']],does:'She turns one of yours to stone every few seconds.'},
+  {name:'The Hydra',id:'hydra_great',style:'fast',comes:[9,0,18],lead:.11,body:3.6,crew:[['hydraling',2,'young hydras'],['hydraling',3,'young hydras'],['hydraling',4,'young hydras']],does:'It grows two heads for each one it loses.'},
   {name:'Vale',id:'necro_king',style:'caster',comes:[0,9,18],lead:.6,body:1.5,crew:[['skeleton',9,'skeletons'],['skeleton',11,'skeletons'],['skeleton',13,'skeletons']],does:'He raises the dead to fight for him.'},
 ].map(b=>({...b,boss:true}));
 const TUNE=set('TUNE',FO.evened||{});
