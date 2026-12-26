@@ -1,4 +1,5 @@
-// Whoever you give up can be called back from the banner, once in every battle:
+// Whoever you give up can be called back from the banner, once in every battle,
+// or twice if they were not called in the one before (chapter.js):
 // they appear where you point, do one thing, and are gone again. One call per
 // family, stronger with the stars they had. The hero carries the banner: once the
 // hero has fallen there are a few seconds left for the last calls, and then nobody
@@ -21,7 +22,7 @@ const hurt=R.hurt, leader=()=>w.units.find(u=>u.alive&&ours(u)&&u.first), // Als
   holder=()=>w.units.find(u=>u.alive&&u.first);
 
 /* ---------- what a call does ---------- */
-let on=null, dealt={mine:{},theirs:{}}, taken={}, stuck={}, burnt=0, maker='', fell=null, whole={}, done={}, used={}, ids={}, lost=[], fallen=[], grounds=[], now_='', quiet=false;
+let on=null, dealt={mine:{},theirs:{}}, taken={}, stuck={}, burnt=0, maker='', fell=null, whole={}, done={}, used={}, more={}, ids={}, lost=[], fallen=[], grounds=[], now_='', quiet=false;
 const count=(f,n)=>{ if (f&&n>0) done[f]=(done[f]||0)+n; };
 // A share of somebody's full health.
 const share=(u,n)=>u.maxHp*n/100*(u.chief?BOSS:u.boss?HALF:1), time=(u,s)=>u.boss?s*HALF:s;
@@ -114,18 +115,19 @@ regen.onUpdate=function (u) {
   // Once everybody hits harder, trolls heal less and less, or a last one could outlast a whole team.
   u.hp=was+(u.hp-was)/late()**2; if (!ours(u)) healed[named(u)]=(healed[named(u)]||0)+u.hp-was;
 };
-function begin(list=[],won=[]) {
+function begin(list=[],won=[],kept={}) {
   healed={};
-  on={}; done={}; used={}; ids={}; away=[]; dealt={mine:{},theirs:{}}; taken={}; stuck={}; burnt=0; fell=null; maker=w.units.find(u=>ours(u)&&R.family(u.def.id)==='necromancer')?.def.id||''; lost=[]; fallen=[]; grounds=[];
+  on={}; done={}; used={}; more={...kept}; ids={}; away=[]; dealt={mine:{},theirs:{}}; taken={}; stuck={}; burnt=0; fell=null; maker=w.units.find(u=>ours(u)&&R.family(u.def.id)==='necromancer')?.def.id||''; lost=[]; fallen=[]; grounds=[];
   for (const x of list) { on[x.family]=worth(x.family,x.stars); ids[x.family]=x.hero?'':x.id; }
   for (const n of won) on[n]=0;
   if (TOUGH) { const l=w.units.filter(ours), h=l.find(u=>u.first), m=mean(l.map(u=>u.maxHp))*TOUGH; if (h&&h.maxHp<m) h.hp=h.maxHp=round(m); }
   whole={true:0,false:0}; for (const u of w.units) { u.from=u.def.id; u.start=u.maxHp; whole[ours(u)]+=u.start; }
 }
 const rally=R.rally;
-R.rally=(units,m={})=>{ if (m.chapter) R.law.hp=FO.chapterRules.LIVE[m.chapter-1]; rally(units,{...m,hero:null}); FO.chapterRules?.rally(units,m); begin(FO.chapterRules&&m.hero?FO.chapterRules.calls(m):m.banner||[],m.won); };
+R.rally=(units,m={})=>{ if (m.chapter) R.law.hp=FO.chapterRules.LIVE[m.chapter-1]; rally(units,{...m,hero:null}); FO.chapterRules?.rally(units,m); begin(FO.chapterRules&&m.hero?FO.chapterRules.calls(m):m.banner||[],m.won,m.kept); };
 // Who is still to be called, and whether anyone would come.
-const left=()=>on?Object.keys(on).filter(f=>!used[f]):[], ready=f=>!!on&&!w.result&&f in on&&!used[f]&&(FREE||!!holder()||grace()>0);
+// used: how often everyone was called. times: how often they still can be.
+const times=f=>on&&f in on?1+(more[f]||0)-(used[f]||0):0, left=()=>on?Object.keys(on).filter(times):[], ready=f=>!w.result&&times(f)>0&&(FREE||!!holder()||grace()>0);
 // How long somebody can still be called once the hero has fallen, and who gets back up first.
 const LASTS=env.LASTS?+env.LASTS:6, grace=()=>on&&fell!=null?max(0,fell+LASTS-w.time):0, next=()=>lost.find(x=>x.first)||lost.at(-1); grace.lasts=LASTS;
 // What is left of either side, and who did how much of the damage: to look back on.
@@ -140,7 +142,7 @@ const ARRIVE=.35;
 function call(f,q) {
   if (!ready(f)) return false;
   const a=line(f).aim, at={x:q.x,y:q.y}, one=a==='foe'||a==='mate'?closest(a==='foe'?foes():mates(),q):null, r=line(f).r||NEAR;
-  used[f]=w.time||.01; if (one) { at.x=one.x; at.y=one.y; } FO.emit?.('call',f,at,ids[f]??line(f).id,ARRIVE);
+  used[f]=(used[f]||0)+1; if (one) { at.x=one.x; at.y=one.y; } FO.emit?.('call',f,at,ids[f]??line(f).id,ARRIVE);
   FO.later(ARRIVE,()=>{
     if (!on||w.result) return;
     if (one?.alive) { at.x=one.x; at.y=one.y; }
@@ -207,5 +209,5 @@ FO.step=function (dt) {
   if (tick) { grounds=grounds.filter(g=>g.until>w.time); for (const g of grounds) near(foes(),g.q).forEach(u=>wound(u,share(u,g.n)*tick,g.f)); }
   return out;
 };
-FO.patches={patches:calls,trophies,worth,say,begin,rest,within,call,ready,left,line,grace,safe,self,weak,get next(){return next();},NEAR,GROWTH:[1,1.35,1.7,2.05,2.4],foes,mates,near,closest,leader,holder,LONG,get away(){return away;},get due(){return due();},get groups(){return groups;},get on(){return on;},get used(){return used;},get done(){return done;},get lost(){return lost;},get fallen(){return fallen;},get grounds(){return grounds;},report};
+FO.patches={patches:calls,trophies,worth,say,begin,rest,within,call,ready,left,times,line,grace,safe,self,weak,get next(){return next();},NEAR,GROWTH:[1,1.35,1.7,2.05,2.4],foes,mates,near,closest,leader,holder,LONG,get away(){return away;},get due(){return due();},get groups(){return groups;},get on(){return on;},get used(){return used;},get done(){return done;},get lost(){return lost;},get fallen(){return fallen;},get grounds(){return grounds;},report};
 })(typeof window==='undefined'?global.FO:window.FO);

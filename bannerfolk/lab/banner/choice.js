@@ -12,9 +12,9 @@ if (process.env.PART) {
   const [part,parts]=process.env.PART.split('/').map(Number), copy=g=>JSON.parse(JSON.stringify(g));
   const fight=(g,r,salt)=>{
     const m=C.meet(g); while (m.turn) C.take(m,m.turn==='foe'?C.pick(m):near(m.pool,id=>bot.pick(g,m,r,id)));
-    const s=(g.seed^Math.imul(g.n,0x2545f491)^Math.imul(salt,0x9e3779b1))>>>0; let x=play(m,s,plans.wise(R.dice(s^5),false,m.last));
-    if (!x.won&&m.last&&C.canAgain(g)) { C.again(g); x=play(m,s^77,plans.wise(R.dice(s^9),true,m.last)); }
-    C.after(g,m,x.won,Object.keys(x.used),x.seen); return {m,x};
+    const s=(g.seed^Math.imul(g.n,0x2545f491)^Math.imul(salt,0x9e3779b1))>>>0; let x=play(m,s,plans.wise(R.dice(s^5),false,m));
+    if (!x.won&&m.last&&C.canAgain(g)) { C.again(g); x=play(m,s^77,plans.wise(R.dice(s^9),true,m)); }
+    C.after(g,m,x.won,x.kept,x.seen); return {m,x};
   };
   const grow=(g,r)=>{ const able=[g.hero.id,...g.band].filter(id=>C.can(id,g).length); if (able.length) { const who=near(able,id=>bot.grow(g,id,r)), ways=C.can(who,g); C.evolve(g,who,ways[Math.floor(r()*ways.length)]); } };
   const give=(g,r)=>{ bot.look(g); if (g.band.length<2) return; const who=near(g.band,id=>bot.give(g,id,r)); if (bot.give(g,who,r)>0) { if (C.roomLeft(g)>0) C.giveUp(g,who); else { const at=bot.cover(g,who); if (at>=0) C.giveUp(g,who,at); } } };
