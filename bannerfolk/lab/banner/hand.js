@@ -12,7 +12,7 @@ const over_=el('div','h-over'); over_.append(life,hand); bar.append(words,over_,
 const soon=el('div','b-soon'); soon.hidden=true; soon.setAttribute('aria-hidden','true');
 document.body.append(field,bar,soon);
 const MIN=.06;                                   // how fast time goes while you aim
-let held=null, items=[], calls={all:0,kept:0}, shown='', read=null, aim=null, at=null, come=[], pace=1, boss=null, said='';
+let held=null, items=[], calls={all:0,kept:0}, shown='', read=null, aim=null, at=null, come=[], pace=1, boss=null, said='', why='', forget=0;
 // The field says what a call did, and nothing else shouts over it.
 const tell=FO.fx.text; FO.fx.text=FO.fx.call=()=>{};
 const line=f=>P.line(f), rad=f=>line(f).r||P.NEAR;
@@ -42,6 +42,7 @@ function lost(f,q) {
 function says(f) {
   const a=line(f).aim;
   const no=lost(f,at); if (no) return no;
+  if (!at&&why) return why;
   if (!at) return a==='foe'?'Tap an enemy.':a==='mate'?'Tap one of your fighters.':a==='row'?'Tap the height at which they cross.':'Tap the place.';
   const l=reach(f,at), n=l.length;
   if (f==='cub') { const k=l.filter(u=>P.weak(u,P.on[f])).length; return `${many(k)} would fall.`; }
@@ -72,6 +73,7 @@ function up(list,hero,groups=[],have={}) {
 }
 function down() { bar.hidden=field.hidden=soon.hidden=true; aim=at=null; pace=1; document.getElementById('march')?.classList.remove('has-hand'); }
 function pick(f) {
+  why='';
   // Before the battle there is time to read what each of them does.
   if (w.mode!=='running'&&!w.result&&FO.march.phase==='ready') { read=read===f?null:f; FO.audio.play('click'); return sync(); }
   read=null;
@@ -98,7 +100,8 @@ field.addEventListener('contextmenu',e=>{ e.preventDefault(); drop(); });
 addEventListener('keydown',e=>{ if (bar.hidden) return; if (e.key==='Escape'&&aim) { e.stopPropagation(); drop(); } const i=+e.key-1; if (i>=0&&items[i]&&fighting()) { e.stopPropagation(); pick(items[i].f); } },true);
 function send() {
   const f=aim, q=at; if (!f||!q) return;
-  if (lost(f,q)) { FO.audio.play('click'); at=null; return sync(); }
+  // The finger is gone by then, so the reason stays for a moment.
+  if (why=lost(f,q)) { FO.audio.play('click'); at=null; clearTimeout(forget); forget=setTimeout(()=>{ why=''; sync(); },1800); return sync(); }
   drop(); P.call(f,q); sync();
 }
 function sync() {

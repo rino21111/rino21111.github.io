@@ -16,6 +16,8 @@ function sum(name,l) {
   // How much of the enemies' health their own fighters took, not the calls, and how often half the team fell within four seconds.
   const each=f=>[1,2,3].map(c=>{ const o=l.flatMap(x=>x.out).filter(o=>o.c===c&&o.own!=null); return o.length?Math.round(100*o.reduce((s,o)=>s+f(o),0)/o.length)+'%':'-'; }).join(' ');
   console.log(`   their own fighters took ${each(o=>Math.min(1,o.own))} of the enemies' health | half the team fell within 4 s in ${each(o=>o.sudden>=.5?1:0)} of the battles`);
+  // How long the bosses who fell had been there.
+  const last=[1,2,3].map(c=>l.flatMap(x=>x.out).filter(o=>o.c===c&&o.stood>0).map(o=>o.stood)); if (last.every(a=>a.length)) console.log(`   bosses fell after ${last.map(a=>Math.round(mid(a))).join(' ')} s | within 6 s: ${last.map(a=>pc(a.filter(t=>t<6).length,a.length)).join(' ')}`);
   // WHO=1: how often every rival was beaten at the first try, [battle, wins, times], and how far every hero came.
   if (process.env.WHO) {
     const by={}, hero={};
