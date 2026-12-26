@@ -47,7 +47,7 @@ const plans={
   spend:(r,again)=>wise(r,{again,keep:false}), hoard:(r,again,m)=>wise(r,{again,m,safe:m?.last?null:0}), eve:(r,again,m)=>wise(r,{again,m,safe:m&&m.n%6===5?0:null}),
 };
 const WAIT=process.env.WAIT?+process.env.WAIT:1.5; let came=0;
-const PAR=process.env.PAR?+process.env.PAR:1.6, LAST=process.env.LAST?+process.env.LAST:22;
+const PAR=process.env.PAR?+process.env.PAR:2.4, LAST=process.env.LAST?+process.env.LAST:22;
 // again: the second time round they are a little more or less patient.
 // What a call is worth waiting for: more while the rest of them have yet to come, less and less after that.
 const fade=()=>{ if (w.time<.5) came=0; if (P.away.length) { came=w.time; return WAIT; } return Math.max(0,1-(w.time-came)/(LAST-came*.4)); };
