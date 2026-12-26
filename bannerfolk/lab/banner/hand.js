@@ -108,7 +108,8 @@ function sync() {
 // Seconds until each group is there.
 function count() { const fight=w.mode==='running'; for (const n of soon.children) { const off=fight&&!P.away.some(u=>u.late===n.at)&&w.time>0, t=Math.max(1,Math.ceil(n.at-(fight?w.time:0))); n.hidden=off; const b=n.lastChild, words=t+' s'; if (b.textContent!==words) b.textContent=words; n.classList.toggle('near',t<=3); } }
 FO.on('hero-fell',q=>{ FO.audio.play('thump'); FO.shake(6); FO.fx.wave(q.x,q.y,120,'#ffd376',5,.6); sync(); });
-FO.on('hero-back',u=>{ if (FO.march.active!==false) FO.marchLeader?.bind(u); sync(); });
+// Whoever was told to stay somewhere stays where they come back, too.
+FO.on('hero-back',u=>{ const L=FO.marchLeader; if (FO.march.active!==false&&L) { L.bind(u); if (post) L.command(null,{x:u.x,y:u.y}); } sync(); });
 FO.on('late',l=>{ FO.audio.play('march'); for (const u of l) { FO.fx.wave(u.x,u.y+u.def.r*.8,u.def.r*2,'#ff6a5a',3,.4); } count(); });
 D.waiting=u=>w.mode!=='running'&&u.side!==1&&u.x>1290;
 D.handHeight=()=>bar.hidden?0:bar.offsetHeight+8;
@@ -136,8 +137,9 @@ FO.on('patch-rise',(u,foe,from)=>{ const c=line(from).color, r=u.def.r; FO.fx.pi
 
 /* ---------- on the field ---------- */
 const plain=(def,tick)=>({def,unit:null,team:1,tick,time:tick/24,stride:0,gait:0,walk:0,swing:0,hit:0,breath:0,variant:0,face:1});
-let last=0;
+let last=0, post=false;
 D.draw=(p,view)=>{
+  if (FO.marchLeader?.actor?.alive) post=!!FO.marchLeader.destination;
   const {cam,dpr}=view, z=cam.z, X=x=>(x-cam.x)*z, Y=y=>(y-cam.y)*z, now=w.time;
   if (now-last>.2||now<last||pace<.2) { last=now; count(); sync(); if (aim&&!P.ready(aim)) drop(); }
   p.save(); p.setTransform(dpr,0,0,dpr,0,0);
