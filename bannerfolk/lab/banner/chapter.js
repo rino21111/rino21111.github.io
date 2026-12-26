@@ -19,10 +19,10 @@ const PLACES=set('PLACES',[4,5,6]), CAP=set('CAP',[1,2,3]);
 // stars those on offer have, on average.
 const FIRST=4, PICKS=2, THEIRS=2, SPARE=2, STARS=set('STARS',[0,.2,.35,.5,.6,.7, .8,.9,1.05,1.2,1.3,1.4, 1.5,1.6,1.75,1.9,2,2.1]);
 // Everybody has more health from chapter to chapter, so there is time to use the banner.
-const STEP=set('STEP',.2), HERO=set('HERO',1.35), LIVE=set('LIVE',[1.3,1.5,1.8]);
+const STEP=set('STEP',.4), HERO=set('HERO',1.2), LIVE=set('LIVE',[1.3,1.5,1.8]);
 // The further on, the less a strong enemy hits and the longer they stand, so that a
 // team does not fall within a few seconds.
-const SOFT=set('SOFT',[1,.75,.5]);
+const SOFT=set('SOFT',[1,.8,.4]);
 // What the other side brings along fights this much harder from battle to battle.
 const POWER=set('POWER',FO.power||Array(LAST).fill(1)).map((x,i)=>x*(+env['K'+(1+Math.floor(i/PER))]||1)), AIDE=set('AIDE',.6);
 for (const id in FO.strength) R.table[id][2]=FO.strength[id];
