@@ -22,7 +22,7 @@ const FIRST=4, PICKS=2, THEIRS=2, SPARE=2, STARS=set('STARS',[0,.2,.35,.5,.6,.7,
 const STEP=set('STEP',.4), HERO=set('HERO',1.2), LIVE=set('LIVE',[1.3,1.5,1.8]);
 // The further on, the less a strong enemy hits and the longer they stand, so that a
 // team does not fall within a few seconds.
-const SOFT=set('SOFT',[1,.9,.65]);
+const SOFT=set('SOFT',[1,.7,.4]);
 // What the other side brings along fights this much harder from battle to battle.
 const POWER=set('POWER',FO.power||Array(LAST).fill(1)).map((x,i)=>x*(+env['K'+(1+Math.floor(i/PER))]||1)), AIDE=set('AIDE',.6);
 for (const id in FO.strength) R.table[id][2]=FO.strength[id];
