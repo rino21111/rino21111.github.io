@@ -27,7 +27,7 @@ const SOFT=set('SOFT',[1,.8,.4]);
 const POWER=set('POWER',FO.power||Array(LAST).fill(1)).map((x,i)=>x*(+env['K'+(1+Math.floor(i/PER))]||1)), AIDE=set('AIDE',.6);
 for (const id in FO.strength) R.table[id][2]=FO.strength[id];
 // How much stronger the hero is than the same fighter in the band. Heroes who fight up close get hit more, so they get more.
-const TOUGH=set('TOUGHER',{knight:1.25,viking:1.22,shielder:1.25,valkyrie:1.07,pikeman:1.05,archer:1.09,alchemist:1.25,witch:.95,wizard:.81,ninja:.82}), tough=id=>HERO*(TOUGH[family(id)]||1);
+const TOUGH=set('TOUGHER',{knight:1.33,viking:1.32,shielder:1.26,valkyrie:1.07,pikeman:1.12,archer:1.1,alchemist:1.22,witch:.92,wizard:.79,ninja:.77}), tough=id=>HERO*(TOUGH[family(id)]||1);
 if (FO.abilities) Object.assign(FO.abilities,{alch_firebrand:'Throws burning flasks. The fire burns friends too.',alch_napalm:'Its fire burns even wet enemies, and friends',alch_gas:'Poison gas that explodes near fire. It hurts friends too.'});
 Object.assign(R.law,{beat:1,take:1,pull:0,step:STEP,hp:LIVE[0]});
 
