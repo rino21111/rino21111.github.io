@@ -154,8 +154,8 @@ function after(g,m,won,left=unused(),seen=null) {
   g.band=m.mine.filter(id=>id!==g.hero.id); g.log.push({n:g.n,who:m.captain.name,won});
   if (m.last) { if (won) { g.won.push(m.captain.name); g.lost=[]; } } else if (!won) g.lost.push(m.captain.name);
 }
-// A call that was not used is kept for the next battle, up to so many of each.
-const KEEP=set('KEEP',1), LOSER=set('LOSER',1), unused=()=>Object.fromEntries(P.left().map(f=>[f,P.times(f)]));
+// Whoever wins keeps the calls they did not use for the next battle, up to so many of each.
+const KEEP=set('KEEP',1), LOSER=set('LOSER',0), unused=()=>Object.fromEntries(P.left().map(f=>[f,P.times(f)]));
 // Whoever of the band did the most damage in a battle leaves a stronger patch right after it.
 const BEST=set('BEST',1), best=(m,seen)=>{ const l=m.mine.filter(id=>id!==m.hero.id&&seen?.did?.[id]>0); return l.length?most(l,id=>seen.did[id]):null; };
 const starsOf=(g,id)=>step(id)+(BEST&&id===g.best?BEST:0);
