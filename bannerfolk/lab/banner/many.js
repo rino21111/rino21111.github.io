@@ -1,6 +1,7 @@
 // Many whole runs on all cores, and what came of them:
 //   node lab/banner/many.js RUNS [FROM] [CALL]     CALL: wise (default), quick, hasty ... (callers.js)
 //   node lab/banner/many.js read FILE...           only adds up what was written before
+// WHO=1 adds how it went against every rival and for every hero.
 // Whatever chapter.js and calls.js read from the environment works here too.
 'use strict';
 const {R}=require('./load'), F=R.family;
@@ -11,6 +12,12 @@ function sum(name,l) {
   console.log(`${name}: ${n} runs | bosses beaten ${[1,2,3].map(c=>pc(l.filter(g=>g.won||g.reached>c).length,n)).join(' ')} | battles won ${by.slice(0,6).join(' ')} / ${by.slice(6,12).join(' ')} / ${by.slice(12).join(' ')} | median battle ${Math.round(mid(l.flatMap(x=>x.out.map(o=>o.time))))} s`);
   // How many of the calls they had they made, and how many battles somebody was called twice in.
   const o=l.flatMap(x=>x.out).filter(o=>o.kept), had=o.reduce((s,o)=>s+o.banner.length+o.has.length+1+Object.values(o.kept).reduce((s,n)=>s+n,0),0), made=o.flatMap(o=>Object.values(o.used)); if (o.length) console.log(`   made ${pc(made.reduce((s,n)=>s+n,0),had)} of their calls, ${pc(made.filter(n=>n>1).length,made.length)} of them called twice | gave up whoever did most ${pc(l.reduce((s,x)=>s+x.out.filter((o,i)=>o.best&&x.out[i+1]?.banner.some(b=>b[2]===o.n&&F(o.best)===b[0])).length,0),l.reduce((s,x)=>s+x.out.filter((o,i)=>x.out[i+1]?.banner.some(b=>b[2]===o.n)).length,0))} of the times`);
+  // WHO=1: how often every rival was beaten at the first try, [battle, wins, times], and how far every hero came.
+  if (process.env.WHO) {
+    const by={}, hero={};
+    for (const x of l) { const h=hero[F(x.out[0].mine[0])]??=[0,0,0,0]; h[0]++; for (const c of [1,2,3]) if (x.won||x.reached>c) h[c]++; for (const o of x.out) { const a=by[o.who+o.c]??=[], b=a.find(b=>b[0]===o.n)||a[a.push([o.n,0,0])-1]; b[2]++; if (o.once??o.won) b[1]++; } }
+    console.log('WHO '+JSON.stringify(by)); console.log('HERO '+JSON.stringify(hero));
+  }
 }
 if (process.argv[2]==='read') { for (const f of process.argv.slice(3)) sum(path.basename(f),fs.readFileSync(f,'utf8').trim().split('\n').map(JSON.parse)); process.exit(); }
 const runs=+process.argv[2]||96, from=+process.argv[3]||0, call=process.argv[4]||'wise', cores=+process.env.CORES||Math.max(2,os.cpus().length-2), out=path.join(os.tmpdir(),`banner-${call}-${from}-${runs}-${process.pid}.jsonl`), t0=Date.now();

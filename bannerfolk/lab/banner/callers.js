@@ -54,7 +54,7 @@ const fade=()=>{ if (w.time<.5) came=0; if (P.away.length) { came=w.time; return
 // How far ahead they are, whoever is still to come included. From SAFE on they win without
 // calling anybody, and keep it for the next battle. SAVE: how much more a call has to be worth
 // as long as it can be kept.
-const SAFE=process.env.SAFE?+process.env.SAFE:1.6, SAVE=process.env.SAVE?+process.env.SAVE:1, power=l=>sum(l,u=>u.hp)*sum(l,hits), ahead=()=>Math.sqrt(power(mates())/(power([...foes(),...P.away])||1));
+const SAFE=process.env.SAFE?+process.env.SAFE:1.2, SAVE=process.env.SAVE?+process.env.SAVE:2.5, power=l=>sum(l,u=>u.hp)*sum(l,hits), ahead=()=>Math.sqrt(power(mates())/(power([...foes(),...P.away])||1));
 function wise(r,{place=true,time=true,again,m,keep=!!m&&!m.last,safe=null}={}) {
   const PATIENT=PAR*(again?.5+r():1); let t=1; const at={}; return dt=>{
     if (w.time<t) return; t=w.time+.25; const u=usual(), h=P.leader(); let top=null;
