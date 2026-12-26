@@ -33,7 +33,7 @@
 
 /* ---------- under the banner ---------- */
 .d-head:has(.b-next) {display:grid;grid-template-columns:1fr auto;gap:3px 12px} .d-head .d-you {white-space:nowrap} .b-next {grid-column:1/-1;display:flex;gap:4px 14px;font-size:13px!important;white-space:nowrap} .b-next b {color:var(--them)!important;font-weight:600} .b-next span+span b {color:#d0b2ff!important}
-.card>.b-plus {left:auto;right:6px;letter-spacing:0} .b-twice {position:absolute;top:-5px;right:-5px;z-index:2;text-decoration:none;font:400 18px/1 "Jersey 20",sans-serif;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 5px #000} .h-row u {position:absolute;top:3px;right:5px;text-decoration:none;font:400 19px/1 "Jersey 20",sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000}
+.card>.b-plus {left:auto;right:6px;letter-spacing:0}
 .b-who>.d-star {position:absolute;top:3px;left:0;transform:translateX(-50%);font-size:12px;line-height:1;white-space:nowrap}
 .giving .d-foot {--tall:80px} .giving .d-foot .card strong {font-size:16px}
 .b-give {display:grid;gap:7px;text-align:center;min-height:104px;align-content:center;font-size:14.500px;line-height:1.32;text-wrap:pretty} #draft .b-give h2 {font-size:27px} .b-give .soft {font-size:13.500px}
@@ -59,6 +59,9 @@
 /* ---------- in the battle ---------- */
 .b-hand {position:fixed;z-index:24;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));display:grid;gap:5px;justify-items:center;padding:0 8px;pointer-events:none;--gold:#ffce7e;--p:44px} .b-hand[hidden],.b-aim[hidden] {display:none}
 .b-aim {position:fixed;inset:0;z-index:22;cursor:crosshair;touch-action:none}
+.h-over {display:flex;justify-content:center;align-items:center;gap:18px;width:min(100%,380px)} .h-over .h-life {flex:1;max-width:210px;width:auto}
+.h-calls {display:flex;align-items:center;gap:5px;font:400 16px/1 "Jersey 20",sans-serif;color:#fff;text-shadow:0 1px 2px #000} .h-calls[hidden] {display:none} .h-calls b {margin-right:2px}
+.h-calls i {width:9px;height:9px;transform:rotate(45deg);background:var(--gold);box-shadow:0 0 0 1px #0009} .h-calls .kept {background:#fff6d8;box-shadow:0 0 0 1.500px var(--gold)} .h-calls .gone {background:#0a101cd9;box-shadow:0 0 0 1px #ffffff50}
 .h-life {display:flex;align-items:center;gap:8px;width:min(100%,210px);font:400 16px/1 "Jersey 20",sans-serif;color:#fff;text-shadow:0 1px 2px #000} .h-life[hidden] {display:none} .h-life i {flex:1;height:7px;border-radius:4px;background:#0a101cd9;box-shadow:0 0 0 1px #ffffff40;overflow:hidden} .h-life u {display:block;height:100%;background:#7fb8ff;transition:width .2s} .h-life.low u {background:#ff6a5a} .h-life.low b {color:#ff9d8f}
 .h-row {display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto;width:min(100%,430px)} .h-row.n7,.h-row.n8 {width:min(100%,380px)}
 .h-row button {all:unset;box-sizing:border-box;position:relative;width:calc((100% - 18px)/4);max-width:96px;height:72px;display:grid;justify-items:center;align-content:center;gap:4px;border-radius:9px;background:#121b2ce8;box-shadow:inset 0 0 0 1.500px #ffffff24,0 2px 5px #0007;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .2s}

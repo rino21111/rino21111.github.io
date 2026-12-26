@@ -6,13 +6,13 @@
 const P=FO.patches, w=FO.world, v=FO.view, D=FO.draft, {min,max,hypot,sin,cos,PI}=Math;
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const el=(tag,cls,html)=>{ const n=document.createElement(tag); if (cls) n.className=cls; if (html!=null) n.innerHTML=html; return n; };
-const bar=el('div','b-hand'), words=el('p','h-say'), life=el('div','h-life','<b></b><i><u></u></i>'), row=el('div','h-row'), field=el('div','b-aim');
-bar.append(words,life,row); bar.hidden=field.hidden=true; field.setAttribute('aria-hidden','true');
+const bar=el('div','b-hand'), words=el('p','h-say'), life=el('div','h-life','<b></b><i><u></u></i>'), hand=el('div','h-calls'), row=el('div','h-row'), field=el('div','b-aim');
+const over_=el('div','h-over'); over_.append(life,hand); bar.append(words,over_,row); bar.hidden=field.hidden=true; field.setAttribute('aria-hidden','true');
 // Who of theirs is still to come, on the side they come from.
 const soon=el('div','b-soon'); soon.hidden=true; soon.setAttribute('aria-hidden','true');
 document.body.append(field,bar,soon);
 const MIN=.06;                                   // how fast time goes while you aim
-let held=null, items=[], read=null, aim=null, at=null, come=[], pace=1, boss=null, said='';
+let held=null, items=[], calls={all:0,kept:0}, shown='', read=null, aim=null, at=null, come=[], pace=1, boss=null, said='';
 // The field says what a call did, and nothing else shouts over it.
 const tell=FO.fx.text; FO.fx.text=FO.fx.call=()=>{};
 const line=f=>P.line(f), rad=f=>line(f).r||P.NEAR;
@@ -57,11 +57,13 @@ function says(f) {
 /* ---------- the buttons ---------- */
 // list: [{f, html, name, words}]. hero: who carries the banner.
 // groups: [{at, behind, html}]
-function up(list,hero,groups=[]) {
+// calls: how many there are in this battle (all), and how many of them were kept from the last one.
+function up(list,hero,groups=[],have={}) {
+  calls={all:0,kept:0,...have}; shown='';
   soon.replaceChildren(...groups.filter(g=>g.at).map(g=>{ const n=el('div','w-in'+(g.behind?' back':''),`${g.html}<b></b>`); n.at=g.at; return n; })); soon.hidden=false; count();
   items=list; boss=hero; aim=at=read=null; come=[]; pace=1; row.replaceChildren(); said=null;
   for (const x of list) {
-    const b=el('button','',`${x.html}<b>${x.name}</b><u></u>`); b.type='button'; b.dataset.f=x.f; b.style.setProperty('--c',line(x.f).color);
+    const b=el('button','',`${x.html}<b>${x.name}</b>`); b.type='button'; b.dataset.f=x.f; b.style.setProperty('--c',line(x.f).color);
     b.addEventListener('pointerdown',e=>{ if (e.button) return; e.preventDefault(); FO.audio.unlock(); pick(x.f); if (aim) grab(e,b); });
     b.addEventListener('click',e=>{ if (e.detail===0) pick(x.f); });      // from the keyboard
     b.setAttribute('aria-label',`${x.name}. ${x.words.replace(/<[^>]+>/g,'')}`); row.append(b);
@@ -100,10 +102,13 @@ function send() {
   drop(); P.call(f,q); sync();
 }
 function sync() {
-  bar.classList.toggle('over',!!w.result); const up_=!!P.holder(), wait=P.grace(), html=w.result?'':read&&w.mode!=='running'?`<span class="on">${items.find(x=>x.f===read).words}</span>${(m=>m?`<small>${m}</small>`:'')(items.find(x=>x.f===read).more)}`:aim?`<span class="on">${items.find(x=>x.f===aim).words}</span><small>${says(aim)||'&nbsp;'}</small>`:!up_&&w.mode==='running'?`<span>${boss} has fallen. ${wait&&P.left().length?`<b>${many_s(wait)}</b> left to call.`:'No more calls.'}</span>`:!P.leader()&&P.on&&w.mode==='running'?`<span>A ghost has ${boss} fight for them.</span>`:w.time>P.LONG&&w.mode==='running'?'<span>Everybody hits harder and harder now.</span>':D.first&&!P.on?'<span>Tap a button to read what it does.</span>':D.first==='move'?`<span>Tap the field and <b>${boss}</b> goes there and stays. Tap an enemy and ${boss} attacks.</span>`:!P.left().length||!D.first?'':`<span>${items.length>1?'Tap a button to call that fighter back. If you win, a call you did not use is kept for the next battle.':`Tap <b>${items[0].name}</b> to use it. It works once in every battle.`}</span>`;
-  const h=P.holder(), left=!P.on?1:h?max(0,h.hp/h.maxHp):0; life.firstChild.textContent=boss; life.lastChild.firstChild.style.width=(left*100).toFixed(0)+'%'; life.classList.toggle('low',left<.35); life.hidden=!!w.result;
+  bar.classList.toggle('over',!!w.result); const up_=!!P.holder(), wait=P.grace(), html=w.result?'':read&&w.mode!=='running'?`<span class="on">${items.find(x=>x.f===read).words}</span>`:aim?`<span class="on">${items.find(x=>x.f===aim).words}</span><small>${says(aim)||'&nbsp;'}</small>`:!up_&&w.mode==='running'?`<span>${boss} has fallen. ${wait&&P.left().length?`<b>${many_s(wait)}</b> left to call.`:'No more calls.'}</span>`:!P.leader()&&P.on&&w.mode==='running'?`<span>A ghost has ${boss} fight for them.</span>`:w.time>P.LONG&&w.mode==='running'?'<span>Everybody hits harder and harder now.</span>':D.first&&!P.on?'<span>Tap a button to read what it does.</span>':D.first==='move'?`<span>Tap the field and <b>${boss}</b> goes there and stays. Tap an enemy and ${boss} attacks.</span>`:!P.left().length||!D.first?'':`<span>${items.length>1?'Tap a button to call that fighter back.':`Tap <b>${items[0].name}</b> to use it. It works in every battle.`}</span>`;
+  const h=P.holder(), left=!P.on?1:h?max(0,h.hp/h.maxHp):0; life.firstChild.textContent=boss; life.querySelector('u').style.width=(left*100).toFixed(0)+'%'; life.classList.toggle('low',left<.35); life.hidden=!!w.result;
   if (html!==said) { said=html; words.innerHTML=html; } const open=!!aim||!!read&&w.mode!=='running'; bar.classList.toggle('aiming',open&&!w.result);
-  for (const b of row.children) { const f=b.dataset.f, off=P.on&&!P.ready(f); b.classList.toggle('on',f===aim||f===read&&w.mode!=='running'); b.classList.toggle('used',w.mode==='running'&&!P.times(f)); const n=P.on?P.times(f):1+(items.find(x=>x.f===f).kept||0), t=n>1?'×'+n:''; if (b.lastChild.textContent!==t) b.lastChild.textContent=t; b.classList.toggle('off',!!off&&w.mode==='running'); }
+  // How many calls are left, those kept from the last battle first in line.
+  const all=calls.all, n=P.on?P.spare():all, now=`${n}/${all}`; hand.hidden=!!w.result||!all;
+  if (now!==shown) { shown=now; hand.innerHTML='<b>Calls</b>'+Array.from({length:all},(_,i)=>`<i class="${i>=n?'gone':i>=all-calls.kept?'kept':''}"></i>`).join(''); hand.setAttribute('aria-label',`${n} of ${all} calls left`); }
+  for (const b of row.children) { const f=b.dataset.f, off=P.on&&!P.ready(f); b.classList.toggle('on',f===aim||f===read&&w.mode!=='running'); b.classList.toggle('used',w.mode==='running'&&!P.times(f)); b.classList.toggle('off',!!off&&w.mode==='running'); }
 }
 // Seconds until each group is there.
 function count() { const fight=w.mode==='running'; for (const n of soon.children) { const off=fight&&!P.away.some(u=>u.late===n.at)&&w.time>0, t=Math.max(1,Math.ceil(n.at-(fight?w.time:0))); n.hidden=off; const b=n.lastChild, words=t+' s'; if (b.textContent!==words) b.textContent=words; n.classList.toggle('near',t<=3); } }
