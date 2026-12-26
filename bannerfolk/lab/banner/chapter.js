@@ -150,12 +150,12 @@ function groups(m) {
 // After a battle everybody stays. Whoever beat you will stand by the boss of the
 // chapter. A boss you beat leaves something on your banner.
 function after(g,m,won,left=unused(),seen=null) {
-  g.kept=Object.fromEntries(Object.entries(left).map(([f,n])=>[f,Math.min(KEEP,n)]).filter(x=>x[1])); g.best=best(m,seen);
+  g.kept=Object.fromEntries(Object.entries(won||LOSER?left:{}).map(([f,n])=>[f,Math.min(KEEP,n)]).filter(x=>x[1])); g.best=best(m,seen);
   g.band=m.mine.filter(id=>id!==g.hero.id); g.log.push({n:g.n,who:m.captain.name,won});
   if (m.last) { if (won) { g.won.push(m.captain.name); g.lost=[]; } } else if (!won) g.lost.push(m.captain.name);
 }
 // A call that was not used is kept for the next battle, up to so many of each.
-const KEEP=set('KEEP',1), unused=()=>Object.fromEntries(P.left().map(f=>[f,P.times(f)]));
+const KEEP=set('KEEP',1), LOSER=set('LOSER',1), unused=()=>Object.fromEntries(P.left().map(f=>[f,P.times(f)]));
 // Whoever of the band did the most damage in a battle leaves a stronger patch right after it.
 const BEST=set('BEST',1), best=(m,seen)=>{ const l=m.mine.filter(id=>id!==m.hero.id&&seen?.did?.[id]>0); return l.length?most(l,id=>seen.did[id]):null; };
 const starsOf=(g,id)=>step(id)+(BEST&&id===g.best?BEST:0);
